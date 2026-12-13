@@ -1,0 +1,3182 @@
+openapi: 3.0.3
+info:
+  title: API Sàn TMĐT B2B Đặc sản vùng miền & OCOP
+  version: 1.0.0
+  description: 'Gửi access token qua header `Authorization: Bearer <token>`. Khi nhận 401, gọi POST /auth/refresh
+    rồi gửi lại request. Refresh token nằm trong cookie HttpOnly.
+
+
+    **Khi token hết hạn**
+
+    1. Access token hết hạn (10 phút): API trả 401 ACCESS_TOKEN_EXPIRED. Client gọi POST /auth/refresh,
+    nhận access token mới và gửi lại request đúng một lần.
+
+    2. Refresh token hết hạn (60 phút): /auth/refresh trả 401 REFRESH_TOKEN_EXPIRED. Client xóa access
+    token, chuyển về trang đăng nhập, không gọi refresh lại.
+
+    3. Nhiều request cùng nhận 401: client chỉ gọi refresh một lần, các request khác chờ kết quả (kể cả
+    giữa nhiều tab).'
+servers:
+- url: http://localhost:3000/api/v1
+security:
+- bearerAuth: []
+tags:
+- name: Auth
+- name: Hồ sơ HTX & OCOP
+- name: Sản phẩm
+- name: Kho & truy xuất
+- name: Giỏ hàng & đơn hàng
+- name: Thanh toán & Escrow
+- name: Khiếu nại (ODR)
+- name: Vận chuyển
+- name: Marketing & thống kê
+paths:
+  /auth/register/buyer:
+    post:
+      tags:
+      - Auth
+      summary: Đăng ký bên mua sỉ
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email hoặc mã số thuế đã tồn tại
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                fullName:
+                  type: string
+                phone:
+                  type: string
+                businessName:
+                  type: string
+                taxCode:
+                  type: string
+                address:
+                  type: string
+                destLat:
+                  type: number
+                destLng:
+                  type: number
+              required:
+              - email
+              - password
+              - fullName
+              - phone
+              - businessName
+              - taxCode
+              - address
+              - destLat
+              - destLng
+  /auth/register/htx:
+    post:
+      tags:
+      - Auth
+      summary: Đăng ký hợp tác xã (chờ duyệt)
+      description: Tạo tài khoản HTX với user.accountStatus = INACTIVE và cooperative.approvalStatus = PENDING.
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email đã tồn tại
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                fullName:
+                  type: string
+                phone:
+                  type: string
+                cooperativeName:
+                  type: string
+                provinceCode:
+                  type: string
+                address:
+                  type: string
+                destLat:
+                  type: number
+                destLng:
+                  type: number
+                businessLicenseUrl:
+                  type: string
+                  format: uri
+              required:
+              - email
+              - password
+              - fullName
+              - phone
+              - cooperativeName
+              - provinceCode
+              - address
+              - destLat
+              - destLng
+              - businessLicenseUrl
+  /auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Đăng nhập
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          headers:
+            Set-Cookie:
+              description: refreshToken=...; HttpOnly; Path=/api/v1/auth; Max-Age=3600 (dev dùng SameSite=Lax; production dùng Secure; SameSite=None)
+              schema:
+                type: string
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Email hoặc mật khẩu không đúng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Tài khoản chưa kích hoạt (INACTIVE) hoặc đã bị khóa (SUSPENDED)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      description: Trả access token (JWT, 10 phút) trong body và refresh token (60 phút) trong cookie HttpOnly.
+        Tài khoản BUYER và HTX tách biệt hoàn toàn. Chỉ tài khoản ACTIVE mới đăng nhập được; tài khoản INACTIVE
+        (HTX đang PENDING hoặc REJECTED chưa được kích hoạt) hoặc SUSPENDED bị chặn (403).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+              required:
+              - email
+              - password
+  /auth/refresh:
+    post:
+      tags:
+      - Auth
+      summary: Cấp lại access token
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: Refresh token không dùng được; server xóa cookie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                REFRESH_TOKEN_EXPIRED:
+                  summary: 'Phiên đăng nhập hết hạn: đăng nhập lại'
+                  value:
+                    code: REFRESH_TOKEN_EXPIRED
+                    message: 'Phiên đăng nhập hết hạn: đăng nhập lại'
+                REFRESH_TOKEN_INVALID:
+                  summary: 'Thiếu, sai hoặc đã thu hồi: đăng nhập lại'
+                  value:
+                    code: REFRESH_TOKEN_INVALID
+                    message: 'Thiếu, sai hoặc đã thu hồi: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+      - refreshCookie: []
+      description: 'Kiểm tra refresh token còn hiệu lực (chưa hết hạn 60 phút và chưa bị thu hồi) và cấp
+        lại access token mới (10 phút). Server lưu bản băm của refresh token.'
+  /auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Đăng xuất thiết bị hiện tại
+      responses:
+        '204':
+          description: Thành công
+        '401':
+          description: Refresh token không dùng được; server xóa cookie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                REFRESH_TOKEN_EXPIRED:
+                  summary: 'Phiên đăng nhập hết hạn: đăng nhập lại'
+                  value:
+                    code: REFRESH_TOKEN_EXPIRED
+                    message: 'Phiên đăng nhập hết hạn: đăng nhập lại'
+                REFRESH_TOKEN_INVALID:
+                  summary: 'Thiếu, sai hoặc đã thu hồi: đăng nhập lại'
+                  value:
+                    code: REFRESH_TOKEN_INVALID
+                    message: 'Thiếu, sai hoặc đã thu hồi: đăng nhập lại'
+      security:
+      - refreshCookie: []
+      description: Thu hồi refresh token và xóa cookie. Access token cũ còn hiệu lực tối đa 10 phút.
+  /auth/me:
+    get:
+      tags:
+      - Auth
+      summary: Thông tin tài khoản
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Tài khoản chưa kích hoạt (INACTIVE) hoặc đã bị khóa (SUSPENDED)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: Yêu cầu đăng nhập (Bearer JWT). Trả thông tin tài khoản hiện tại.
+  /admin/cooperatives:
+    get:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Danh sách hồ sơ HTX
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CoopApplication'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+  /admin/cooperatives/{coopId}/approve:
+    post:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Duyệt HTX
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoopApplication'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+      parameters:
+      - name: coopId
+        in: path
+        required: true
+        schema:
+          type: string
+  /admin/cooperatives/{coopId}/reject:
+    post:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Từ chối HTX và gửi email
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoopApplication'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. Lưu REJECTED kèm lý do, gửi email cho seller. Gửi email chạy nền:
+        lỗi thì thử lại, không hoàn tác việc từ chối.'
+      parameters:
+      - name: coopId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+              required:
+              - reason
+  /htx/products/{productId}/certificates:
+    post:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Nộp chứng nhận OCOP
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum:
+                    - PENDING
+                    - APPROVED
+                    - REJECTED
+                required:
+                - id
+                - status
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX. '
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                starRating:
+                  type: string
+                  enum:
+                  - '3'
+                  - '4'
+                  - '5'
+                decisionNumber:
+                  type: string
+                issueDate:
+                  type: string
+                  format: date
+                expiryDate:
+                  type: string
+                  format: date
+                certFileUrl:
+                  type: string
+                  format: uri
+              required:
+              - starRating
+              - decisionNumber
+              - issueDate
+              - expiryDate
+              - certFileUrl
+  /admin/certificates/{certificateId}/review:
+    post:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Duyệt chứng nhận OCOP
+      responses:
+        '200':
+          description: Thành công
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+      parameters:
+      - name: certificateId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                  - APPROVED
+                  - REJECTED
+                reason:
+                  type: string
+              required:
+              - decision
+  /products:
+    get:
+      tags:
+      - Sản phẩm
+      summary: Tìm kiếm sản phẩm
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+      security: []
+      parameters:
+      - name: keyword
+        in: query
+        schema:
+          type: string
+      - name: region
+        in: query
+        schema:
+          type: string
+      - name: provinceCode
+        in: query
+        schema:
+          type: string
+      - name: ocopStar
+        in: query
+        schema:
+          type: integer
+      - name: isPerishable
+        in: query
+        schema:
+          type: boolean
+      - name: maxMoq
+        in: query
+        schema:
+          type: integer
+      - name: minPrice
+        in: query
+        schema:
+          type: number
+      - name: maxPrice
+        in: query
+        schema:
+          type: number
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+  /products/{productId}:
+    get:
+      tags:
+      - Sản phẩm
+      summary: Chi tiết sản phẩm
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+  /htx/products:
+    post:
+      tags:
+      - Sản phẩm
+      summary: Đăng sản phẩm
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX (đã duyệt). '
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                basePrice:
+                  type: number
+                minOrderQty:
+                  type: integer
+                isPerishable:
+                  type: boolean
+                weightKg:
+                  type: number
+              required:
+              - name
+              - description
+              - basePrice
+              - minOrderQty
+              - isPerishable
+              - weightKg
+  /htx/products/{productId}:
+    patch:
+      tags:
+      - Sản phẩm
+      summary: Sửa hoặc ẩn sản phẩm
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX (chủ sở hữu). '
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                basePrice:
+                  type: number
+                minOrderQty:
+                  type: integer
+                isPerishable:
+                  type: boolean
+                weightKg:
+                  type: number
+                isActive:
+                  type: boolean
+  /htx/products/{productId}/tiers:
+    put:
+      tags:
+      - Sản phẩm
+      summary: Thiết lập giá bậc thang
+      responses:
+        '200':
+          description: Thành công
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX (chủ sở hữu). Ngưỡng không trùng; số lượng tăng thì đơn giá không
+        được tăng.'
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - tiers
+              properties:
+                tiers:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      minQuantity:
+                        type: integer
+                      unitPrice:
+                        type: number
+                    required:
+                    - minQuantity
+                    - unitPrice
+  /htx/products/{productId}/batches:
+    post:
+      tags:
+      - Kho & truy xuất
+      summary: Nhập lô hàng
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX (chủ sở hữu). '
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                batchCode:
+                  type: string
+                originDate:
+                  type: string
+                  format: date
+                expiryDate:
+                  type: string
+                  format: date
+                quantity:
+                  type: integer
+              required:
+              - batchCode
+              - originDate
+              - expiryDate
+              - quantity
+  /htx/batches:
+    get:
+      tags:
+      - Kho & truy xuất
+      summary: Danh sách lô và tồn kho
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Batch'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX. '
+      parameters:
+      - name: productId
+        in: query
+        schema:
+          type: string
+      - name: expiringInDays
+        in: query
+        schema:
+          type: integer
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+  /trace/{batchCode}:
+    get:
+      tags:
+      - Kho & truy xuất
+      summary: Truy xuất nguồn gốc (công khai)
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  batchCode:
+                    type: string
+                  productName:
+                    type: string
+                  cooperativeName:
+                    type: string
+                  originDate:
+                    type: string
+                    format: date
+                  expiryDate:
+                    type: string
+                    format: date
+                  ocopStar:
+                    type: integer
+                required:
+                - batchCode
+                - productName
+                - cooperativeName
+                - originDate
+                - expiryDate
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      parameters:
+      - name: batchCode
+        in: path
+        required: true
+        schema:
+          type: string
+  /checkout/preview:
+    post:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Xem trước giá và phí ship
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** BUYER. Giỏ hàng lưu ở client. Báo lỗi nếu dưới MOQ hoặc hàng tươi đi
+        xa không có tuyến lạnh.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              - shippingAddress
+              - provinceCode
+              - destLat
+              - destLng
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      productId:
+                        type: string
+                        format: uuid
+                      quantity:
+                        type: integer
+                    required:
+                    - productId
+                    - quantity
+                shippingAddress:
+                  type: string
+                provinceCode:
+                  type: string
+                destLat:
+                  type: number
+                destLng:
+                  type: number
+  /orders:
+    post:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Tạo MasterOrder và tách SubOrder
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterOrder'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** BUYER. Giữ tồn kho 15 phút. Quá hạn chưa thanh toán thì hủy đơn và nhả
+        tồn.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - quoteId
+              properties:
+                quoteId:
+                  type: string
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Đơn hàng của tôi
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MasterOrder'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** BUYER. '
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+  /orders/{orderId}:
+    get:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Chi tiết đơn tổng
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MasterOrder'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** BUYER (chủ đơn), ADMIN. '
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+  /htx/sub-orders:
+    get:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Đơn con của HTX
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SubOrder'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX. '
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+  /htx/sub-orders/{subOrderId}/confirm:
+    post:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Xác nhận và xuất kho
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubOrder'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX (chủ đơn). Đơn đã PAID. Trừ kho FIFO (hàng khô) hoặc FEFO (hàng tươi).'
+      parameters:
+      - name: subOrderId
+        in: path
+        required: true
+        schema:
+          type: string
+  /htx/sub-orders/{subOrderId}/reject:
+    post:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Từ chối đơn con
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubOrder'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX (chủ đơn). Nhả tồn, hoàn tiền phần đơn con. Hệ thống cũng tự làm
+        vậy khi HTX không phản hồi quá hạn.'
+      parameters:
+      - name: subOrderId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+              required:
+              - reason
+  /htx/sub-orders/{subOrderId}/ship:
+    post:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Bàn giao vận chuyển
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubOrder'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX (chủ đơn). '
+      parameters:
+      - name: subOrderId
+        in: path
+        required: true
+        schema:
+          type: string
+  /htx/sub-orders/{subOrderId}/deliver:
+    post:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Xác nhận đã giao
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubOrder'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX (chủ đơn). Lưu deliveredAt, bắt đầu đếm 48 giờ.'
+      parameters:
+      - name: subOrderId
+        in: path
+        required: true
+        schema:
+          type: string
+  /htx/sub-orders/{subOrderId}/waybill:
+    get:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Dữ liệu phiếu vận đơn Bar Code
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  trackingBarcode:
+                    type: string
+                  shippingAddress:
+                    type: string
+                required:
+                - trackingBarcode
+                - shippingAddress
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX (chủ đơn). '
+      parameters:
+      - name: subOrderId
+        in: path
+        required: true
+        schema:
+          type: string
+  /orders/{orderId}/payments:
+    post:
+      tags:
+      - Thanh toán & Escrow
+      summary: Tạo liên kết thanh toán
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  paymentId:
+                    type: string
+                    format: uuid
+                  paymentUrl:
+                    type: string
+                    format: uri
+                  expiresAt:
+                    type: string
+                    format: date-time
+                required:
+                - paymentId
+                - paymentUrl
+                - expiresAt
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** BUYER (chủ đơn). '
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method:
+                  type: string
+                  enum:
+                  - VNPAY
+                  - VIETQR
+              required:
+              - method
+  /payments/vnpay/ipn:
+    get:
+      tags:
+      - Thanh toán & Escrow
+      summary: Webhook (IPN) từ VNPay
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  RspCode:
+                    type: string
+                  Message:
+                    type: string
+                required:
+                - RspCode
+                - Message
+      security: []
+      description: Không dùng JWT; xác thực bằng chữ ký vnp_SecureHash và đối chiếu số tiền. Gọi trùng
+        chỉ ghi sổ một lần. VietQR cần webhook riêng theo nhà cung cấp.
+      parameters:
+      - name: vnp_TxnRef
+        in: query
+        schema:
+          type: string
+      - name: vnp_Amount
+        in: query
+        schema:
+          type: integer
+      - name: vnp_ResponseCode
+        in: query
+        schema:
+          type: string
+      - name: vnp_TransactionNo
+        in: query
+        schema:
+          type: string
+      - name: vnp_SecureHash
+        in: query
+        schema:
+          type: string
+  /htx/wallet:
+    get:
+      tags:
+      - Thanh toán & Escrow
+      summary: Số dư ví
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  escrowBalance:
+                    type: number
+                  availableBalance:
+                    type: number
+                required:
+                - escrowBalance
+                - availableBalance
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX. '
+  /htx/wallet/transactions:
+    get:
+      tags:
+      - Thanh toán & Escrow
+      summary: Biến động ví
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Transaction'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX. '
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+  /sub-orders/{subOrderId}/disputes:
+    post:
+      tags:
+      - Khiếu nại (ODR)
+      summary: Mở khiếu nại
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** BUYER (chủ đơn). Trong 48 giờ sau khi giao; đóng băng tiền của đơn con.'
+      parameters:
+      - name: subOrderId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                evidenceUrl:
+                  type: string
+                  format: uri
+              required:
+              - reason
+              - evidenceUrl
+  /disputes:
+    get:
+      tags:
+      - Khiếu nại (ODR)
+      summary: Danh sách khiếu nại
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Dispute'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** BUYER, HTX, ADMIN. BUYER và HTX chỉ thấy của mình.'
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+  /admin/disputes/{disputeId}/resolve:
+    post:
+      tags:
+      - Khiếu nại (ODR)
+      summary: Phân xử khiếu nại
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+      parameters:
+      - name: disputeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                  - RELEASE
+                  - REFUND
+                  - PARTIAL_REFUND
+                refundAmount:
+                  type: number
+                note:
+                  type: string
+              required:
+              - decision
+              - note
+  /admin/shipping-routes:
+    get:
+      tags:
+      - Vận chuyển
+      summary: Danh sách tuyến xe lạnh
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    originProvince:
+                      type: string
+                    destProvince:
+                      type: string
+                    scheduleDays:
+                      type: string
+                    flatFee:
+                      type: number
+                    estimatedDays:
+                      type: integer
+                    isActive:
+                      type: boolean
+                  required:
+                  - id
+                  - originProvince
+                  - destProvince
+                  - scheduleDays
+                  - flatFee
+                  - estimatedDays
+                  - isActive
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+    post:
+      tags:
+      - Vận chuyển
+      summary: Tạo tuyến
+      responses:
+        '201':
+          description: Thành công
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                originProvince:
+                  type: string
+                destProvince:
+                  type: string
+                scheduleDays:
+                  type: string
+                flatFee:
+                  type: number
+                estimatedDays:
+                  type: integer
+                isActive:
+                  type: boolean
+              required:
+              - originProvince
+              - destProvince
+              - scheduleDays
+              - flatFee
+              - estimatedDays
+              - isActive
+  /admin/shipping-routes/{routeId}:
+    patch:
+      tags:
+      - Vận chuyển
+      summary: Sửa hoặc tắt tuyến
+      responses:
+        '200':
+          description: Thành công
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+      parameters:
+      - name: routeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                originProvince:
+                  type: string
+                destProvince:
+                  type: string
+                scheduleDays:
+                  type: string
+                flatFee:
+                  type: number
+                estimatedDays:
+                  type: integer
+                isActive:
+                  type: boolean
+  /stories/{slug}:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Xem bài viết
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  title:
+                    type: string
+                  slug:
+                    type: string
+                  content:
+                    type: string
+                required:
+                - title
+                - slug
+                - content
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+  /admin/stories:
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: Tạo bài viết
+      responses:
+        '201':
+          description: Thành công
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                slug:
+                  type: string
+                content:
+                  type: string
+              required:
+              - title
+              - slug
+              - content
+  /collections/{slug}:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Xem bộ sưu tập
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  title:
+                    type: string
+                  slug:
+                    type: string
+                  content:
+                    type: string
+                required:
+                - title
+                - slug
+                - content
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+  /admin/collections:
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: Tạo bộ sưu tập
+      responses:
+        '201':
+          description: Thành công
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                slug:
+                  type: string
+                content:
+                  type: string
+              required:
+              - title
+              - slug
+              - content
+  /newsletter/subscribers:
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: Đăng ký nhận bản tin
+      responses:
+        '201':
+          description: Thành công
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Gọi quá nhiều lần
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                companyName:
+                  type: string
+              required:
+              - email
+              - companyName
+  /admin/email-campaigns:
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: Tạo và gửi chiến dịch email
+      responses:
+        '202':
+          description: Thành công
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subject:
+                  type: string
+                content:
+                  type: string
+                seasonTag:
+                  type: string
+              required:
+              - subject
+              - content
+              - seasonTag
+  /admin/analytics/provinces:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Dữ liệu bản đồ
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    provinceCode:
+                      type: string
+                    value:
+                      type: number
+                  required:
+                  - provinceCode
+                  - value
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+      parameters:
+      - name: metric
+        in: query
+        schema:
+          type: string
+      - name: from
+        in: query
+        schema:
+          type: string
+      - name: to
+        in: query
+        schema:
+          type: string
+  /admin/analytics/cooperatives:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Dữ liệu biểu đồ 4 góc phần tư
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    coopId:
+                      type: string
+                      format: uuid
+                    revenue:
+                      type: number
+                    fiveStarRate:
+                      type: number
+                  required:
+                  - coopId
+                  - revenue
+                  - fiveStarRate
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** ADMIN. '
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: string
+      - name: to
+        in: query
+        schema:
+          type: string
+  /sub-orders/{subOrderId}/reviews:
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: Đánh giá sản phẩm
+      responses:
+        '201':
+          description: Thành công
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ACCESS_TOKEN_EXPIRED:
+                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                  value:
+                    code: ACCESS_TOKEN_EXPIRED
+                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
+                ACCESS_TOKEN_INVALID:
+                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
+                  value:
+                    code: ACCESS_TOKEN_INVALID
+                    message: 'Thiếu hoặc sai token: đăng nhập lại'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** BUYER (chủ đơn). '
+      parameters:
+      - name: subOrderId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                productId:
+                  type: string
+                  format: uuid
+                rating:
+                  type: integer
+                comment:
+                  type: string
+              required:
+              - productId
+              - rating
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refreshToken
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        role:
+          type: string
+          enum:
+          - BUYER
+          - HTX
+          - ADMIN
+        accountStatus:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - SUSPENDED
+      required:
+      - id
+      - email
+      - fullName
+      - role
+      - accountStatus
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          example: 600
+        user:
+          $ref: '#/components/schemas/User'
+    CoopApplication:
+      type: object
+      properties:
+        coopId:
+          type: string
+          format: uuid
+        cooperativeName:
+          type: string
+        approvalStatus:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+        rejectReason:
+          type: string
+      required:
+      - coopId
+      - cooperativeName
+      - approvalStatus
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        coopId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        basePrice:
+          type: number
+        minOrderQty:
+          type: integer
+        isPerishable:
+          type: boolean
+        weightKg:
+          type: number
+        isActive:
+          type: boolean
+      required:
+      - id
+      - coopId
+      - name
+      - description
+      - basePrice
+      - minOrderQty
+      - isPerishable
+      - weightKg
+      - isActive
+    Batch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        batchCode:
+          type: string
+        originDate:
+          type: string
+          format: date
+        expiryDate:
+          type: string
+          format: date
+        remainingQty:
+          type: integer
+        qrCodeUrl:
+          type: string
+          format: uri
+      required:
+      - id
+      - productId
+      - batchCode
+      - originDate
+      - expiryDate
+      - remainingQty
+      - qrCodeUrl
+    Quote:
+      type: object
+      properties:
+        quoteId:
+          type: string
+        subTotal:
+          type: number
+        shippingFee:
+          type: number
+        totalAmount:
+          type: number
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - quoteId
+      - subTotal
+      - shippingFee
+      - totalAmount
+      - expiresAt
+    SubOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        coopId:
+          type: string
+          format: uuid
+        orderStatus:
+          type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPING
+          - DELIVERED
+          - CANCELLED
+          - RETURNED
+        shippingMethod:
+          type: string
+          enum:
+          - STANDARD_3PL
+          - LOCAL_EXPRESS
+          - CONSOLIDATED_ROUTE
+        subTotal:
+          type: number
+        shippingFee:
+          type: number
+        deliveredAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - coopId
+      - orderStatus
+      - shippingMethod
+      - subTotal
+      - shippingFee
+    MasterOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        paymentStatus:
+          type: string
+          enum:
+          - UNPAID
+          - PENDING
+          - PAID
+          - FAILED
+          - REFUNDED
+          - PARTIALLY_REFUNDED
+        totalAmount:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        subOrders:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubOrder'
+      required:
+      - id
+      - paymentStatus
+      - totalAmount
+      - createdAt
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subOrderId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+        status:
+          type: string
+          enum:
+          - HELD
+          - FROZEN
+          - RELEASED
+          - REFUNDED
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - subOrderId
+      - amount
+      - status
+      - createdAt
+    Dispute:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subOrderId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        status:
+          type: string
+          enum:
+          - OPEN
+          - RESOLVED
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - subOrderId
+      - reason
+      - status
+      - createdAt
