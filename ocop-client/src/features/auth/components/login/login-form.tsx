@@ -1,0 +1,87 @@
+import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { cn } from '@/lib/utils'
+
+import { useLogin } from '../../hooks/useLogin'
+import type { LoginFormErrors, LoginFormValues, LoginPayload } from '../../types/auth.types'
+import { validateLoginForm } from '../../utils/validateLoginForm'
+import { LoginFields } from './login-fields'
+
+const buildLoginPayload = (values: LoginFormValues): LoginPayload => ({
+  email: values.email.trim(),
+  password: values.password,
+})
+
+export const LoginForm = ({ className, ...props }: React.ComponentProps<'div'>) => {
+  const [values, setValues] = useState<LoginFormValues>({
+    email: '',
+    password: '',
+  })
+  const [fieldErrors, setFieldErrors] = useState<LoginFormErrors>({})
+  const navigate = useNavigate()
+  const { isPending, login } = useLogin()
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = event.target
+    const fieldName = name as keyof LoginFormValues
+    setValues((prev) => ({ ...prev, [fieldName]: value }))
+    if (fieldErrors[fieldName]) {
+      setFieldErrors((prev) => ({ ...prev, [fieldName]: undefined }))
+    }
+  }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    const validationErrors = validateLoginForm(values)
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors)
+      return
+    }
+
+    const result = await login(buildLoginPayload(values))
+    if (result) {
+      navigate('/', { replace: true })
+    }
+  }
+
+  return (
+    <div className={cn('flex flex-col gap-6 bg-transparent', className)} {...props}>
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-8">
+        <LoginFields
+          values={values}
+          errors={fieldErrors}
+          disabled={isPending}
+          onChange={handleChange}
+        />
+
+        <div className="flex flex-col items-center gap-4 pt-10">
+          <Button
+            type="submit"
+            disabled={isPending}
+            className="h-12 w-full rounded-full bg-primary text-base font-semibold text-primary-foreground hover:bg-primary-hover"
+          >
+            {isPending && <Spinner data-icon="inline-start" />}
+            {isPending ? 'Đang đăng nhập...' : 'Đăng nhập'}
+          </Button>
+
+          <p className="text-center text-sm text-foreground">
+            Bạn chưa có tài khoản?
+            <br />
+            <Link to="/register/buyer" className="font-semibold text-primary hover:underline">
+              Đăng ký mua hàng
+            </Link>
+            {' / '}
+            <Link to="/register/htx" className="font-semibold text-primary hover:underline">
+              Đăng ký HTX
+            </Link>
+          </p>
+        </div>
+      </form>
+    </div>
+  )
+}
+

@@ -1,4 +1,4 @@
-import { SubNavbar } from "@/components/layout/SubNavbar"
+import { SubNavbar } from '@/layouts/main'
 
 export function HomePage() {
   return (

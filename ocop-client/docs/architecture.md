@@ -22,9 +22,13 @@ ocop-client/
 │   │   ├── producers/        # Chủ thể OCOP / nhà sản xuất
 │   │   └── products/         # Danh mục & chi tiết sản phẩm OCOP
 │   ├── pages/                # Các trang ứng với route (lắp ghép các features)
+│   ├── layouts/              # Khung bố cục định tuyến (<Outlet />) tách theo từng khu vực
+│   │   ├── main/             # Storefront: MainLayout, Navbar, SubNavbar, Footer
+│   │   ├── auth/             # Auth: AuthLayout, AuthBannerPanel, AuthMobileHeader
+│   │   ├── htx/              # (Dự kiến) Layout HTX Portal
+│   │   └── admin/            # (Dự kiến) Layout Admin Portal
 │   ├── components/
-│   │   ├── layout/           # Khung bố cục dùng chung (Header, Footer, MainLayout...)
-│   │   └── ui/               # Component UI cơ bản từ shadcn/ui (Button, Input...)
+│   │   └── ui/               # Component UI cơ bản từ shadcn/ui (Button, Input, Card...)
 │   ├── hooks/                # Custom React hooks dùng chung toàn ứng dụng
 │   ├── lib/                  # Cấu hình thư viện bên thứ ba (axios instance, cn...)
 │   ├── config/               # Biến môi trường, hằng số cấu hình ứng dụng
