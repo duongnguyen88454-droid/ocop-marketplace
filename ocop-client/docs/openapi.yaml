@@ -22,6 +22,7 @@ security:
 - bearerAuth: []
 tags:
 - name: Auth
+- name: Quản lý người dùng
 - name: Hồ sơ HTX & OCOP
 - name: Sản phẩm
 - name: Kho & truy xuất
@@ -150,7 +151,8 @@ paths:
                   type: number
                 businessLicenseUrl:
                   type: string
-                  format: uri
+                  description: Ảnh giấy phép kinh doanh dạng Base64 Data URL (data:image/png|jpeg|webp|gif;base64,...)
+                  example: data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD...
               required:
               - email
               - password
@@ -321,11 +323,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       description: Yêu cầu đăng nhập (Bearer JWT). Trả thông tin tài khoản hiện tại.
-  /admin/cooperatives:
+  /admin/users:
     get:
       tags:
-      - Hồ sơ HTX & OCOP
-      summary: Danh sách hồ sơ HTX
+      - Quản lý người dùng
+      summary: Danh sách & tìm kiếm người dùng
+      description: '**Vai trò:** ADMIN. Tìm kiếm theo email, họ tên, số điện thoại, tên HTX, tên hộ kinh doanh hoặc mã số thuế; lọc theo vai trò và trạng thái (mặc định loại trừ ADMIN).'
+      parameters:
+      - name: keyword
+        in: query
+        description: Từ khóa tìm theo email, họ tên, SĐT, tên HTX/hộ kinh doanh, mã số thuế
+        schema:
+          type: string
+      - name: role
+        in: query
+        schema:
+          type: string
+          enum:
+          - BUYER
+          - HTX
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - SUSPENDED
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
       responses:
         '200':
           description: Thành công
@@ -337,11 +374,128 @@ paths:
                   items:
                     type: array
                     items:
-                      $ref: '#/components/schemas/CoopApplication'
+                      $ref: '#/components/schemas/AdminUserSummary'
                   page:
                     type: integer
                   total:
                     type: integer
+                required:
+                - items
+                - page
+                - total
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/users/{userId}/status:
+    patch:
+      tags:
+      - Quản lý người dùng
+      summary: Cấm (SUSPENDED) hoặc mở khóa (ACTIVE) tài khoản người dùng
+      description: '**Vai trò:** ADMIN. Khi cấm (SUSPENDED), hệ thống cập nhật trạng thái và thu hồi toàn bộ refresh token trong auth_tokens để đăng xuất ngay lập tức. Chặn tự cấm chính mình, chặn cấm ADMIN khác và chặn bật ACTIVE trực tiếp cho HTX đang INACTIVE (phải duyệt qua /admin/cooperatives/{coopId}/approve).'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - SUSPENDED
+                  - ACTIVE
+              required:
+              - status
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  accountStatus:
+                    type: string
+                    enum:
+                    - ACTIVE
+                    - SUSPENDED
+                required:
+                - id
+                - accountStatus
+        '400':
+          description: Dữ liệu không hợp lệ hoặc tự khóa chính mình
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền hoặc cố khóa tài khoản ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy người dùng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Trùng trạng thái hiện tại hoặc HTX chưa được duyệt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/cooperatives:
+    get:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Danh sách hồ sơ HTX (nhẹ, không kèm ảnh Base64)
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CoopApplicationSummary'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                required:
+                - items
+                - page
+                - total
         '401':
           description: Access token không dùng được
           content:
@@ -365,20 +519,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** ADMIN. '
+      description: '**Vai trò:** ADMIN. Chỉ trả thông tin chữ để tải nhanh; gọi GET /admin/cooperatives/{coopId} để xem chi tiết kèm ảnh giấy phép kinh doanh.'
       parameters:
       - name: status
         in: query
         schema:
           type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
       - name: page
         in: query
         schema:
           type: integer
+          minimum: 1
+          default: 1
       - name: limit
         in: query
         schema:
           type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
+  /admin/cooperatives/{coopId}:
+    get:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Chi tiết hồ sơ HTX (kèm ảnh giấy phép kinh doanh Base64)
+      description: '**Vai trò:** ADMIN. Trả đầy đủ thông tin hồ sơ HTX, thông tin người đại diện và ảnh giấy phép kinh doanh dạng Base64.'
+      parameters:
+      - name: coopId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoopApplicationDetail'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy hồ sơ HTX
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /admin/cooperatives/{coopId}/approve:
     post:
       tags:
@@ -437,7 +638,7 @@ paths:
     post:
       tags:
       - Hồ sơ HTX & OCOP
-      summary: Từ chối HTX và gửi email
+      summary: Từ chối hồ sơ HTX
       responses:
         '200':
           description: Thành công
@@ -486,8 +687,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** ADMIN. Lưu REJECTED kèm lý do, gửi email cho seller. Gửi email chạy nền:
-        lỗi thì thử lại, không hoàn tác việc từ chối.'
+      description: '**Vai trò:** ADMIN. Cập nhật approvalStatus = REJECTED và lưu lý do từ chối vào trường rejectReason của cooperative (không gửi email).'
       parameters:
       - name: coopId
         in: path
@@ -505,11 +705,109 @@ paths:
                   type: string
               required:
               - reason
+  /admin/certificates:
+    get:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Danh sách sản phẩm chờ duyệt (nhẹ, không kèm ảnh Base64)
+      description: '**Vai trò:** ADMIN. Hiển thị danh sách sản phẩm đang chờ duyệt (kèm thông tin chứng nhận OCOP và tên HTX), bao gồm cả sản phẩm mới được người bán (HTX) đăng bán và các sản phẩm tạm dừng do hết hạn giấy chứng nhận OCOP gửi duyệt gia hạn lại. Gọi GET /admin/certificates/{certificateId} để xem chi tiết kèm ảnh chứng nhận Base64.'
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OcopCertificateSummary'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                required:
+                - items
+                - page
+                - total
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/certificates/{certificateId}:
+    get:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Chi tiết chứng nhận OCOP (kèm ảnh chứng nhận Base64)
+      description: '**Vai trò:** ADMIN. Trả chi tiết chứng nhận OCOP kèm thông tin sản phẩm, HTX và ảnh chứng nhận dạng Base64.'
+      parameters:
+      - name: certificateId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OcopCertificateDetail'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy chứng nhận
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /htx/products/{productId}/certificates:
     post:
       tags:
       - Hồ sơ HTX & OCOP
-      summary: Nộp chứng nhận OCOP
+      summary: Nộp lại / gia hạn chứng nhận OCOP cho sản phẩm
       responses:
         '201':
           description: Thành công
@@ -565,13 +863,92 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX. '
+      description: '**Vai trò:** HTX (chủ sở hữu sản phẩm). Dùng khi chứng nhận trước bị REJECTED cần nộp lại, hoặc chứng nhận cũ sắp hết hạn / nâng hạng sao.'
       parameters:
       - name: productId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OcopCertificateInput'
+  /admin/certificates/{certificateId}/approve:
+    post:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Duyệt chứng nhận OCOP và mở bán sản phẩm
+      description: '**Vai trò:** ADMIN. Xử lý trong Transaction có khóa chống duyệt trùng (nếu 2 Admin duyệt cùng lúc, người sau nhận 409 Conflict). Cập nhật chứng nhận thành APPROVED, lưu reviewedBy/reviewedAt, gắn ocopStar và bật isActive = true cho sản phẩm để chính thức lên sàn.'
+      parameters:
+      - name: certificateId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  productId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum:
+                    - APPROVED
+                required:
+                - id
+                - productId
+                - status
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy chứng nhận
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Xung đột trạng thái (chứng nhận đã được xử lý trước đó)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/certificates/{certificateId}/reject:
+    post:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Từ chối chứng nhận OCOP
+      description: '**Vai trò:** ADMIN. Xử lý trong Transaction có khóa chống duyệt trùng (409 Conflict). Cập nhật chứng nhận thành REJECTED, lưu rejectReason và reviewedBy/reviewedAt, giữ product.isActive = false (chưa mở bán).'
+      parameters:
+      - name: certificateId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         required: true
         content:
@@ -579,39 +956,38 @@ paths:
             schema:
               type: object
               properties:
-                starRating:
+                reason:
                   type: string
-                  enum:
-                  - '3'
-                  - '4'
-                  - '5'
-                decisionNumber:
-                  type: string
-                issueDate:
-                  type: string
-                  format: date
-                expiryDate:
-                  type: string
-                  format: date
-                certFileUrl:
-                  type: string
-                  format: uri
+                  description: Lý do từ chối chứng nhận OCOP
               required:
-              - starRating
-              - decisionNumber
-              - issueDate
-              - expiryDate
-              - certFileUrl
-  /admin/certificates/{certificateId}/review:
-    post:
-      tags:
-      - Hồ sơ HTX & OCOP
-      summary: Duyệt chứng nhận OCOP
+              - reason
       responses:
         '200':
           description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  productId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum:
+                    - REJECTED
+                  rejectReason:
+                    type: string
+                required:
+                - id
+                - productId
+                - status
+                - rejectReason
         '400':
-          description: Dữ liệu không hợp lệ
+          description: Dữ liệu không hợp lệ (thiếu lý do từ chối)
           content:
             application/json:
               schema:
@@ -622,17 +998,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              examples:
-                ACCESS_TOKEN_EXPIRED:
-                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                  value:
-                    code: ACCESS_TOKEN_EXPIRED
-                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                ACCESS_TOKEN_INVALID:
-                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
-                  value:
-                    code: ACCESS_TOKEN_INVALID
-                    message: 'Thiếu hoặc sai token: đăng nhập lại'
         '403':
           description: Không đủ quyền
           content:
@@ -640,45 +1005,54 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Không tìm thấy
+          description: Không tìm thấy chứng nhận
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          description: Xung đột trạng thái (chứng nhận đã được xử lý trước đó)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** ADMIN. '
-      parameters:
-      - name: certificateId
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                decision:
-                  type: string
-                  enum:
-                  - APPROVED
-                  - REJECTED
-                reason:
-                  type: string
-              required:
-              - decision
-  /products:
+  /htx/products:
     get:
       tags:
       - Sản phẩm
-      summary: Tìm kiếm sản phẩm
+      summary: Danh sách sản phẩm của HTX hiện tại (nhẹ, không kèm ảnh Base64)
+      description: '**Vai trò:** HTX (đã duyệt). Lấy danh sách sản phẩm thuộc HTX đang đăng nhập (chỉ thông tin cơ bản + bảng giá sỉ WholesaleTier, không kèm ảnh Base64 để tải nhanh). Gọi GET /htx/products/{productId} để xem chi tiết kèm ảnh sản phẩm và thông tin chứng nhận OCOP.'
+      parameters:
+      - name: keyword
+        in: query
+        schema:
+          type: string
+      - name: isActive
+        in: query
+        schema:
+          type: boolean
+      - name: certificateStatus
+        in: query
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - EXPIRED
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
       responses:
         '200':
           description: Thành công
@@ -690,92 +1064,58 @@ paths:
                   items:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Product'
+                      $ref: '#/components/schemas/HtxProductSummary'
                   page:
                     type: integer
                   total:
                     type: integer
-      security: []
-      parameters:
-      - name: keyword
-        in: query
-        schema:
-          type: string
-      - name: region
-        in: query
-        schema:
-          type: string
-      - name: provinceCode
-        in: query
-        schema:
-          type: string
-      - name: ocopStar
-        in: query
-        schema:
-          type: integer
-      - name: isPerishable
-        in: query
-        schema:
-          type: boolean
-      - name: maxMoq
-        in: query
-        schema:
-          type: integer
-      - name: minPrice
-        in: query
-        schema:
-          type: number
-      - name: maxPrice
-        in: query
-        schema:
-          type: number
-      - name: page
-        in: query
-        schema:
-          type: integer
-      - name: limit
-        in: query
-        schema:
-          type: integer
-  /products/{productId}:
-    get:
-      tags:
-      - Sản phẩm
-      summary: Chi tiết sản phẩm
-      responses:
-        '200':
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Product'
-        '404':
-          description: Không tìm thấy
+                required:
+                - items
+                - page
+                - total
+        '401':
+          description: Access token không dùng được
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      security: []
-      parameters:
-      - name: productId
-        in: path
-        required: true
-        schema:
-          type: string
-  /htx/products:
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     post:
       tags:
       - Sản phẩm
-      summary: Đăng sản phẩm
+      summary: Đăng sản phẩm mới (kèm bảng giá sỉ WholesaleTier và chứng nhận OCOP)
       responses:
         '201':
           description: Thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Product'
+                allOf:
+                - $ref: '#/components/schemas/Product'
+                - type: object
+                  properties:
+                    certificate:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        status:
+                          type: string
+                          enum:
+                          - PENDING
+                      required:
+                      - id
+                      - status
+                  required:
+                  - certificate
         '400':
-          description: Dữ liệu không hợp lệ
+          description: Dữ liệu không hợp lệ (ví dụ tiers rỗng, mốc trùng hoặc đơn giá tăng theo số lượng)
           content:
             application/json:
               schema:
@@ -803,7 +1143,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (đã duyệt). '
+      description: '**Vai trò:** HTX (đã duyệt). Bắt buộc gửi kèm ít nhất 1 bậc giá sỉ (tiers — WholesaleTier) và thông tin chứng nhận OCOP (certificate). Chạy trong 1 Transaction tạo Product (isActive = false, ocopStar = null), các dòng WholesaleTier và OcopCertificate (status = PENDING); sản phẩm chỉ lên sàn sau khi Admin duyệt chứng nhận.'
       requestBody:
         required: true
         content:
@@ -815,26 +1155,71 @@ paths:
                   type: string
                 description:
                   type: string
-                basePrice:
-                  type: number
-                minOrderQty:
-                  type: integer
+                imageUrl:
+                  type: string
+                  description: Ảnh sản phẩm dạng Base64 Data URL (data:image/png|jpeg|webp|gif;base64,...)
                 isPerishable:
                   type: boolean
                 weightKg:
                   type: number
+                tiers:
+                  type: array
+                  minItems: 1
+                  description: Bảng giá bán sỉ bậc thang (tối thiểu 1 mức; mốc minQuantity nhỏ nhất là số lượng đặt tối thiểu; mốc không trùng và số lượng tăng thì đơn giá không được tăng)
+                  items:
+                    $ref: '#/components/schemas/WholesaleTier'
+                certificate:
+                  $ref: '#/components/schemas/OcopCertificateInput'
               required:
               - name
               - description
-              - basePrice
-              - minOrderQty
+              - imageUrl
               - isPerishable
               - weightKg
+              - tiers
+              - certificate
   /htx/products/{productId}:
+    get:
+      tags:
+      - Sản phẩm
+      summary: Chi tiết sản phẩm của HTX (kèm ảnh Base64, bảng giá sỉ và chứng nhận OCOP mới nhất)
+      description: '**Vai trò:** HTX (chủ sở hữu). Dùng để đổ đầy đủ dữ liệu khi HTX xem chi tiết, mở form sửa sản phẩm, sửa bảng giá sỉ hoặc xem lý do từ chối / hạn chứng nhận OCOP.'
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HtxProductDetail'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền (không phải chủ sở hữu sản phẩm)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy sản phẩm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     patch:
       tags:
       - Sản phẩm
-      summary: Sửa hoặc ẩn sản phẩm
+      summary: Sửa hoặc ẩn/hiện sản phẩm
       responses:
         '200':
           description: Thành công
@@ -866,24 +1251,31 @@ paths:
                     code: ACCESS_TOKEN_INVALID
                     message: 'Thiếu hoặc sai token: đăng nhập lại'
         '403':
-          description: Không đủ quyền
+          description: Không đủ quyền (không phải chủ sở hữu sản phẩm)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Không tìm thấy
+          description: Không tìm thấy sản phẩm
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (chủ sở hữu). '
+        '409':
+          description: Không thể bật isActive = true khi sản phẩm chưa có chứng nhận OCOP APPROVED còn hiệu lực
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: '**Vai trò:** HTX (chủ sở hữu). Cho phép cập nhật thông tin sản phẩm hoặc ẩn/mở bán lại (giá sỉ và MOQ quản lý riêng ở PUT /htx/products/{productId}/tiers). Chặn bật isActive = true (409) nếu chưa có chứng nhận OCOP được duyệt còn hạn.'
       parameters:
       - name: productId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
       requestBody:
         required: true
         content:
@@ -895,10 +1287,9 @@ paths:
                   type: string
                 description:
                   type: string
-                basePrice:
-                  type: number
-                minOrderQty:
-                  type: integer
+                imageUrl:
+                  type: string
+                  description: Ảnh sản phẩm dạng Base64 Data URL
                 isPerishable:
                   type: boolean
                 weightKg:
@@ -909,12 +1300,27 @@ paths:
     put:
       tags:
       - Sản phẩm
-      summary: Thiết lập giá bậc thang
+      summary: Thiết lập giá sỉ bậc thang (WholesaleTier)
       responses:
         '200':
           description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  productId:
+                    type: string
+                    format: uuid
+                  tiers:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WholesaleTier'
+                required:
+                - productId
+                - tiers
         '400':
-          description: Dữ liệu không hợp lệ
+          description: Dữ liệu không hợp lệ (rỗng, minQuantity trùng hoặc unitPrice tăng khi số lượng tăng)
           content:
             application/json:
               schema:
@@ -948,14 +1354,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (chủ sở hữu). Ngưỡng không trùng; số lượng tăng thì đơn giá không
-        được tăng.'
+      description: '**Vai trò:** HTX (chủ sở hữu). Bắt buộc tối thiểu 1 mức giá (mốc minQuantity nhỏ nhất là MOQ của sản phẩm). Ngưỡng không trùng; số lượng tăng thì đơn giá không được tăng. Thay thế trọn bộ trong 1 Transaction.'
       parameters:
       - name: productId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
       requestBody:
         required: true
         content:
@@ -967,16 +1373,9 @@ paths:
               properties:
                 tiers:
                   type: array
+                  minItems: 1
                   items:
-                    type: object
-                    properties:
-                      minQuantity:
-                        type: integer
-                      unitPrice:
-                        type: number
-                    required:
-                    - minQuantity
-                    - unitPrice
+                    $ref: '#/components/schemas/WholesaleTier'
   /htx/products/{productId}/batches:
     post:
       tags:
@@ -2958,10 +3357,49 @@ components:
           example: 600
         user:
           $ref: '#/components/schemas/User'
+    AdminUserSummary:
+      type: object
+      description: Thông tin tóm tắt người dùng cho màn hình danh sách
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum:
+          - BUYER
+          - HTX
+        accountStatus:
+          type: string
+          enum:
+          - ACTIVE
+          - INACTIVE
+          - SUSPENDED
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - email
+      - fullName
+      - role
+      - accountStatus
+      - createdAt
     CoopApplication:
       type: object
       properties:
         coopId:
+          type: string
+          format: uuid
+        userId:
           type: string
           format: uuid
         cooperativeName:
@@ -2974,10 +3412,218 @@ components:
           - REJECTED
         rejectReason:
           type: string
+          nullable: true
+      required:
+      - coopId
+      - userId
+      - cooperativeName
+      - approvalStatus
+    CoopApplicationSummary:
+      type: object
+      description: Thông tin cơ bản của hồ sơ HTX cho màn hình danh sách
+      properties:
+        coopId:
+          type: string
+          format: uuid
+        cooperativeName:
+          type: string
+        approvalStatus:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+        createdAt:
+          type: string
+          format: date-time
       required:
       - coopId
       - cooperativeName
       - approvalStatus
+      - createdAt
+    CoopApplicationDetail:
+      allOf:
+      - $ref: '#/components/schemas/CoopApplicationSummary'
+      - type: object
+        properties:
+          userId:
+            type: string
+            format: uuid
+          provinceCode:
+            type: string
+          fullName:
+            type: string
+          email:
+            type: string
+            format: email
+          phone:
+            type: string
+          address:
+            type: string
+          businessLicenseUrl:
+            type: string
+            nullable: true
+            description: Ảnh giấy phép kinh doanh dạng Base64 Data URL
+        required:
+        - userId
+        - provinceCode
+        - fullName
+        - email
+        - phone
+        - address
+    OcopCertificateInput:
+      type: object
+      properties:
+        starRating:
+          type: string
+          enum:
+          - '3'
+          - '4'
+          - '5'
+        decisionNumber:
+          type: string
+          example: 123/QĐ-UBND
+        issueDate:
+          type: string
+          format: date
+        expiryDate:
+          type: string
+          format: date
+        certFileUrl:
+          type: string
+          description: Ảnh giấy chứng nhận OCOP dạng Base64 Data URL (data:image/png|jpeg|webp|gif;base64,...)
+      required:
+      - starRating
+      - decisionNumber
+      - issueDate
+      - expiryDate
+      - certFileUrl
+    OcopCertificateSummary:
+      type: object
+      description: Thông tin cơ bản của sản phẩm chờ duyệt OCOP cho màn hình danh sách
+      properties:
+        id:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        cooperativeName:
+          type: string
+        starRating:
+          type: string
+          enum:
+          - '3'
+          - '4'
+          - '5'
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - productName
+      - cooperativeName
+      - starRating
+      - status
+      - createdAt
+    OcopCertificateDetail:
+      allOf:
+      - $ref: '#/components/schemas/OcopCertificateSummary'
+      - type: object
+        properties:
+          productId:
+            type: string
+            format: uuid
+          coopId:
+            type: string
+            format: uuid
+          decisionNumber:
+            type: string
+          issueDate:
+            type: string
+            format: date
+          expiryDate:
+            type: string
+            format: date
+          rejectReason:
+            type: string
+            nullable: true
+          certFileUrl:
+            type: string
+            description: Ảnh giấy chứng nhận OCOP dạng Base64 Data URL
+          reviewedByName:
+            type: string
+            nullable: true
+            description: Tên Admin đã duyệt/từ chối chứng nhận
+          reviewedAt:
+            type: string
+            format: date-time
+            nullable: true
+        required:
+        - productId
+        - coopId
+        - decisionNumber
+        - issueDate
+        - expiryDate
+        - certFileUrl
+    WholesaleTier:
+      type: object
+      description: Bậc giá bán sỉ của sản phẩm (mốc minQuantity nhỏ nhất là MOQ)
+      properties:
+        minQuantity:
+          type: integer
+          minimum: 1
+        unitPrice:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+      required:
+      - minQuantity
+      - unitPrice
+    HtxProductSummary:
+      type: object
+      description: Thông tin gọn nhẹ trong bảng quản lý sản phẩm của HTX (không kèm ảnh Base64)
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        ocopStar:
+          type: integer
+          nullable: true
+          enum:
+          - 3
+          - 4
+          - 5
+        isActive:
+          type: boolean
+        latestCertificateStatus:
+          type: string
+          nullable: true
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - EXPIRED
+        tiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/WholesaleTier'
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - name
+      - isActive
+      - tiers
+      - createdAt
     Product:
       type: object
       properties:
@@ -2991,26 +3637,81 @@ components:
           type: string
         description:
           type: string
-        basePrice:
-          type: number
-        minOrderQty:
-          type: integer
+        imageUrl:
+          type: string
+          nullable: true
+          description: Ảnh sản phẩm dạng Base64 Data URL
         isPerishable:
           type: boolean
         weightKg:
           type: number
+        ocopStar:
+          type: integer
+          nullable: true
+          enum:
+          - 3
+          - 4
+          - 5
         isActive:
           type: boolean
+        tiers:
+          type: array
+          description: Danh sách mức giá bán sỉ WholesaleTier (sắp xếp theo minQuantity tăng dần)
+          items:
+            $ref: '#/components/schemas/WholesaleTier'
       required:
       - id
       - coopId
       - name
       - description
-      - basePrice
-      - minOrderQty
       - isPerishable
       - weightKg
       - isActive
+      - tiers
+    HtxProductDetail:
+      allOf:
+      - $ref: '#/components/schemas/Product'
+      - type: object
+        properties:
+          latestCertificate:
+            type: object
+            nullable: true
+            description: Thông tin chứng nhận OCOP mới nhất của sản phẩm (không kèm ảnh certFileUrl)
+            properties:
+              id:
+                type: string
+                format: uuid
+              starRating:
+                type: string
+                enum:
+                - '3'
+                - '4'
+                - '5'
+              decisionNumber:
+                type: string
+              issueDate:
+                type: string
+                format: date
+              expiryDate:
+                type: string
+                format: date
+              status:
+                type: string
+                enum:
+                - PENDING
+                - APPROVED
+                - REJECTED
+                - EXPIRED
+              rejectReason:
+                type: string
+                nullable: true
+            required:
+            - id
+            - starRating
+            - decisionNumber
+            - issueDate
+            - expiryDate
+            - status
     Batch:
       type: object
       properties:

@@ -3,12 +3,14 @@ import {
   CreateDateColumn,
   Entity,
   JoinColumn,
+  OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
   type Relation,
   UpdateDateColumn,
 } from 'typeorm';
 import { ApprovalStatus } from '../../../common/enums/index.js';
+import { Product } from '../../products/entities/product.entity.js';
 import { User } from './user.entity.js';
 
 @Entity('cooperatives')
@@ -45,6 +47,9 @@ export class Cooperative {
   })
   approvalStatus: ApprovalStatus;
 
+  @Column({ name: 'reject_reason', type: 'text', nullable: true })
+  rejectReason: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
@@ -54,4 +59,7 @@ export class Cooperative {
   @OneToOne(() => User, (user) => user.cooperative, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: Relation<User>;
+
+  @OneToMany(() => Product, (product) => product.cooperative)
+  products?: Relation<Product>[];
 }
