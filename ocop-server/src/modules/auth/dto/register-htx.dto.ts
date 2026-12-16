@@ -3,7 +3,7 @@ import {
   IsNotEmpty,
   IsNumber,
   IsString,
-  IsUrl,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -52,8 +52,11 @@ export class RegisterHtxDto {
   @Max(180)
   destLng: number;
 
-  @IsUrl()
+  @IsString()
   @IsNotEmpty()
+  @Matches(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i, {
+    message: 'businessLicenseUrl must be a valid base64 image data URL',
+  })
   businessLicenseUrl: string;
 }
 
