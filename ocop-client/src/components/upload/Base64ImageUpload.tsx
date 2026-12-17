@@ -7,6 +7,8 @@ import { Field, FieldError } from '@/components/ui/field'
 const DEFAULT_MAX_SIZE_BYTES = 2 * 1024 * 1024
 const DEFAULT_ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 
+//Component dùng để upload ảnh
+
 interface Base64ImageUploadProps {
   id: string
   name?: string

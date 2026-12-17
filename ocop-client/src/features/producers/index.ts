@@ -1,2 +1,3 @@
 // Public API for the producers feature
-export {}
+export { AdminCertificatesPage } from './pages/AdminCertificatesPage'
+export { AdminCooperativesPage } from './pages/AdminCooperativesPage'

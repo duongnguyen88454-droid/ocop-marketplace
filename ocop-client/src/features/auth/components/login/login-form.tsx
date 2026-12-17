@@ -44,7 +44,13 @@ export const LoginForm = ({ className, ...props }: React.ComponentProps<'div'>) 
 
     const result = await login(buildLoginPayload(values))
     if (result) {
-      navigate('/', { replace: true })
+      const targetPath =
+        result.user.role === 'ADMIN'
+          ? '/admin'
+          : result.user.role === 'HTX'
+            ? '/seller'
+            : '/'
+      navigate(targetPath, { replace: true })
     }
   }
 
