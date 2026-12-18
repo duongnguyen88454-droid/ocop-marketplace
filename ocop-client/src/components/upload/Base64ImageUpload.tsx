@@ -22,6 +22,7 @@ interface Base64ImageUploadProps {
   onChange: (base64: string) => void
 }
 
+// Hiển thị vùng tải ảnh, kiểm tra hợp lệ và chuyển đổi sang chuỗi Base64
 export const Base64ImageUpload = ({
   id,
   name,
@@ -38,6 +39,7 @@ export const Base64ImageUpload = ({
   const [fileError, setFileError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  // Xử lý khi người dùng chọn file ảnh, kiểm tra định dạng/dung lượng và đọc Base64
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
@@ -69,6 +71,7 @@ export const Base64ImageUpload = ({
     reader.readAsDataURL(file)
   }
 
+  // Xóa ảnh đã chọn và đặt lại giá trị input file
   const handleRemove = () => {
     setFileName('')
     setFileError(null)

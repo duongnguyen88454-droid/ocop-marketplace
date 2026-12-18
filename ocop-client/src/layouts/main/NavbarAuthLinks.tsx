@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import { Separator } from '@/components/ui/separator'
 
+// Các liên kết đăng ký và đăng nhập khi người dùng chưa xác thực
 export function NavbarAuthLinks() {
   return (
     <>

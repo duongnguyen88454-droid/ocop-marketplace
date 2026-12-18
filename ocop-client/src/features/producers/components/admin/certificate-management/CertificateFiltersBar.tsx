@@ -21,6 +21,7 @@ interface CertificateFiltersBarProps {
 const SELECT_CLASS =
   'h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20'
 
+// Thanh tìm kiếm và lọc chứng nhận OCOP
 export function CertificateFiltersBar({
   filter,
   onKeywordChange,
@@ -28,14 +29,17 @@ export function CertificateFiltersBar({
   onStarRatingChange,
   onReset,
 }: CertificateFiltersBarProps) {
+  // Xử lý sự kiện nhập từ khóa tìm kiếm chứng nhận
   const handleKeywordInput = (event: ChangeEvent<HTMLInputElement>) => {
     onKeywordChange(event.target.value)
   }
 
+  // Xử lý sự kiện chọn trạng thái duyệt cần lọc
   const handleStatusSelect = (event: ChangeEvent<HTMLSelectElement>) => {
     onStatusChange(event.target.value as ApprovalStatus | 'ALL')
   }
 
+  // Xử lý sự kiện chọn hạng sao OCOP cần lọc
   const handleStarSelect = (event: ChangeEvent<HTMLSelectElement>) => {
     onStarRatingChange(event.target.value as OcopStarRating | 'ALL')
   }

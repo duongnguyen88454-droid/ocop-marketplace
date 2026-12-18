@@ -9,6 +9,7 @@ interface CooperativePaginationProps {
   onPageChange: (nextPage: number) => void
 }
 
+// Thanh phân trang cho danh sách hồ sơ hợp tác xã
 export function CooperativePagination({
   page,
   limit,

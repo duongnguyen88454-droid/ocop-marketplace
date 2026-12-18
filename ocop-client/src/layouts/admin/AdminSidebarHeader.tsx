@@ -8,6 +8,7 @@ interface AdminSidebarHeaderProps {
   onCloseMobile?: () => void
 }
 
+// Phần đầu thanh bên quản trị hiển thị logo và nút đóng trên di động
 export function AdminSidebarHeader({ onCloseMobile }: AdminSidebarHeaderProps) {
   return (
     <div className="flex items-center justify-between gap-2 px-4 py-4">

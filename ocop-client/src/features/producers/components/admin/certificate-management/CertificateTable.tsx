@@ -24,6 +24,7 @@ interface CertificateTableProps {
   onViewDetail: (certificateId: string) => void
 }
 
+// Hiển thị trạng thái trống khi không có chứng nhận OCOP phù hợp
 function renderEmptyState() {
   return (
     <div className="flex min-h-[570px] flex-col items-center justify-center gap-2 text-center">
@@ -37,6 +38,7 @@ function renderEmptyState() {
   )
 }
 
+// Hiển thị khung bảng danh sách chứng nhận OCOP
 function renderTableContent(tableRows: ReactNode) {
   return (
     <div className="min-h-[570px] overflow-x-auto">
@@ -58,6 +60,7 @@ function renderTableContent(tableRows: ReactNode) {
   )
 }
 
+// Bảng hiển thị danh sách chứng nhận OCOP và nút xem chi tiết
 export function CertificateTable({
   certificates,
   page,

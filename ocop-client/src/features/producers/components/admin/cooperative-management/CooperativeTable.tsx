@@ -25,6 +25,7 @@ interface CooperativeTableProps {
   onViewDetail: (coopId: string) => void
 }
 
+// Hiển thị trạng thái trống khi không có hồ sơ hợp tác xã phù hợp
 function renderEmptyState() {
   return (
     <div className="flex min-h-[570px] flex-col items-center justify-center gap-2 text-center">
@@ -38,6 +39,7 @@ function renderEmptyState() {
   )
 }
 
+// Hiển thị khung bảng danh sách hồ sơ hợp tác xã
 function renderTableContent(tableRows: ReactNode) {
   return (
     <div className="min-h-[570px] overflow-x-auto">
@@ -57,6 +59,7 @@ function renderTableContent(tableRows: ReactNode) {
   )
 }
 
+// Bảng hiển thị danh sách hồ sơ hợp tác xã và nút xem chi tiết
 export function CooperativeTable({
   cooperatives,
   page,

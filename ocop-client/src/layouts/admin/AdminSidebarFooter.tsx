@@ -5,11 +5,13 @@ import { useAppSelector } from '@/app/store/hooks'
 import { Button } from '@/components/ui/button'
 import { selectCurrentUser, useLogout } from '@/features/auth'
 
+// Phần chân thanh bên quản trị hiển thị thông tin người dùng và nút đăng xuất
 export function AdminSidebarFooter() {
   const user = useAppSelector(selectCurrentUser)
   const { logout } = useLogout()
   const navigate = useNavigate()
 
+  // Xử lý đăng xuất và chuyển hướng về trang đăng nhập
   const handleLogout = () => {
     logout()
     navigate('/login', { replace: true })

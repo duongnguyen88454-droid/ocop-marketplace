@@ -3,6 +3,7 @@ import type { BuyerFormErrors, BuyerFormValues } from '../types/auth.types'
 export const BUYER_FIELD_CLASS =
   'h-12 rounded-xl border-border/70 bg-muted/60 px-4 text-sm text-foreground placeholder:text-muted-foreground'
 
+// Kiểm tra hợp lệ dữ liệu form đăng ký người mua
 export const validateBuyerForm = (values: BuyerFormValues): BuyerFormErrors => {
   const errors: BuyerFormErrors = {}
 

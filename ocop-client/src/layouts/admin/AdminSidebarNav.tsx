@@ -3,6 +3,9 @@ import {
   BarChart3Icon,
   Building2Icon,
   LayoutDashboardIcon,
+  MegaphoneIcon,
+  ScaleIcon,
+  TruckIcon,
   UsersIcon,
 } from 'lucide-react'
 import { NavLink } from 'react-router'
@@ -13,6 +16,7 @@ interface AdminSidebarNavProps {
   onNavigate?: () => void
 }
 
+// Tạo lớp CSS cho liên kết điều hướng dựa trên trạng thái đang chọn
 const getNavLinkClassName = ({ isActive }: { isActive: boolean }) =>
   cn(
     'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
@@ -21,6 +25,7 @@ const getNavLinkClassName = ({ isActive }: { isActive: boolean }) =>
       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
   )
 
+// Danh sách liên kết điều hướng các mục quản trị
 export function AdminSidebarNav({ onNavigate }: AdminSidebarNavProps) {
   return (
     <nav
@@ -50,6 +55,21 @@ export function AdminSidebarNav({ onNavigate }: AdminSidebarNavProps) {
       <NavLink to="/admin/certificates" onClick={onNavigate} className={getNavLinkClassName}>
         <AwardIcon className="size-4 shrink-0" />
         <span className="truncate">Duyệt chứng nhận OCOP</span>
+      </NavLink>
+
+      <NavLink to="/admin/disputes" onClick={onNavigate} className={getNavLinkClassName}>
+        <ScaleIcon className="size-4 shrink-0" />
+        <span className="truncate">Phân xử khiếu nại</span>
+      </NavLink>
+
+      <NavLink to="/admin/shipping-routes" onClick={onNavigate} className={getNavLinkClassName}>
+        <TruckIcon className="size-4 shrink-0" />
+        <span className="truncate">Tuyến xe lạnh</span>
+      </NavLink>
+
+      <NavLink to="/admin/marketing" onClick={onNavigate} className={getNavLinkClassName}>
+        <MegaphoneIcon className="size-4 shrink-0" />
+        <span className="truncate">Nội dung &amp; Marketing</span>
       </NavLink>
     </nav>
   )

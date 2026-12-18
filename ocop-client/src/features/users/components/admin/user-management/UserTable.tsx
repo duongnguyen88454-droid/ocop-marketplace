@@ -26,6 +26,7 @@ interface UserTableProps {
   onToggleStatus: (user: AdminUserSummary) => void
 }
 
+// Hiển thị trạng thái trống khi không có người dùng phù hợp
 function renderEmptyState() {
   return (
     <div className="flex min-h-[570px] flex-col items-center justify-center gap-2 text-center">
@@ -39,6 +40,7 @@ function renderEmptyState() {
   )
 }
 
+// Hiển thị khung bảng danh sách người dùng
 function renderTableContent(tableRows: ReactNode) {
   return (
     <div className="min-h-[570px] overflow-x-auto">
@@ -60,6 +62,7 @@ function renderTableContent(tableRows: ReactNode) {
   )
 }
 
+// Bảng hiển thị danh sách người dùng và thao tác khóa/mở khóa
 export function UserTable({
   users,
   page,

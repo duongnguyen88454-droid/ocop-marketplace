@@ -9,6 +9,7 @@ interface CertificatePaginationProps {
   onPageChange: (nextPage: number) => void
 }
 
+// Thanh phân trang cho danh sách chứng nhận OCOP
 export function CertificatePagination({
   page,
   limit,

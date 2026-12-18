@@ -5,11 +5,14 @@ export interface Coordinates {
 
 const MAP_API_KEY = import.meta.env.VITE_MAP_API_KEY?.trim() || ''
 
+// Làm tròn tọa độ địa lý đến 6 chữ số thập phân
 export const roundCoord = (v: number): number => Number(v.toFixed(6))
 
+// Tạo URL tile bản đồ Geoapify kèm API key
 export const getGeoapifyTileUrl = (): string =>
   `https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=${MAP_API_KEY}`
 
+// Tìm tọa độ kinh độ, vĩ độ tại Việt Nam từ chuỗi địa chỉ
 export const geocodeVietnamAddress = async (address: string): Promise<Coordinates | null> => {
   if (!MAP_API_KEY) throw new Error('Thiếu VITE_MAP_API_KEY')
 

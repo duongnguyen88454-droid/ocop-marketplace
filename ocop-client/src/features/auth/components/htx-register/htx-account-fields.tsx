@@ -13,6 +13,7 @@ interface HtxAccountFieldsProps {
   onChange: (event: ChangeEvent<HTMLInputElement>) => void
 }
 
+// Hiển thị các trường nhập thông tin tài khoản hợp tác xã
 export const HtxAccountFields = ({
   values,
   errors,

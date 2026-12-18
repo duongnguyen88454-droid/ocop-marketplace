@@ -4,6 +4,7 @@ import { useAdminUsers } from '../../../hooks/useAdminUsers'
 import { UserFiltersBar } from './UserFiltersBar'
 import { UserTable } from './UserTable'
 
+// Component trang quản lý người dùng cho quản trị viên
 export function UserManagement() {
   const {
     paginatedUsers,

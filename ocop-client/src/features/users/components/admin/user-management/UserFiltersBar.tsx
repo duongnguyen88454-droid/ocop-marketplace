@@ -18,6 +18,7 @@ interface UserFiltersBarProps {
 const SELECT_CLASS =
   'h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20'
 
+// Thanh tìm kiếm và lọc danh sách người dùng
 export function UserFiltersBar({
   filter,
   onKeywordChange,
@@ -25,14 +26,17 @@ export function UserFiltersBar({
   onStatusChange,
   onReset,
 }: UserFiltersBarProps) {
+  // Xử lý sự kiện nhập từ khóa tìm kiếm
   const handleKeywordInput = (event: ChangeEvent<HTMLInputElement>) => {
     onKeywordChange(event.target.value)
   }
 
+  // Xử lý sự kiện chọn vai trò cần lọc
   const handleRoleSelect = (event: ChangeEvent<HTMLSelectElement>) => {
     onRoleChange(event.target.value as ManagedUserRole | 'ALL')
   }
 
+  // Xử lý sự kiện chọn trạng thái tài khoản cần lọc
   const handleStatusSelect = (event: ChangeEvent<HTMLSelectElement>) => {
     onStatusChange(event.target.value as AccountStatus | 'ALL')
   }

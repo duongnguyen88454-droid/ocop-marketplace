@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 
 import authBg from '@/assets/images/background_login_updated.webp'
 
+// Hiển thị nội dung giới thiệu dành cho người mua đăng ký tài khoản
 function BuyerContext() {
   return (
     <div className="flex max-w-m flex-col gap-2 pt-2">
@@ -16,6 +17,7 @@ function BuyerContext() {
   )
 }
 
+// Hiển thị nội dung giới thiệu dành cho hợp tác xã đăng ký bán hàng
 function SellerContext() {
   return (
     <div className="flex max-w-m flex-col gap-2 pt-2">
@@ -29,6 +31,7 @@ function SellerContext() {
   )
 }
 
+// Hiển thị lời chào mừng dành cho trang đăng nhập
 function LoginContext() {
   return (
     <div className="flex max-w-m flex-col gap-2 pt-2">
@@ -42,9 +45,11 @@ function LoginContext() {
   )
 }
 
+// Bảng banner bên trái hiển thị ngữ cảnh theo đường dẫn xác thực hiện tại
 export function AuthBannerPanel() {
   const { pathname } = useLocation()
 
+  // Chọn nội dung ngữ cảnh phù hợp dựa trên đường dẫn hiện tại
   const renderContext = () => {
     if (pathname.startsWith('/login')) return <LoginContext />
     if (pathname.startsWith('/register/buyer')) return <BuyerContext />

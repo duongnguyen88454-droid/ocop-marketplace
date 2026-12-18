@@ -9,6 +9,7 @@ interface UserPaginationProps {
   onPageChange: (nextPage: number) => void
 }
 
+// Thanh phân trang cho danh sách người dùng
 export function UserPagination({
   page,
   limit,

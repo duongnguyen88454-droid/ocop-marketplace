@@ -8,6 +8,7 @@ interface AdminSidebarProps {
   onCloseMobile?: () => void
 }
 
+// Thanh bên điều hướng của giao diện quản trị
 export function AdminSidebar({ onCloseMobile }: AdminSidebarProps) {
   return (
     <div className="flex h-full flex-col bg-card text-card-foreground">

@@ -26,6 +26,7 @@ const buildRegisterBuyerPayload = (values: BuyerFormValues, coords: Coordinates)
   destLng: coords.destLng,
 })
 
+// Hiển thị form đăng ký tài khoản dành cho người mua
 export const BuyerRegisterForm = ({ className, ...props }: React.ComponentProps<'div'>) => {
   const [values, setValues] = useState<BuyerFormValues>({
     fullName: '',
@@ -42,6 +43,7 @@ export const BuyerRegisterForm = ({ className, ...props }: React.ComponentProps<
   const navigate = useNavigate()
   const { isPending, registerBuyer } = useRegisterBuyer()
 
+  // Cập nhật giá trị ô nhập và xóa lỗi tương ứng khi người dùng chỉnh sửa
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target
     const fieldName = name as keyof BuyerFormValues
@@ -51,11 +53,13 @@ export const BuyerRegisterForm = ({ className, ...props }: React.ComponentProps<
     }
   }
 
+  // Lưu tọa độ địa chỉ đã chọn trên bản đồ và xóa lỗi vị trí
   const handleCoordsChange = (nextCoords: Coordinates) => {
     setCoords(nextCoords)
     if (coordsError) setCoordsError(undefined)
   }
 
+  // Kiểm tra dữ liệu, vị trí bản đồ và gửi yêu cầu đăng ký người mua
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 

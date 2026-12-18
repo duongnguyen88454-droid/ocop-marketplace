@@ -19,16 +19,19 @@ interface CooperativeFiltersBarProps {
 const SELECT_CLASS =
   'h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20'
 
+// Thanh tìm kiếm và lọc hồ sơ hợp tác xã
 export function CooperativeFiltersBar({
   filter,
   onKeywordChange,
   onStatusChange,
   onReset,
 }: CooperativeFiltersBarProps) {
+  // Xử lý sự kiện nhập từ khóa tìm kiếm hợp tác xã
   const handleKeywordInput = (event: ChangeEvent<HTMLInputElement>) => {
     onKeywordChange(event.target.value)
   }
 
+  // Xử lý sự kiện chọn trạng thái hồ sơ cần lọc
   const handleStatusSelect = (event: ChangeEvent<HTMLSelectElement>) => {
     onStatusChange(event.target.value as ApprovalStatus | 'ALL')
   }

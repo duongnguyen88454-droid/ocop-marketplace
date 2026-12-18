@@ -15,12 +15,14 @@ const INITIAL_FILTER: AdminCooperativesFilter = {
   status: 'ALL',
 }
 
+// Hook quản lý toàn bộ state và logic cho trang Duyệt hồ sơ HTX (lọc, phân trang, xem chi tiết, duyệt/từ chối)
 export function useAdminCooperatives() {
   const [cooperatives, setCooperatives] = useState<CoopApplicationDetail[]>(MOCK_COOPERATIVES)
   const [filter, setFilter] = useState<AdminCooperativesFilter>(INITIAL_FILTER)
   const [page, setPage] = useState(1)
   const [selectedCoopId, setSelectedCoopId] = useState<string | null>(null)
 
+  // Lọc danh sách HTX theo trạng thái và từ khóa (tên HTX, người đại diện, email) — sau này thay bằng GET /admin/cooperatives
   const filteredCooperatives = useMemo(() => {
     const query = filter.keyword.trim().toLowerCase()
 
@@ -36,39 +38,47 @@ export function useAdminCooperatives() {
     })
   }, [cooperatives, filter])
 
+  // Cắt danh sách đã lọc theo trang hiện tại (mỗi trang 8 dòng)
   const paginatedCooperatives = useMemo(() => {
     const start = (page - 1) * PAGE_LIMIT
     return filteredCooperatives.slice(start, start + PAGE_LIMIT)
   }, [filteredCooperatives, page])
 
+  // Tìm chi tiết hồ sơ HTX đang được chọn để hiển thị trong popup — sau này thay bằng GET /admin/cooperatives/{coopId}
   const selectedCooperative = useMemo(
     () => cooperatives.find((coop) => coop.coopId === selectedCoopId) ?? null,
     [cooperatives, selectedCoopId],
   )
 
+  // Cập nhật từ khóa tìm kiếm và đưa bảng về trang 1
   const handleKeywordChange = (keyword: string) => {
     setFilter((prev) => ({ ...prev, keyword }))
     setPage(1)
   }
 
+  // Cập nhật bộ lọc trạng thái (ALL | PENDING | APPROVED | REJECTED) và đưa bảng về trang 1
   const handleStatusChange = (status: ApprovalStatus | 'ALL') => {
     setFilter((prev) => ({ ...prev, status }))
     setPage(1)
   }
 
+  // Xóa toàn bộ bộ lọc về mặc định và đưa bảng về trang 1
   const handleResetFilter = () => {
     setFilter(INITIAL_FILTER)
     setPage(1)
   }
 
+  // Mở popup xem chi tiết hồ sơ HTX theo coopId
   const handleOpenDetail = (coopId: string) => {
     setSelectedCoopId(coopId)
   }
 
+  // Đóng popup xem chi tiết hồ sơ HTX
   const handleCloseDetail = () => {
     setSelectedCoopId(null)
   }
 
+  // Duyệt hồ sơ HTX: chuyển sang APPROVED, xóa rejectReason, hiện thông báo và đóng popup — sau này gọi POST /admin/cooperatives/{coopId}/approve
   const handleApprove = (coopId: string) => {
     const target = cooperatives.find((coop) => coop.coopId === coopId)
     if (!target) return
@@ -84,6 +94,7 @@ export function useAdminCooperatives() {
     setSelectedCoopId(null)
   }
 
+  // Từ chối hồ sơ HTX: kiểm tra bắt buộc nhập lý do, chuyển sang REJECTED, lưu rejectReason và đóng popup — sau này gọi POST /admin/cooperatives/{coopId}/reject
   const handleReject = (coopId: string, reason: string) => {
     const trimmedReason = reason.trim()
     if (!trimmedReason) {

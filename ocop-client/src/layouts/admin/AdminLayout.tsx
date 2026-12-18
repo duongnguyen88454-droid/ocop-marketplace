@@ -7,6 +7,7 @@ import { BRAND } from '@/config/brand'
 
 import { AdminSidebar } from './AdminSidebar'
 
+// Bố cục chính cho trang quản trị gồm thanh bên và vùng nội dung
 export function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
 

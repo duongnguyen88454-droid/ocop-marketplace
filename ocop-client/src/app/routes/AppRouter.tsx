@@ -1,20 +1,33 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 
 import { LoginPage, RegisterBuyerPage, RegisterHtxPage } from '@/features/auth'
+import { SellerOrdersPage } from '@/features/orders'
 import { AdminCertificatesPage, AdminCooperativesPage } from '@/features/producers'
+import { SellerBatchesPage, SellerProductsPage } from '@/features/products'
 import { AdminUsersPage } from '@/features/users'
 import { AdminLayout } from '@/layouts/admin'
 import { AuthLayout } from '@/layouts/auth'
 import { MainLayout } from '@/layouts/main'
-import { AdminDashboardPage } from '@/pages/AdminDashboardPage'
-import { AdminPage } from '@/pages/AdminPage'
-import { HomePage } from '@/pages/HomePage'
-import { NotFoundPage } from '@/pages/NotFoundPage'
-import { SellerPage } from '@/pages/SellerPage'
+import { SellerLayout } from '@/layouts/seller'
+import {
+  AdminDashboardPage,
+  AdminDisputesPage,
+  AdminMarketingPage,
+  AdminPage,
+  AdminShippingRoutesPage,
+} from '@/pages/admin'
+import { HomePage, NotFoundPage } from '@/pages/common'
+import {
+  SellerDashboardPage,
+  SellerDisputesPage,
+  SellerPage,
+  SellerWalletPage,
+} from '@/pages/seller'
 
 import { GuestRoute } from './GuestRoute'
 import { RoleRoute } from './RoleRoute'
 
+// Cấu hình hệ thống định tuyến và phân quyền truy cập các trang
 export function AppRouter() {
   return (
     <BrowserRouter>
@@ -29,12 +42,19 @@ export function AppRouter() {
 
         <Route element={<MainLayout />}>
           <Route path="/" element={<HomePage />} />
-
-          <Route element={<RoleRoute allowedRoles={['HTX']} />}>
-            <Route path="/seller" element={<SellerPage />} />
-          </Route>
-
           <Route path="*" element={<NotFoundPage />} />
+        </Route>
+
+        <Route element={<RoleRoute allowedRoles={['HTX']} />}>
+          <Route path="/seller" element={<SellerLayout />}>
+            <Route index element={<SellerPage />} />
+            <Route path="dashboard" element={<SellerDashboardPage />} />
+            <Route path="products" element={<SellerProductsPage />} />
+            <Route path="batches" element={<SellerBatchesPage />} />
+            <Route path="orders" element={<SellerOrdersPage />} />
+            <Route path="wallet" element={<SellerWalletPage />} />
+            <Route path="disputes" element={<SellerDisputesPage />} />
+          </Route>
         </Route>
 
         <Route element={<RoleRoute allowedRoles={['ADMIN']} />}>
@@ -44,6 +64,9 @@ export function AppRouter() {
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="cooperatives" element={<AdminCooperativesPage />} />
             <Route path="certificates" element={<AdminCertificatesPage />} />
+            <Route path="disputes" element={<AdminDisputesPage />} />
+            <Route path="shipping-routes" element={<AdminShippingRoutesPage />} />
+            <Route path="marketing" element={<AdminMarketingPage />} />
           </Route>
         </Route>
       </Routes>

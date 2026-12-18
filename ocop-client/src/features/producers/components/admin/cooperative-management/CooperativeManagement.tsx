@@ -5,6 +5,7 @@ import { CooperativeDetailDialog } from './cooperative-detail-dialog'
 import { CooperativeFiltersBar } from './CooperativeFiltersBar'
 import { CooperativeTable } from './CooperativeTable'
 
+// Component trang quản lý và xét duyệt hồ sơ hợp tác xã
 export function CooperativeManagement() {
   const {
     paginatedCooperatives,

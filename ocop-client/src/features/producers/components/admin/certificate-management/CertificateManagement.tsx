@@ -5,6 +5,7 @@ import { CertificateDetailDialog } from './certificate-detail-dialog'
 import { CertificateFiltersBar } from './CertificateFiltersBar'
 import { CertificateTable } from './CertificateTable'
 
+// Component trang quản lý và xét duyệt chứng nhận OCOP
 export function CertificateManagement() {
   const {
     paginatedCertificates,

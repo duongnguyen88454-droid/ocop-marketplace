@@ -7,6 +7,7 @@ interface RoleRouteProps {
   allowedRoles: UserRole[]
 }
 
+// Bảo vệ route theo danh sách vai trò người dùng được phép truy cập
 export function RoleRoute({ allowedRoles }: RoleRouteProps) {
   const user = useAppSelector(selectCurrentUser)
   const isInitialized = useAppSelector(selectAuthInitialized) // dùng để kiểm tra khi mà mới reset trang xem đã đăng nhập rồi hay chưa

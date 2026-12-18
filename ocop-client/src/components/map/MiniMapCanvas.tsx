@@ -16,6 +16,7 @@ const pinIcon = L.divIcon({
   iconAnchor: [12, 24],
 })
 
+// Hiển thị bản đồ Leaflet cho phép kéo ghim hoặc click để chọn tọa độ
 export const MiniMapCanvas = ({ coords, onSelect }: MiniMapCanvasProps) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)

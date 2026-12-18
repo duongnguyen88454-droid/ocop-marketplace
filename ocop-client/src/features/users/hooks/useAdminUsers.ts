@@ -14,11 +14,13 @@ const INITIAL_FILTER: AdminUsersFilter = {
   status: 'ALL',
 }
 
+// Hook quản lý danh sách, bộ lọc, phân trang và trạng thái người dùng
 export function useAdminUsers() {
   const [users, setUsers] = useState<AdminUserSummary[]>(MOCK_ADMIN_USERS)
   const [filter, setFilter] = useState<AdminUsersFilter>(INITIAL_FILTER)
   const [page, setPage] = useState(1)
 
+  // Lọc danh sách người dùng theo từ khóa, vai trò và trạng thái
   //useMemo logic là khi biến phụ thuộc thai đổi nó sẻ có 2 trường hợp
   //1 là nếu giá trị trạng thái không đổi thì nó sẻ dùng lại giá trị đã tính toán trước đó
   //2 là nếu giá trị trạng thái thay đổi thì nó sẻ tính toán lại giá trị
@@ -38,31 +40,37 @@ export function useAdminUsers() {
     })
   }, [users, filter])
 
+  // Cắt danh sách người dùng đã lọc theo trang hiện tại
   const paginatedUsers = useMemo(() => {
     const start = (page - 1) * PAGE_LIMIT
     return filteredUsers.slice(start, start + PAGE_LIMIT)
   }, [filteredUsers, page])
 
+  // Cập nhật từ khóa tìm kiếm và đưa về trang 1
   const handleKeywordChange = (keyword: string) => {
     setFilter((prev) => ({ ...prev, keyword }))
     setPage(1)
   }
 
+  // Cập nhật bộ lọc vai trò và đưa về trang 1
   const handleRoleChange = (role: ManagedUserRole | 'ALL') => {
     setFilter((prev) => ({ ...prev, role }))
     setPage(1)
   }
 
+  // Cập nhật bộ lọc trạng thái và đưa về trang 1
   const handleStatusChange = (status: AccountStatus | 'ALL') => {
     setFilter((prev) => ({ ...prev, status }))
     setPage(1)
   }
 
+  // Đặt lại toàn bộ bộ lọc và trang về mặc định
   const handleResetFilter = () => {
     setFilter(INITIAL_FILTER)
     setPage(1)
   }
 
+  // Chuyển đổi trạng thái khóa/mở khóa cho tài khoản được chọn
   const handleToggleStatus = (targetUser: AdminUserSummary) => {
     const nextStatus: AccountStatus =
       targetUser.accountStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'
