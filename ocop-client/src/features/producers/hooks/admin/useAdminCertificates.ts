@@ -1,11 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 
-import { MOCK_CERTIFICATES } from '../../data/mockCertificates'
+import { getApiErrorMessage } from '@/utils'
+
+import {
+  approveCertificate,
+  getAdminCertificateDetail,
+  getAdminCertificates,
+  rejectCertificate,
+} from '../../api/adminCertificatesApi'
 import type {
   AdminCertificatesFilter,
   ApprovalStatus,
   OcopCertificateDetail,
+  OcopCertificateSummary,
   OcopStarRating,
 } from '../../types/producer.types'
 
@@ -17,129 +25,198 @@ const INITIAL_FILTER: AdminCertificatesFilter = {
   starRating: 'ALL',
 }
 
-// Hook quản lý danh sách, bộ lọc, phân trang và xét duyệt chứng nhận OCOP
+// Hook quản lý state và kết nối API thật cho trang Duyệt chứng nhận OCOP
 export function useAdminCertificates() {
-  const [certificates, setCertificates] = useState<OcopCertificateDetail[]>(MOCK_CERTIFICATES)
+  const [certificates, setCertificates] = useState<OcopCertificateSummary[]>([])
+  const [total, setTotal] = useState(0)
   const [filter, setFilter] = useState<AdminCertificatesFilter>(INITIAL_FILTER)
+  const [appliedFilter, setAppliedFilter] =
+    useState<AdminCertificatesFilter>(INITIAL_FILTER)
   const [page, setPage] = useState(1)
-  const [selectedCertId, setSelectedCertId] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [loadedKey, setLoadedKey] = useState('')
 
-  // Lọc danh sách chứng nhận theo trạng thái, hạng sao và từ khóa
-  const filteredCertificates = useMemo(() => {
-    const query = filter.keyword.trim().toLowerCase()
+  const [isDetailOpen, setIsDetailOpen] = useState(false)
+  const [isDetailLoading, setIsDetailLoading] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [selectedCertificate, setSelectedCertificate] =
+    useState<OcopCertificateDetail | null>(null)
 
-    return certificates.filter((cert) => {
-      if (filter.status !== 'ALL' && cert.status !== filter.status) return false
-      if (filter.starRating !== 'ALL' && cert.starRating !== filter.starRating) return false
-      if (!query) return true
+  const requestKey = JSON.stringify({
+    keyword: appliedFilter.keyword,
+    starRating: appliedFilter.starRating,
+    status: appliedFilter.status,
+    page,
+    reloadKey,
+  })
+  const isLoading = loadedKey !== requestKey
 
-      return (
-        cert.productName.toLowerCase().includes(query) ||
-        cert.cooperativeName.toLowerCase().includes(query) ||
-        cert.decisionNumber.toLowerCase().includes(query)
-      )
-    })
-  }, [certificates, filter])
+  // Gọi GET /admin/certificates khi bấm Tìm kiếm, Xóa lọc hoặc chuyển trang
+  useEffect(() => {
+    let cancelled = false
 
-  // Cắt danh sách chứng nhận đã lọc theo trang hiện tại
-  const paginatedCertificates = useMemo(() => {
-    const start = (page - 1) * PAGE_LIMIT
-    return filteredCertificates.slice(start, start + PAGE_LIMIT)
-  }, [filteredCertificates, page])
+    const fetchCertificates = async () => {
+      try {
+        const result = await getAdminCertificates({
+          keyword: appliedFilter.keyword || undefined,
+          starRating:
+            appliedFilter.starRating === 'ALL'
+              ? undefined
+              : appliedFilter.starRating,
+          status:
+            appliedFilter.status === 'ALL' ? undefined : appliedFilter.status,
+          page,
+          limit: PAGE_LIMIT,
+        })
+        if (!cancelled) {
+          setCertificates(result.items)
+          setTotal(result.total)
+        }
+      } catch (error) {
+        if (!cancelled) {
+          toast.error(
+            getApiErrorMessage(error, 'Không thể tải danh sách chứng nhận OCOP.'),
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadedKey(requestKey)
+        }
+      }
+    }
 
-  // Tìm chứng nhận đang được chọn để xem chi tiết
-  const selectedCertificate = useMemo(
-    () => certificates.find((cert) => cert.id === selectedCertId) ?? null,
-    [certificates, selectedCertId],
-  )
+    void fetchCertificates()
+    return () => {
+      cancelled = true
+    }
+  }, [
+    appliedFilter.keyword,
+    appliedFilter.starRating,
+    appliedFilter.status,
+    page,
+    reloadKey,
+    requestKey,
+  ])
 
-  // Cập nhật từ khóa tìm kiếm và đưa về trang 1
+  // Cập nhật từ khóa đang nhập (chưa gọi API cho đến khi bấm Tìm kiếm)
   const handleKeywordChange = (keyword: string) => {
     setFilter((prev) => ({ ...prev, keyword }))
-    setPage(1)
   }
 
-  // Cập nhật bộ lọc trạng thái duyệt và đưa về trang 1
+  // Cập nhật trạng thái đang chọn (chưa gọi API cho đến khi bấm Tìm kiếm)
   const handleStatusChange = (status: ApprovalStatus | 'ALL') => {
     setFilter((prev) => ({ ...prev, status }))
-    setPage(1)
   }
 
-  // Cập nhật bộ lọc hạng sao OCOP và đưa về trang 1
+  // Cập nhật hạng sao đang chọn (chưa gọi API cho đến khi bấm Tìm kiếm)
   const handleStarRatingChange = (starRating: OcopStarRating | 'ALL') => {
     setFilter((prev) => ({ ...prev, starRating }))
-    setPage(1)
   }
 
-  // Đặt lại toàn bộ bộ lọc và trang về mặc định
+  // Áp dụng bộ lọc hiện tại và gọi API GET /admin/certificates
+  const handleSearch = () => {
+    setAppliedFilter({ ...filter, keyword: filter.keyword.trim() })
+    setPage(1)
+    setReloadKey((prev) => prev + 1)
+  }
+
+  // Xóa toàn bộ bộ lọc về mặc định và gọi lại API từ trang 1
   const handleResetFilter = () => {
     setFilter(INITIAL_FILTER)
+    setAppliedFilter(INITIAL_FILTER)
     setPage(1)
+    setReloadKey((prev) => prev + 1)
   }
 
-  // Mở hộp thoại chi tiết cho chứng nhận được chọn
-  const handleOpenDetail = (certificateId: string) => {
-    setSelectedCertId(certificateId)
+  // Mở popup ngay tại 0ms kèm spinner, rồi gọi GET /admin/certificates/:certificateId lấy ảnh chứng nhận
+  const handleOpenDetail = async (certificateId: string) => {
+    setIsDetailOpen(true)
+    setSelectedCertificate(null)
+    setIsDetailLoading(true)
+
+    try {
+      const detail = await getAdminCertificateDetail(certificateId)
+      setSelectedCertificate(detail)
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(error, 'Không thể tải chi tiết chứng nhận OCOP.'),
+      )
+      setIsDetailOpen(false)
+    } finally {
+      setIsDetailLoading(false)
+    }
   }
 
-  // Đóng hộp thoại chi tiết chứng nhận
+  // Đóng popup xem chi tiết chứng nhận OCOP (chặn đóng khi đang gửi duyệt/từ chối)
   const handleCloseDetail = () => {
-    setSelectedCertId(null)
+    if (isSubmitting) return
+    setIsDetailOpen(false)
+    setSelectedCertificate(null)
   }
 
-  // Phê duyệt chứng nhận OCOP và thông báo kết quả
-  const handleApprove = (certificateId: string) => {
-    const target = certificates.find((cert) => cert.id === certificateId)
-    if (!target) return
+  // Gọi POST /admin/certificates/:certificateId/approve để duyệt chứng nhận và mở bán sản phẩm
+  const handleApprove = async (certificateId: string) => {
+    if (isSubmitting) return
+    setIsSubmitting(true)
 
-    setCertificates((prev) =>
-      prev.map((cert) =>
-        cert.id === certificateId
-          ? {
-              ...cert,
-              status: 'APPROVED',
-              rejectReason: null,
-              reviewedByName: 'Admin hiện tại',
-              reviewedAt: new Date().toISOString(),
-            }
-          : cert,
-      ),
-    )
-    toast.success(`Đã duyệt chứng nhận OCOP và mở bán sản phẩm "${target.productName}".`)
-    setSelectedCertId(null)
+    const productName = selectedCertificate?.productName ?? ''
+
+    try {
+      await approveCertificate(certificateId)
+      toast.success(
+        productName
+          ? `Đã duyệt chứng nhận OCOP và mở bán sản phẩm "${productName}".`
+          : 'Đã duyệt chứng nhận OCOP và mở bán sản phẩm.',
+      )
+      setIsDetailOpen(false)
+      setSelectedCertificate(null)
+      setReloadKey((prev) => prev + 1)
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Không thể duyệt chứng nhận OCOP.'))
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
-  // Từ chối chứng nhận OCOP kèm lý do hợp lệ
-  const handleReject = (certificateId: string, reason: string) => {
+  // Gọi POST /admin/certificates/:certificateId/reject để từ chối chứng nhận kèm lý do bắt buộc
+  const handleReject = async (certificateId: string, reason: string) => {
+    if (isSubmitting) return
+
     const trimmedReason = reason.trim()
     if (!trimmedReason) {
       toast.error('Vui lòng nhập lý do từ chối.')
       return
     }
 
-    const target = certificates.find((cert) => cert.id === certificateId)
-    if (!target) return
+    setIsSubmitting(true)
+    const productName = selectedCertificate?.productName ?? ''
 
-    setCertificates((prev) =>
-      prev.map((cert) =>
-        cert.id === certificateId
-          ? {
-              ...cert,
-              status: 'REJECTED',
-              rejectReason: trimmedReason,
-              reviewedByName: 'Admin hiện tại',
-              reviewedAt: new Date().toISOString(),
-            }
-          : cert,
-      ),
-    )
-    toast.success(`Đã từ chối chứng nhận OCOP của sản phẩm "${target.productName}".`)
-    setSelectedCertId(null)
+    try {
+      await rejectCertificate(certificateId, trimmedReason)
+      toast.success(
+        productName
+          ? `Đã từ chối chứng nhận OCOP của sản phẩm "${productName}".`
+          : 'Đã từ chối chứng nhận OCOP.',
+      )
+      setIsDetailOpen(false)
+      setSelectedCertificate(null)
+      setReloadKey((prev) => prev + 1)
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(error, 'Không thể từ chối chứng nhận OCOP.'),
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return {
-    paginatedCertificates,
-    totalFiltered: filteredCertificates.length,
+    paginatedCertificates: certificates,
+    totalFiltered: total,
+    isLoading,
+    isDetailOpen,
+    isDetailLoading,
+    isSubmitting,
     filter,
     page,
     limit: PAGE_LIMIT,
@@ -148,6 +225,7 @@ export function useAdminCertificates() {
     handleKeywordChange,
     handleStatusChange,
     handleStarRatingChange,
+    handleSearch,
     handleResetFilter,
     handleOpenDetail,
     handleCloseDetail,
@@ -155,4 +233,3 @@ export function useAdminCertificates() {
     handleReject,
   }
 }
-

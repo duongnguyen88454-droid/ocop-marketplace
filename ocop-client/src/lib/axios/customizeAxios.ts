@@ -1,7 +1,6 @@
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 
 import { env } from '@/config/env'
-import { API_ENDPOINTS } from './endpoints'
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean
@@ -30,7 +29,7 @@ export const customizeAxios = axios.create({
 const requestTokenRefresh = async (): Promise<string | null> => {
   if (!refreshPromise) {
     refreshPromise = axios
-      .post<{ accessToken: string }>(`${env.apiBaseUrl}${API_ENDPOINTS.AUTH.REFRESH}`, undefined, { withCredentials: true })
+      .post<{ accessToken: string }>(`${env.apiBaseUrl}/auth/refresh`, undefined, { withCredentials: true })
       .then((response) => {
         const nextToken = response.data.accessToken
         setAccessToken(nextToken)
@@ -62,7 +61,7 @@ customizeAxios.interceptors.response.use(
     const originalRequest = error.config as RetryableRequestConfig | undefined
     const status = error.response?.status
     const code = error.response?.data?.code
-    const isRefreshEndpoint = originalRequest?.url?.includes(API_ENDPOINTS.AUTH.REFRESH)
+    const isRefreshEndpoint = originalRequest?.url?.includes('/auth/refresh')
 
     if (status === 401 && code === 'ACCESS_TOKEN_EXPIRED' && originalRequest && !originalRequest._retry && !isRefreshEndpoint) {
       originalRequest._retry = true

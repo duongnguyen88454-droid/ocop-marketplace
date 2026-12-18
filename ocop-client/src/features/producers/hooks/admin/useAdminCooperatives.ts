@@ -1,11 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 
-import { MOCK_COOPERATIVES } from '../../data/mockCooperatives'
+import { getApiErrorMessage } from '@/utils'
+
+import {
+  approveCooperative,
+  getAdminCooperativeDetail,
+  getAdminCooperatives,
+  rejectCooperative,
+} from '../../api/adminCooperativesApi'
 import type {
   AdminCooperativesFilter,
   ApprovalStatus,
   CoopApplicationDetail,
+  CoopApplicationSummary,
 } from '../../types/producer.types'
 
 const PAGE_LIMIT = 8
@@ -15,110 +23,174 @@ const INITIAL_FILTER: AdminCooperativesFilter = {
   status: 'ALL',
 }
 
-// Hook quản lý toàn bộ state và logic cho trang Duyệt hồ sơ HTX (lọc, phân trang, xem chi tiết, duyệt/từ chối)
+// Hook quản lý state và kết nối API thật cho trang Duyệt hồ sơ HTX
 export function useAdminCooperatives() {
-  const [cooperatives, setCooperatives] = useState<CoopApplicationDetail[]>(MOCK_COOPERATIVES)
+  const [cooperatives, setCooperatives] = useState<CoopApplicationSummary[]>([])
+  const [total, setTotal] = useState(0)
   const [filter, setFilter] = useState<AdminCooperativesFilter>(INITIAL_FILTER)
+  const [appliedFilter, setAppliedFilter] =
+    useState<AdminCooperativesFilter>(INITIAL_FILTER)
   const [page, setPage] = useState(1)
-  const [selectedCoopId, setSelectedCoopId] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [loadedKey, setLoadedKey] = useState('')
 
-  // Lọc danh sách HTX theo trạng thái và từ khóa (tên HTX, người đại diện, email) — sau này thay bằng GET /admin/cooperatives
-  const filteredCooperatives = useMemo(() => {
-    const query = filter.keyword.trim().toLowerCase()
+  const [isDetailOpen, setIsDetailOpen] = useState(false)
+  const [isDetailLoading, setIsDetailLoading] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [selectedCooperative, setSelectedCooperative] =
+    useState<CoopApplicationDetail | null>(null)
 
-    return cooperatives.filter((coop) => {
-      if (filter.status !== 'ALL' && coop.approvalStatus !== filter.status) return false
-      if (!query) return true
+  const requestKey = JSON.stringify({
+    keyword: appliedFilter.keyword,
+    status: appliedFilter.status,
+    page,
+    reloadKey,
+  })
+  const isLoading = loadedKey !== requestKey
 
-      return (
-        coop.cooperativeName.toLowerCase().includes(query) ||
-        coop.fullName.toLowerCase().includes(query) ||
-        coop.email.toLowerCase().includes(query)
-      )
-    })
-  }, [cooperatives, filter])
+  // Gọi GET /admin/cooperatives khi bấm Tìm kiếm, Xóa lọc hoặc chuyển trang
+  useEffect(() => {
+    let cancelled = false
 
-  // Cắt danh sách đã lọc theo trang hiện tại (mỗi trang 8 dòng)
-  const paginatedCooperatives = useMemo(() => {
-    const start = (page - 1) * PAGE_LIMIT
-    return filteredCooperatives.slice(start, start + PAGE_LIMIT)
-  }, [filteredCooperatives, page])
+    const fetchCooperatives = async () => {
+      try {
+        const result = await getAdminCooperatives({
+          keyword: appliedFilter.keyword || undefined,
+          status:
+            appliedFilter.status === 'ALL' ? undefined : appliedFilter.status,
+          page,
+          limit: PAGE_LIMIT,
+        })
+        if (!cancelled) {
+          setCooperatives(result.items)
+          setTotal(result.total)
+        }
+      } catch (error) {
+        if (!cancelled) {
+          toast.error(
+            getApiErrorMessage(error, 'Không thể tải danh sách hồ sơ HTX.'),
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadedKey(requestKey)
+        }
+      }
+    }
 
-  // Tìm chi tiết hồ sơ HTX đang được chọn để hiển thị trong popup — sau này thay bằng GET /admin/cooperatives/{coopId}
-  const selectedCooperative = useMemo(
-    () => cooperatives.find((coop) => coop.coopId === selectedCoopId) ?? null,
-    [cooperatives, selectedCoopId],
-  )
+    void fetchCooperatives()
+    return () => {
+      cancelled = true
+    }
+  }, [
+    appliedFilter.keyword,
+    appliedFilter.status,
+    page,
+    reloadKey,
+    requestKey,
+  ])
 
-  // Cập nhật từ khóa tìm kiếm và đưa bảng về trang 1
+  // Cập nhật từ khóa đang nhập (chưa gọi API cho đến khi bấm Tìm kiếm)
   const handleKeywordChange = (keyword: string) => {
     setFilter((prev) => ({ ...prev, keyword }))
-    setPage(1)
   }
 
-  // Cập nhật bộ lọc trạng thái (ALL | PENDING | APPROVED | REJECTED) và đưa bảng về trang 1
+  // Cập nhật trạng thái đang chọn (chưa gọi API cho đến khi bấm Tìm kiếm)
   const handleStatusChange = (status: ApprovalStatus | 'ALL') => {
     setFilter((prev) => ({ ...prev, status }))
-    setPage(1)
   }
 
-  // Xóa toàn bộ bộ lọc về mặc định và đưa bảng về trang 1
+  // Áp dụng bộ lọc hiện tại và gọi API GET /admin/cooperatives
+  const handleSearch = () => {
+    setAppliedFilter({ ...filter, keyword: filter.keyword.trim() })
+    setPage(1)
+    setReloadKey((prev) => prev + 1)
+  }
+
+  // Xóa toàn bộ bộ lọc về mặc định và gọi lại API từ trang 1
   const handleResetFilter = () => {
     setFilter(INITIAL_FILTER)
+    setAppliedFilter(INITIAL_FILTER)
     setPage(1)
+    setReloadKey((prev) => prev + 1)
   }
 
-  // Mở popup xem chi tiết hồ sơ HTX theo coopId
-  const handleOpenDetail = (coopId: string) => {
-    setSelectedCoopId(coopId)
+  // Mở popup ngay tại 0ms kèm spinner, rồi gọi GET /admin/cooperatives/:coopId lấy ảnh giấy phép
+  const handleOpenDetail = async (coopId: string) => {
+    setIsDetailOpen(true)
+    setSelectedCooperative(null)
+    setIsDetailLoading(true)
+
+    try {
+      const detail = await getAdminCooperativeDetail(coopId)
+      setSelectedCooperative(detail)
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Không thể tải chi tiết hồ sơ HTX.'))
+      setIsDetailOpen(false)
+    } finally {
+      setIsDetailLoading(false)
+    }
   }
 
-  // Đóng popup xem chi tiết hồ sơ HTX
+  // Đóng popup xem chi tiết hồ sơ HTX (chặn đóng khi đang gửi duyệt/từ chối)
   const handleCloseDetail = () => {
-    setSelectedCoopId(null)
+    if (isSubmitting) return
+    setIsDetailOpen(false)
+    setSelectedCooperative(null)
   }
 
-  // Duyệt hồ sơ HTX: chuyển sang APPROVED, xóa rejectReason, hiện thông báo và đóng popup — sau này gọi POST /admin/cooperatives/{coopId}/approve
-  const handleApprove = (coopId: string) => {
-    const target = cooperatives.find((coop) => coop.coopId === coopId)
-    if (!target) return
+  // Gọi POST /admin/cooperatives/:coopId/approve để duyệt hồ sơ và kích hoạt tài khoản
+  const handleApprove = async (coopId: string) => {
+    if (isSubmitting) return
+    setIsSubmitting(true)
 
-    setCooperatives((prev) =>
-      prev.map((coop) =>
-        coop.coopId === coopId
-          ? { ...coop, approvalStatus: 'APPROVED', rejectReason: null }
-          : coop,
-      ),
-    )
-    toast.success(`Đã duyệt hồ sơ ${target.cooperativeName} và kích hoạt tài khoản.`)
-    setSelectedCoopId(null)
+    try {
+      const result = await approveCooperative(coopId)
+      toast.success(
+        `Đã duyệt hồ sơ ${result.cooperativeName} và kích hoạt tài khoản.`,
+      )
+      setIsDetailOpen(false)
+      setSelectedCooperative(null)
+      setReloadKey((prev) => prev + 1)
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Không thể duyệt hồ sơ HTX.'))
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
-  // Từ chối hồ sơ HTX: kiểm tra bắt buộc nhập lý do, chuyển sang REJECTED, lưu rejectReason và đóng popup — sau này gọi POST /admin/cooperatives/{coopId}/reject
-  const handleReject = (coopId: string, reason: string) => {
+  // Gọi POST /admin/cooperatives/:coopId/reject để từ chối hồ sơ kèm lý do bắt buộc
+  const handleReject = async (coopId: string, reason: string) => {
+    if (isSubmitting) return
+
     const trimmedReason = reason.trim()
     if (!trimmedReason) {
       toast.error('Vui lòng nhập lý do từ chối.')
       return
     }
 
-    const target = cooperatives.find((coop) => coop.coopId === coopId)
-    if (!target) return
+    setIsSubmitting(true)
 
-    setCooperatives((prev) =>
-      prev.map((coop) =>
-        coop.coopId === coopId
-          ? { ...coop, approvalStatus: 'REJECTED', rejectReason: trimmedReason }
-          : coop,
-      ),
-    )
-    toast.success(`Đã từ chối hồ sơ ${target.cooperativeName}.`)
-    setSelectedCoopId(null)
+    try {
+      const result = await rejectCooperative(coopId, trimmedReason)
+      toast.success(`Đã từ chối hồ sơ ${result.cooperativeName}.`)
+      setIsDetailOpen(false)
+      setSelectedCooperative(null)
+      setReloadKey((prev) => prev + 1)
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Không thể từ chối hồ sơ HTX.'))
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return {
-    paginatedCooperatives,
-    totalFiltered: filteredCooperatives.length,
+    paginatedCooperatives: cooperatives,
+    totalFiltered: total,
+    isLoading,
+    isDetailOpen,
+    isDetailLoading,
+    isSubmitting,
     filter,
     page,
     limit: PAGE_LIMIT,
@@ -126,6 +198,7 @@ export function useAdminCooperatives() {
     setPage,
     handleKeywordChange,
     handleStatusChange,
+    handleSearch,
     handleResetFilter,
     handleOpenDetail,
     handleCloseDetail,
@@ -133,4 +206,3 @@ export function useAdminCooperatives() {
     handleReject,
   }
 }
-

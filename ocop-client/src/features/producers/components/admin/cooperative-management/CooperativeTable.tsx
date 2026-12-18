@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
 import { Building2Icon } from 'lucide-react'
 
+import { DataTableShell } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -10,14 +10,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-
 import { APPROVAL_STATUS_LABELS, formatDate } from '@/utils'
 
 import type { CoopApplicationSummary } from '../../../types/producer.types'
-import { CooperativePagination } from './CooperativePagination'
 
 interface CooperativeTableProps {
   cooperatives: CoopApplicationSummary[]
+  isLoading: boolean
   page: number
   limit: number
   total: number
@@ -25,43 +24,10 @@ interface CooperativeTableProps {
   onViewDetail: (coopId: string) => void
 }
 
-// Hiển thị trạng thái trống khi không có hồ sơ hợp tác xã phù hợp
-function renderEmptyState() {
-  return (
-    <div className="flex min-h-[570px] flex-col items-center justify-center gap-2 text-center">
-      <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
-        <Building2Icon className="size-5" />
-      </div>
-      <p className="text-sm font-medium text-foreground">
-        Không tìm thấy hồ sơ hợp tác xã phù hợp
-      </p>
-    </div>
-  )
-}
-
-// Hiển thị khung bảng danh sách hồ sơ hợp tác xã
-function renderTableContent(tableRows: ReactNode) {
-  return (
-    <div className="min-h-[570px] overflow-x-auto">
-      <Table className="table-fixed">
-        <TableHeader className="sticky top-0 z-10 bg-muted">
-          <TableRow>
-            <TableHead className="w-[57%] px-5 py-4 font-medium">Tên hợp tác xã</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 font-medium">Trạng thái</TableHead>
-            <TableHead className="w-[13%] px-5 py-4 font-medium">Ngày gửi</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Thao tác</TableHead>
-          </TableRow>
-        </TableHeader>
-
-        <TableBody>{tableRows}</TableBody>
-      </Table>
-    </div>
-  )
-}
-
-// Bảng hiển thị danh sách hồ sơ hợp tác xã và nút xem chi tiết
+// Bảng danh sách hồ sơ hợp tác xã kèm nút xem chi tiết và phân trang
 export function CooperativeTable({
   cooperatives,
+  isLoading,
   page,
   limit,
   total,
@@ -102,16 +68,30 @@ export function CooperativeTable({
   ))
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-lg border border-border">
-      {cooperatives.length === 0 ? renderEmptyState() : renderTableContent(tableRows)}
+    <DataTableShell
+      isLoading={isLoading}
+      isEmpty={cooperatives.length === 0}
+      loadingText="Đang tải danh sách hồ sơ HTX..."
+      emptyText="Không tìm thấy hồ sơ hợp tác xã phù hợp"
+      emptyIcon={<Building2Icon className="size-5" />}
+      page={page}
+      limit={limit}
+      total={total}
+      itemLabel="hồ sơ HTX"
+      onPageChange={onPageChange}
+    >
+      <Table className="table-fixed">
+        <TableHeader className="sticky top-0 z-10 bg-muted">
+          <TableRow>
+            <TableHead className="w-[57%] px-5 py-4 font-medium">Tên hợp tác xã</TableHead>
+            <TableHead className="w-[15%] px-5 py-4 font-medium">Trạng thái</TableHead>
+            <TableHead className="w-[13%] px-5 py-4 font-medium">Ngày gửi</TableHead>
+            <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Thao tác</TableHead>
+          </TableRow>
+        </TableHeader>
 
-      <CooperativePagination
-        page={page}
-        limit={limit}
-        total={total}
-        onPageChange={onPageChange}
-      />
-    </div>
+        <TableBody>{tableRows}</TableBody>
+      </Table>
+    </DataTableShell>
   )
 }
-

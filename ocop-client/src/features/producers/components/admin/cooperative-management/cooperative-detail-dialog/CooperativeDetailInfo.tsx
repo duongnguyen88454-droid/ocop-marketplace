@@ -10,7 +10,7 @@ export function CooperativeDetailInfo({ cooperative }: CooperativeDetailInfoProp
       </div>
       <div>
         <p className="text-xs text-muted-foreground">Số điện thoại</p>
-        <p className="font-medium text-foreground">{cooperative.phone}</p>
+        <p className="font-medium text-foreground">{cooperative.phone ?? '—'}</p>
       </div>
       <div>
         <p className="text-xs text-muted-foreground">Email</p>

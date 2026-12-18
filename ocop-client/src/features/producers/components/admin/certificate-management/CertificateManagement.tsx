@@ -5,11 +5,15 @@ import { CertificateDetailDialog } from './certificate-detail-dialog'
 import { CertificateFiltersBar } from './CertificateFiltersBar'
 import { CertificateTable } from './CertificateTable'
 
-// Component trang quản lý và xét duyệt chứng nhận OCOP
+// Thành phần chính quản lý danh sách, bộ lọc và xét duyệt chứng nhận OCOP
 export function CertificateManagement() {
   const {
     paginatedCertificates,
     totalFiltered,
+    isLoading,
+    isDetailOpen,
+    isDetailLoading,
+    isSubmitting,
     filter,
     page,
     limit,
@@ -18,6 +22,7 @@ export function CertificateManagement() {
     handleKeywordChange,
     handleStatusChange,
     handleStarRatingChange,
+    handleSearch,
     handleResetFilter,
     handleOpenDetail,
     handleCloseDetail,
@@ -31,13 +36,16 @@ export function CertificateManagement() {
         <CardContent className="flex flex-1 flex-col gap-2.5 px-4 pt-2.5 pb-4">
           <CertificateFiltersBar
             filter={filter}
+            isLoading={isLoading}
             onKeywordChange={handleKeywordChange}
             onStatusChange={handleStatusChange}
             onStarRatingChange={handleStarRatingChange}
+            onSearch={handleSearch}
             onReset={handleResetFilter}
           />
           <CertificateTable
             certificates={paginatedCertificates}
+            isLoading={isLoading}
             page={page}
             limit={limit}
             total={totalFiltered}
@@ -48,6 +56,9 @@ export function CertificateManagement() {
       </Card>
 
       <CertificateDetailDialog
+        open={isDetailOpen}
+        isLoading={isDetailLoading}
+        isSubmitting={isSubmitting}
         certificate={selectedCertificate}
         onClose={handleCloseDetail}
         onApprove={handleApprove}
@@ -56,4 +67,3 @@ export function CertificateManagement() {
     </div>
   )
 }
-

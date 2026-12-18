@@ -117,7 +117,7 @@ export class UsersRepository {
         fullName: input.fullName.trim(),
         phone: input.phone.trim(),
         role: Role.HTX,
-        accountStatus: AccountStatus.INACTIVE,
+        accountStatus: AccountStatus.ACTIVE,
       });
       const createdUser = await manager.save(User, user);
 

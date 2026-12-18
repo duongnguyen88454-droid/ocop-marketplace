@@ -1,10 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 
 import type { AccountStatus } from '@/features/auth'
+import { getApiErrorMessage } from '@/utils'
 
-import { MOCK_ADMIN_USERS } from '../data/mockUsers'
-import type { AdminUsersFilter, AdminUserSummary, ManagedUserRole } from '../types/user.types'
+import { getAdminUsers, updateAdminUserStatus } from '../api/adminUsersApi'
+import type {
+  AdminUsersFilter,
+  AdminUserSummary,
+  ManagedUserRole,
+} from '../types/user.types'
 
 const PAGE_LIMIT = 8
 
@@ -14,83 +19,154 @@ const INITIAL_FILTER: AdminUsersFilter = {
   status: 'ALL',
 }
 
-// Hook quản lý danh sách, bộ lọc, phân trang và trạng thái người dùng
+// Hook quản lý trạng thái danh sách người dùng và kết nối API quản trị người dùng
 export function useAdminUsers() {
-  const [users, setUsers] = useState<AdminUserSummary[]>(MOCK_ADMIN_USERS)
+  const [users, setUsers] = useState<AdminUserSummary[]>([])
+  const [total, setTotal] = useState(0)
   const [filter, setFilter] = useState<AdminUsersFilter>(INITIAL_FILTER)
+  const [appliedFilter, setAppliedFilter] =
+    useState<AdminUsersFilter>(INITIAL_FILTER)
   const [page, setPage] = useState(1)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [loadedKey, setLoadedKey] = useState('')
+  const [updatingUserIds, setUpdatingUserIds] = useState<string[]>([])
 
-  // Lọc danh sách người dùng theo từ khóa, vai trò và trạng thái
-  //useMemo logic là khi biến phụ thuộc thai đổi nó sẻ có 2 trường hợp
-  //1 là nếu giá trị trạng thái không đổi thì nó sẻ dùng lại giá trị đã tính toán trước đó
-  //2 là nếu giá trị trạng thái thay đổi thì nó sẻ tính toán lại giá trị
-  const filteredUsers = useMemo(() => {
-    const query = filter.keyword.trim().toLowerCase()
+  const requestKey = JSON.stringify({
+    keyword: appliedFilter.keyword,
+    role: appliedFilter.role,
+    status: appliedFilter.status,
+    page,
+    reloadKey,
+  })
+  const isLoading = loadedKey !== requestKey
 
-    return users.filter((user) => {
-      if (filter.role !== 'ALL' && user.role !== filter.role) return false
-      if (filter.status !== 'ALL' && user.accountStatus !== filter.status) return false
+  // Gọi GET /admin/users khi người dùng bấm Tìm kiếm, Xóa lọc hoặc chuyển trang
+  useEffect(() => {
+    let cancelled = false
 
-      if (!query) return true
-      return (
-        user.fullName.toLowerCase().includes(query) ||
-        user.email.toLowerCase().includes(query) ||
-        (user.phone?.toLowerCase().includes(query) ?? false)
-      )
-    })
-  }, [users, filter])
+    const fetchUsers = async () => {
+      try {
+        const result = await getAdminUsers({
+          keyword: appliedFilter.keyword || undefined,
+          role: appliedFilter.role === 'ALL' ? undefined : appliedFilter.role,
+          status:
+            appliedFilter.status === 'ALL' ? undefined : appliedFilter.status,
+          page,
+          limit: PAGE_LIMIT,
+        })
 
-  // Cắt danh sách người dùng đã lọc theo trang hiện tại
-  const paginatedUsers = useMemo(() => {
-    const start = (page - 1) * PAGE_LIMIT
-    return filteredUsers.slice(start, start + PAGE_LIMIT)
-  }, [filteredUsers, page])
+        if (!cancelled) {
+          setUsers(result.items)
+          setTotal(result.total)
+        }
+      } catch (error) {
+        if (!cancelled) {
+          toast.error(
+            getApiErrorMessage(error, 'Không thể tải danh sách người dùng.'),
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadedKey(requestKey)
+        }
+      }
+    }
 
-  // Cập nhật từ khóa tìm kiếm và đưa về trang 1
+    void fetchUsers()
+    return () => {
+      cancelled = true
+    }
+  }, [
+    appliedFilter.keyword,
+    appliedFilter.role,
+    appliedFilter.status,
+    page,
+    reloadKey,
+    requestKey,
+  ])
+
+  // Cập nhật từ khóa đang nhập (chưa gọi API cho đến khi bấm Tìm kiếm)
   const handleKeywordChange = (keyword: string) => {
     setFilter((prev) => ({ ...prev, keyword }))
-    setPage(1)
   }
 
-  // Cập nhật bộ lọc vai trò và đưa về trang 1
+  // Cập nhật vai trò đang chọn (chưa gọi API cho đến khi bấm Tìm kiếm)
   const handleRoleChange = (role: ManagedUserRole | 'ALL') => {
     setFilter((prev) => ({ ...prev, role }))
-    setPage(1)
   }
 
-  // Cập nhật bộ lọc trạng thái và đưa về trang 1
+  // Cập nhật trạng thái đang chọn (chưa gọi API cho đến khi bấm Tìm kiếm)
   const handleStatusChange = (status: AccountStatus | 'ALL') => {
     setFilter((prev) => ({ ...prev, status }))
-    setPage(1)
   }
 
-  // Đặt lại toàn bộ bộ lọc và trang về mặc định
+  // Áp dụng bộ lọc hiện tại và gọi API GET /admin/users
+  const handleSearch = () => {
+    setAppliedFilter({ ...filter, keyword: filter.keyword.trim() })
+    setPage(1)
+    setReloadKey((prev) => prev + 1)
+  }
+
+  // Xóa toàn bộ bộ lọc về mặc định và gọi lại API từ trang 1
   const handleResetFilter = () => {
     setFilter(INITIAL_FILTER)
+    setAppliedFilter(INITIAL_FILTER)
     setPage(1)
+    setReloadKey((prev) => prev + 1)
   }
 
-  // Chuyển đổi trạng thái khóa/mở khóa cho tài khoản được chọn
-  const handleToggleStatus = (targetUser: AdminUserSummary) => {
-    const nextStatus: AccountStatus =
-      targetUser.accountStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'
+  // Optimistic UI: đổi trạng thái ngay tại 0ms, nếu API lỗi thì hoàn tác (rollback)
+  const handleToggleStatus = async (targetUser: AdminUserSummary) => {
+    if (updatingUserIds.includes(targetUser.id)) return
 
+    const previousStatus = targetUser.accountStatus
+    const nextStatus: 'ACTIVE' | 'SUSPENDED' =
+      previousStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'
+
+    setUpdatingUserIds((prev) => [...prev, targetUser.id])
     setUsers((prev) =>
       prev.map((item) =>
         item.id === targetUser.id ? { ...item, accountStatus: nextStatus } : item,
       ),
     )
 
-    if (nextStatus === 'SUSPENDED') {
-      toast.success(`Đã cấm tài khoản ${targetUser.fullName}.`)
-    } else {
-      toast.success(`Đã mở khóa tài khoản ${targetUser.fullName}.`)
+    try {
+      const updated = await updateAdminUserStatus(targetUser.id, nextStatus)
+
+      setUsers((prev) =>
+        prev.map((item) =>
+          item.id === updated.id
+            ? { ...item, accountStatus: updated.accountStatus }
+            : item,
+        ),
+      )
+
+      if (updated.accountStatus === 'SUSPENDED') {
+        toast.success(`Đã cấm tài khoản ${targetUser.fullName}.`)
+      } else {
+        toast.success(`Đã mở khóa tài khoản ${targetUser.fullName}.`)
+      }
+    } catch (error) {
+      setUsers((prev) =>
+        prev.map((item) =>
+          item.id === targetUser.id
+            ? { ...item, accountStatus: previousStatus }
+            : item,
+        ),
+      )
+      toast.error(
+        getApiErrorMessage(error, 'Không thể cập nhật trạng thái tài khoản.'),
+      )
+    } finally {
+      setUpdatingUserIds((prev) => prev.filter((id) => id !== targetUser.id))
     }
   }
 
   return {
-    paginatedUsers,
-    totalFiltered: filteredUsers.length,
+    paginatedUsers: users,
+    totalFiltered: total,
+    isLoading,
+    updatingUserIds,
     filter,
     page,
     limit: PAGE_LIMIT,
@@ -98,8 +174,8 @@ export function useAdminUsers() {
     handleKeywordChange,
     handleRoleChange,
     handleStatusChange,
+    handleSearch,
     handleResetFilter,
     handleToggleStatus,
   }
 }
-

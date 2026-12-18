@@ -15,9 +15,21 @@ import type {
 } from '../interfaces/cooperative-admin.interface.js';
 
 export interface FindCooperativesParams {
+  keyword?: string;
   status?: ApprovalStatus;
   page: number;
   limit: number;
+}
+
+export interface ResubmitCooperativeInput {
+  fullName: string;
+  phone: string;
+  cooperativeName: string;
+  provinceCode: string;
+  address: string;
+  destLat: number;
+  destLng: number;
+  businessLicenseUrl: string;
 }
 
 /**
@@ -29,11 +41,19 @@ export class CooperativesRepository {
     @InjectRepository(Cooperative)
     private readonly coopRepo: Repository<Cooperative>,
     private readonly dataSource: DataSource,
-  ) {}
+  ) { }
 
   // Dùng cho các module khác (vd: Certificates / Products) tìm HTX theo `userId` đang đăng nhập
   findByUserId(userId: string): Promise<Cooperative | null> {
     return this.coopRepo.findOne({ where: { userId } });
+  }
+
+  // Lấy chi tiết hồ sơ HTX kèm thông tin tài khoản người đại diện theo `userId`
+  findDetailByUserId(userId: string): Promise<Cooperative | null> {
+    return this.coopRepo.findOne({
+      where: { userId },
+      relations: { user: true },
+    });
   }
 
   /**
@@ -46,6 +66,7 @@ export class CooperativesRepository {
   ): Promise<{ items: Cooperative[]; total: number }> {
     const qb = this.coopRepo
       .createQueryBuilder('coop')
+      .leftJoin('coop.user', 'user')
       .select([
         'coop.id',
         'coop.cooperativeName',
@@ -54,7 +75,14 @@ export class CooperativesRepository {
       ]);
 
     if (params.status) {
-      qb.where('coop.approvalStatus = :status', { status: params.status });
+      qb.andWhere('coop.approvalStatus = :status', { status: params.status });
+    }
+    //Tìm kiếm từ tương tự trên 3 cột fullName, email , cooperativeName
+    if (params.keyword) {
+      qb.andWhere(
+        '(coop.cooperativeName ILIKE :kw OR user.fullName ILIKE :kw OR user.email ILIKE :kw)',
+        { kw: `%${params.keyword}%` },
+      );
     }
 
     qb.orderBy('coop.createdAt', 'DESC')
@@ -167,6 +195,66 @@ export class CooperativesRepository {
         approvalStatus: ApprovalStatus.REJECTED,
         rejectReason: trimmedReason,
       };
+    });
+  }
+
+  /**
+   * HTX nộp lại hồ sơ sau khi bị từ chối trong 1 Transaction ACID:
+   * 1. Khóa dòng hồ sơ theo `userId` (`pessimistic_write`).
+   * 2. Chỉ cho phép nộp lại khi `approvalStatus === REJECTED` (ngược lại trả 409 Conflict).
+   * 3. Cập nhật thông tin người đại diện (`users`) và hồ sơ HTX (`cooperatives`),
+   *    chuyển `approvalStatus` về `PENDING` và xóa `rejectReason = null`.
+   */
+  resubmitWithLock(
+    userId: string,
+    input: ResubmitCooperativeInput,
+  ): Promise<Cooperative> {
+    return this.dataSource.transaction(async (manager) => {
+      const cooperative = await manager
+        .getRepository(Cooperative)
+        .createQueryBuilder('coop')
+        .setLock('pessimistic_write')
+        .where('coop.userId = :userId', { userId })
+        .getOne();
+
+      if (!cooperative) {
+        throw new NotFoundException({
+          code: 'COOPERATIVE_NOT_FOUND',
+          message: 'Không tìm thấy hồ sơ hợp tác xã',
+        });
+      }
+
+      if (cooperative.approvalStatus !== ApprovalStatus.REJECTED) {
+        throw new ConflictException({
+          code: 'COOPERATIVE_NOT_REJECTED',
+          message: 'Chỉ có thể nộp lại hồ sơ khi trạng thái đang là REJECTED',
+        });
+      }
+
+      await manager.update(
+        User,
+        { id: userId },
+        {
+          fullName: input.fullName.trim(),
+          phone: input.phone.trim(),
+        },
+      );
+
+      cooperative.cooperativeName = input.cooperativeName.trim();
+      cooperative.provinceCode = input.provinceCode.trim();
+      cooperative.address = input.address.trim();
+      cooperative.destLat = input.destLat;
+      cooperative.destLng = input.destLng;
+      cooperative.businessLicenseUrl = input.businessLicenseUrl.trim();
+      cooperative.approvalStatus = ApprovalStatus.PENDING;
+      cooperative.rejectReason = null;
+
+      await manager.save(Cooperative, cooperative);
+
+      return manager.findOneOrFail(Cooperative, {
+        where: { id: cooperative.id },
+        relations: { user: true },
+      });
     });
   }
 }

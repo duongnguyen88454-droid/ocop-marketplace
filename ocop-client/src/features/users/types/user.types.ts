@@ -18,3 +18,16 @@ export interface AdminUsersFilter {
   status: AccountStatus | 'ALL'
 }
 
+export interface ListAdminUsersParams {
+  keyword?: string
+  role?: ManagedUserRole
+  status?: AccountStatus
+  page: number
+  limit: number
+}
+
+export interface UpdateUserStatusResponse {
+  id: string
+  accountStatus: 'ACTIVE' | 'SUSPENDED'
+}
+

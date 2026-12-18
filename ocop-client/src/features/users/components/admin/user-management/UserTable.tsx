@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
 import { UsersIcon } from 'lucide-react'
 
+import { DataTableShell } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -10,15 +10,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-
 import { formatDate } from '@/utils'
 
 import type { AdminUserSummary } from '../../../types/user.types'
-import { UserPagination } from './UserPagination'
 import { UserRoleBadge, UserStatusBadge } from './UserStatusBadge'
 
 interface UserTableProps {
   users: AdminUserSummary[]
+  isLoading: boolean
+  updatingUserIds: string[]
   page: number
   limit: number
   total: number
@@ -26,45 +26,11 @@ interface UserTableProps {
   onToggleStatus: (user: AdminUserSummary) => void
 }
 
-// Hiển thị trạng thái trống khi không có người dùng phù hợp
-function renderEmptyState() {
-  return (
-    <div className="flex min-h-[570px] flex-col items-center justify-center gap-2 text-center">
-      <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
-        <UsersIcon className="size-5" />
-      </div>
-      <p className="text-sm font-medium text-foreground">
-        Không tìm thấy người dùng phù hợp
-      </p>
-    </div>
-  )
-}
-
-// Hiển thị khung bảng danh sách người dùng
-function renderTableContent(tableRows: ReactNode) {
-  return (
-    <div className="min-h-[570px] overflow-x-auto">
-      <Table className="table-fixed">
-        <TableHeader className="sticky top-0 z-10 bg-muted">
-          <TableRow>
-            <TableHead className="w-[28%] px-5 py-4 font-medium">Người dùng</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 font-medium">Số điện thoại</TableHead>
-            <TableHead className="w-[14%] px-5 py-4 font-medium">Vai trò</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 font-medium">Trạng thái</TableHead>
-            <TableHead className="w-[13%] px-5 py-4 font-medium">Ngày tạo</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Thao tác</TableHead>
-          </TableRow>
-        </TableHeader>
-
-        <TableBody>{tableRows}</TableBody>
-      </Table>
-    </div>
-  )
-}
-
-// Bảng hiển thị danh sách người dùng và thao tác khóa/mở khóa
+// Bảng danh sách người dùng kèm thao tác cấm/mở khóa và phân trang
 export function UserTable({
   users,
+  isLoading,
+  updatingUserIds,
   page,
   limit,
   total,
@@ -74,6 +40,7 @@ export function UserTable({
   const tableRows = users.map((user) => {
     const isActive = user.accountStatus === 'ACTIVE'
     const isSuspended = user.accountStatus === 'SUSPENDED'
+    const isUpdating = updatingUserIds.includes(user.id)
 
     return (
       <TableRow
@@ -109,6 +76,7 @@ export function UserTable({
               type="button"
               variant="outline"
               size="sm"
+              disabled={isUpdating}
               onClick={() => onToggleStatus(user)}
               className="w-20 justify-center gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
@@ -121,6 +89,7 @@ export function UserTable({
               type="button"
               variant="outline"
               size="sm"
+              disabled={isUpdating}
               onClick={() => onToggleStatus(user)}
               className="w-20 justify-center gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:text-primary"
             >
@@ -139,16 +108,32 @@ export function UserTable({
   })
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-lg border border-border">
-      {users.length === 0 ? renderEmptyState() : renderTableContent(tableRows)}
+    <DataTableShell
+      isLoading={isLoading}
+      isEmpty={users.length === 0}
+      loadingText="Đang tải danh sách người dùng..."
+      emptyText="Không tìm thấy người dùng phù hợp"
+      emptyIcon={<UsersIcon className="size-5" />}
+      page={page}
+      limit={limit}
+      total={total}
+      itemLabel="người dùng"
+      onPageChange={onPageChange}
+    >
+      <Table className="table-fixed">
+        <TableHeader className="sticky top-0 z-10 bg-muted">
+          <TableRow>
+            <TableHead className="w-[28%] px-5 py-4 font-medium">Người dùng</TableHead>
+            <TableHead className="w-[15%] px-5 py-4 font-medium">Số điện thoại</TableHead>
+            <TableHead className="w-[14%] px-5 py-4 font-medium">Vai trò</TableHead>
+            <TableHead className="w-[15%] px-5 py-4 font-medium">Trạng thái</TableHead>
+            <TableHead className="w-[13%] px-5 py-4 font-medium">Ngày tạo</TableHead>
+            <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Thao tác</TableHead>
+          </TableRow>
+        </TableHeader>
 
-      <UserPagination
-        page={page}
-        limit={limit}
-        total={total}
-        onPageChange={onPageChange}
-      />
-    </div>
-
+        <TableBody>{tableRows}</TableBody>
+      </Table>
+    </DataTableShell>
   )
 }

@@ -15,6 +15,8 @@ import type {
 } from '../interfaces/certificate.interface.js';
 
 export interface FindCertificatesParams {
+  keyword?: string;
+  starRating?: number;
   status?: ApprovalStatus;
   page: number;
   limit: number;
@@ -82,7 +84,20 @@ export class CertificatesRepository {
       ]);
 
     if (params.status) {
-      qb.where('cert.status = :status', { status: params.status });
+      qb.andWhere('cert.status = :status', { status: params.status });
+    }
+
+    if (params.starRating) {
+      qb.andWhere('cert.starRating = :starRating', {
+        starRating: params.starRating,
+      });
+    }
+
+    if (params.keyword) {
+      qb.andWhere(
+        '(product.name ILIKE :kw OR coop.cooperativeName ILIKE :kw OR cert.decisionNumber ILIKE :kw)',
+        { kw: `%${params.keyword}%` },
+      );
     }
 
     qb.orderBy('cert.createdAt', 'DESC')

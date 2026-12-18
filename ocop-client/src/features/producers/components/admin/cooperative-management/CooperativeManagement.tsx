@@ -5,11 +5,15 @@ import { CooperativeDetailDialog } from './cooperative-detail-dialog'
 import { CooperativeFiltersBar } from './CooperativeFiltersBar'
 import { CooperativeTable } from './CooperativeTable'
 
-// Component trang quản lý và xét duyệt hồ sơ hợp tác xã
+// Thành phần chính quản lý danh sách, bộ lọc và xét duyệt hồ sơ hợp tác xã
 export function CooperativeManagement() {
   const {
     paginatedCooperatives,
     totalFiltered,
+    isLoading,
+    isDetailOpen,
+    isDetailLoading,
+    isSubmitting,
     filter,
     page,
     limit,
@@ -17,6 +21,7 @@ export function CooperativeManagement() {
     setPage,
     handleKeywordChange,
     handleStatusChange,
+    handleSearch,
     handleResetFilter,
     handleOpenDetail,
     handleCloseDetail,
@@ -30,12 +35,15 @@ export function CooperativeManagement() {
         <CardContent className="flex flex-1 flex-col gap-2.5 px-4 pt-2.5 pb-4">
           <CooperativeFiltersBar
             filter={filter}
+            isLoading={isLoading}
             onKeywordChange={handleKeywordChange}
             onStatusChange={handleStatusChange}
+            onSearch={handleSearch}
             onReset={handleResetFilter}
           />
           <CooperativeTable
             cooperatives={paginatedCooperatives}
+            isLoading={isLoading}
             page={page}
             limit={limit}
             total={totalFiltered}
@@ -46,6 +54,9 @@ export function CooperativeManagement() {
       </Card>
 
       <CooperativeDetailDialog
+        open={isDetailOpen}
+        isLoading={isDetailLoading}
+        isSubmitting={isSubmitting}
         cooperative={selectedCooperative}
         onClose={handleCloseDetail}
         onApprove={handleApprove}
@@ -54,4 +65,3 @@ export function CooperativeManagement() {
     </div>
   )
 }
-

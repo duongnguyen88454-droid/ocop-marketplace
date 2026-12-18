@@ -18,6 +18,7 @@ export { useRegisterHtx } from './hooks/useRegisterHtx'
 export { LoginPage } from './pages/LoginPage'
 export { RegisterBuyerPage } from './pages/RegisterBuyerPage'
 export { RegisterHtxPage } from './pages/RegisterHtxPage'
+export { clearCachedUser, setCachedUser } from './utils/authStorage'
 export type {
   AccountStatus,
   LoginPayload,

@@ -2,20 +2,22 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 
-interface UserPaginationProps {
+export interface TablePaginationProps {
   page: number
   limit: number
   total: number
+  itemLabel: string
   onPageChange: (nextPage: number) => void
 }
 
-// Thanh phân trang cho danh sách người dùng
-export function UserPagination({
+// Thanh phân trang dùng chung cho tất cả các bảng dữ liệu (Admin & Seller)
+export function TablePagination({
   page,
   limit,
   total,
+  itemLabel,
   onPageChange,
-}: UserPaginationProps) {
+}: TablePaginationProps) {
   const totalPages = Math.max(1, Math.ceil(total / limit))
   const startItem = total === 0 ? 0 : (page - 1) * limit + 1
   const endItem = Math.min(page * limit, total)
@@ -25,7 +27,7 @@ export function UserPagination({
       <p className="text-xs text-muted-foreground">
         Hiển thị <span className="font-medium text-foreground">{startItem}</span>–
         <span className="font-medium text-foreground">{endItem}</span> trên tổng{' '}
-        <span className="font-medium text-foreground">{total}</span> người dùng
+        <span className="font-medium text-foreground">{total}</span> {itemLabel}
       </p>
 
       <div className="flex items-center gap-2">

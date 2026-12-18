@@ -23,6 +23,7 @@ export class ListCooperativesUseCase {
 
     const { items, total } = await this.cooperativesRepository.findApplications(
       {
+        keyword: query.keyword?.trim() || undefined,
         status: query.status,
         page,
         limit,

@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
 import { AwardIcon } from 'lucide-react'
 
+import { DataTableShell } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -13,10 +13,10 @@ import {
 import { APPROVAL_STATUS_LABELS, formatDate } from '@/utils'
 
 import type { OcopCertificateSummary } from '../../../types/producer.types'
-import { CertificatePagination } from './CertificatePagination'
 
 interface CertificateTableProps {
   certificates: OcopCertificateSummary[]
+  isLoading: boolean
   page: number
   limit: number
   total: number
@@ -24,45 +24,10 @@ interface CertificateTableProps {
   onViewDetail: (certificateId: string) => void
 }
 
-// Hiển thị trạng thái trống khi không có chứng nhận OCOP phù hợp
-function renderEmptyState() {
-  return (
-    <div className="flex min-h-[570px] flex-col items-center justify-center gap-2 text-center">
-      <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
-        <AwardIcon className="size-5" />
-      </div>
-      <p className="text-sm font-medium text-foreground">
-        Không tìm thấy chứng nhận OCOP phù hợp
-      </p>
-    </div>
-  )
-}
-
-// Hiển thị khung bảng danh sách chứng nhận OCOP
-function renderTableContent(tableRows: ReactNode) {
-  return (
-    <div className="min-h-[570px] overflow-x-auto">
-      <Table className="table-fixed">
-        <TableHeader className="sticky top-0 z-10 bg-muted">
-          <TableRow>
-            <TableHead className="w-[25%] px-5 py-4 font-medium">Sản phẩm</TableHead>
-            <TableHead className="w-[22%] px-5 py-4 font-medium">Hợp tác xã</TableHead>
-            <TableHead className="w-[10%] px-5 py-4 text-center font-medium">Hạng sao</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 font-medium">Trạng thái</TableHead>
-            <TableHead className="w-[13%] px-5 py-4 font-medium">Ngày gửi</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Thao tác</TableHead>
-          </TableRow>
-        </TableHeader>
-
-        <TableBody>{tableRows}</TableBody>
-      </Table>
-    </div>
-  )
-}
-
-// Bảng hiển thị danh sách chứng nhận OCOP và nút xem chi tiết
+// Bảng danh sách chứng nhận OCOP kèm nút xem chi tiết và phân trang
 export function CertificateTable({
   certificates,
+  isLoading,
   page,
   limit,
   total,
@@ -113,16 +78,32 @@ export function CertificateTable({
   ))
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-lg border border-border">
-      {certificates.length === 0 ? renderEmptyState() : renderTableContent(tableRows)}
+    <DataTableShell
+      isLoading={isLoading}
+      isEmpty={certificates.length === 0}
+      loadingText="Đang tải danh sách chứng nhận OCOP..."
+      emptyText="Không tìm thấy chứng nhận OCOP phù hợp"
+      emptyIcon={<AwardIcon className="size-5" />}
+      page={page}
+      limit={limit}
+      total={total}
+      itemLabel="chứng nhận OCOP"
+      onPageChange={onPageChange}
+    >
+      <Table className="table-fixed">
+        <TableHeader className="sticky top-0 z-10 bg-muted">
+          <TableRow>
+            <TableHead className="w-[25%] px-5 py-4 font-medium">Sản phẩm</TableHead>
+            <TableHead className="w-[22%] px-5 py-4 font-medium">Hợp tác xã</TableHead>
+            <TableHead className="w-[10%] px-5 py-4 text-center font-medium">Hạng sao</TableHead>
+            <TableHead className="w-[15%] px-5 py-4 font-medium">Trạng thái</TableHead>
+            <TableHead className="w-[13%] px-5 py-4 font-medium">Ngày gửi</TableHead>
+            <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Thao tác</TableHead>
+          </TableRow>
+        </TableHeader>
 
-      <CertificatePagination
-        page={page}
-        limit={limit}
-        total={total}
-        onPageChange={onPageChange}
-      />
-    </div>
+        <TableBody>{tableRows}</TableBody>
+      </Table>
+    </DataTableShell>
   )
 }
-

@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { RotateCcwIcon, SearchIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -9,21 +9,25 @@ import type { AdminUsersFilter, ManagedUserRole } from '../../../types/user.type
 
 interface UserFiltersBarProps {
   filter: AdminUsersFilter
+  isLoading: boolean
   onKeywordChange: (keyword: string) => void
   onRoleChange: (role: ManagedUserRole | 'ALL') => void
   onStatusChange: (status: AccountStatus | 'ALL') => void
+  onSearch: () => void
   onReset: () => void
 }
 
 const SELECT_CLASS =
   'h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20'
 
-// Thanh tìm kiếm và lọc danh sách người dùng
+// Thanh tìm kiếm và lọc danh sách người dùng (bấm Tìm kiếm hoặc Enter để gọi API)
 export function UserFiltersBar({
   filter,
+  isLoading,
   onKeywordChange,
   onRoleChange,
   onStatusChange,
+  onSearch,
   onReset,
 }: UserFiltersBarProps) {
   // Xử lý sự kiện nhập từ khóa tìm kiếm
@@ -41,8 +45,17 @@ export function UserFiltersBar({
     onStatusChange(event.target.value as AccountStatus | 'ALL')
   }
 
+  // Xử lý gửi form tìm kiếm (bấm nút Tìm kiếm hoặc nhấn Enter)
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onSearch()
+  }
+
   return (
-    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <form
+      onSubmit={handleSubmit}
+      className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+    >
       <div className="relative min-w-64 flex-1">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -77,19 +90,30 @@ export function UserFiltersBar({
           <option value="INACTIVE">Chờ duyệt</option>
           <option value="SUSPENDED">Bị cấm</option>
         </select>
-
         <Button
           type="button"
           variant="outline"
           size="sm"
+          disabled={isLoading}
           onClick={onReset}
           className="h-10 gap-1.5"
         >
           <RotateCcwIcon className="size-3.5" />
           <span>Xóa lọc</span>
         </Button>
+
+        <Button
+          type="submit"
+          variant="outline"
+          size="sm"
+          disabled={isLoading}
+          className="h-10 gap-1.5"
+        >
+          <SearchIcon className="size-3.5" />
+          <span>Tìm kiếm</span>
+        </Button>
+
       </div>
-    </div>
+    </form>
   )
 }
-

@@ -100,7 +100,7 @@ paths:
       tags:
       - Auth
       summary: Đăng ký hợp tác xã (chờ duyệt)
-      description: Tạo tài khoản HTX với user.accountStatus = INACTIVE và cooperative.approvalStatus = PENDING.
+      description: Tạo tài khoản HTX với user.accountStatus = ACTIVE (cho phép đăng nhập để theo dõi/nộp lại hồ sơ) và cooperative.approvalStatus = PENDING (chặn các API bán hàng cho đến khi Admin duyệt).
       responses:
         '201':
           description: Thành công
@@ -201,8 +201,7 @@ paths:
                 $ref: '#/components/schemas/Error'
       security: []
       description: Trả access token (JWT, 10 phút) trong body và refresh token (60 phút) trong cookie HttpOnly.
-        Tài khoản BUYER và HTX tách biệt hoàn toàn. Chỉ tài khoản ACTIVE mới đăng nhập được; tài khoản INACTIVE
-        (HTX đang PENDING hoặc REJECTED chưa được kích hoạt) hoặc SUSPENDED bị chặn (403).
+        Tài khoản BUYER và HTX tách biệt hoàn toàn. Tài khoản ACTIVE đăng nhập được (HTX đang PENDING hoặc REJECTED vẫn đăng nhập được để xem/nộp lại hồ sơ qua /htx/application, nhưng bị chặn ở các API bán hàng bởi ApprovedHtxGuard). Tài khoản INACTIVE hoặc SUSPENDED bị chặn (403).
       requestBody:
         required: true
         content:
@@ -471,6 +470,113 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /htx/application:
+    get:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Xem trạng thái và chi tiết hồ sơ HTX của tôi
+      description: '**Vai trò:** HTX (kể cả khi đang PENDING hoặc REJECTED). Trả chi tiết hồ sơ HTX kèm lý do từ chối nếu có; KHÔNG trả destLat và destLng.'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoopApplicationDetail'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy hồ sơ HTX
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /htx/application/resubmit:
+    put:
+      tags:
+      - Hồ sơ HTX & OCOP
+      summary: Chỉnh sửa và nộp lại hồ sơ HTX sau khi bị từ chối
+      description: '**Vai trò:** HTX. Chỉ cho phép khi hồ sơ đang ở trạng thái REJECTED (trạng thái khác trả 409 Conflict). Cập nhật thông tin mới, chuyển approvalStatus về PENDING và xóa rejectReason = null; KHÔNG trả destLat và destLng.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName:
+                  type: string
+                phone:
+                  type: string
+                cooperativeName:
+                  type: string
+                provinceCode:
+                  type: string
+                address:
+                  type: string
+                destLat:
+                  type: number
+                destLng:
+                  type: number
+                businessLicenseUrl:
+                  type: string
+                  description: Ảnh giấy phép kinh doanh dạng Base64 Data URL (data:image/png|jpeg|webp|gif;base64,...)
+              required:
+              - fullName
+              - phone
+              - cooperativeName
+              - provinceCode
+              - address
+              - destLat
+              - destLng
+              - businessLicenseUrl
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoopApplicationDetail'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy hồ sơ HTX
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Hồ sơ không ở trạng thái REJECTED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /admin/cooperatives:
     get:
       tags:
@@ -521,6 +627,11 @@ paths:
                 $ref: '#/components/schemas/Error'
       description: '**Vai trò:** ADMIN. Chỉ trả thông tin chữ để tải nhanh; gọi GET /admin/cooperatives/{coopId} để xem chi tiết kèm ảnh giấy phép kinh doanh.'
       parameters:
+      - name: keyword
+        in: query
+        description: Từ khóa tìm theo tên hợp tác xã, tên người đại diện hoặc email
+        schema:
+          type: string
       - name: status
         in: query
         schema:
@@ -756,6 +867,20 @@ paths:
       summary: Danh sách sản phẩm chờ duyệt (nhẹ, không kèm ảnh Base64)
       description: '**Vai trò:** ADMIN. Hiển thị danh sách sản phẩm đang chờ duyệt (kèm thông tin chứng nhận OCOP và tên HTX), bao gồm cả sản phẩm mới được người bán (HTX) đăng bán và các sản phẩm tạm dừng do hết hạn giấy chứng nhận OCOP gửi duyệt gia hạn lại. Gọi GET /admin/certificates/{certificateId} để xem chi tiết kèm ảnh chứng nhận Base64.'
       parameters:
+      - name: keyword
+        in: query
+        description: Từ khóa tìm theo tên sản phẩm, tên HTX hoặc số quyết định OCOP
+        schema:
+          type: string
+      - name: starRating
+        in: query
+        description: Lọc theo hạng sao OCOP (3, 4 hoặc 5)
+        schema:
+          type: string
+          enum:
+          - '3'
+          - '4'
+          - '5'
       - name: status
         in: query
         schema:

@@ -1,15 +1,70 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MenuIcon } from 'lucide-react'
-import { Outlet } from 'react-router'
+import { Navigate, Outlet } from 'react-router'
 
+import { useAppSelector } from '@/app/store/hooks'
+import { PageLoader } from '@/components/feedback'
 import { Button } from '@/components/ui/button'
 import { BRAND } from '@/config/brand'
+import {
+  clearCachedUser,
+  selectCurrentUser,
+  setCachedUser,
+} from '@/features/auth'
+import { getMyHtxApplication } from '@/features/producers'
+import type { ApprovalStatus } from '@/utils'
 
 import { SellerSidebar } from './SellerSidebar'
 
-// Bố cục chính cho trang người bán (HTX) gồm thanh bên và vùng nội dung
+// Bố cục chính cho trang người bán (HTX): kiểm tra trạng thái duyệt trước khi cho vào Kênh HTX
 export function SellerLayout() {
+  const user = useAppSelector(selectCurrentUser)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [approvalStatus, setApprovalStatus] = useState<ApprovalStatus | null>(
+    null,
+  )
+  const [isChecking, setIsChecking] = useState(true)
+
+  // Kiểm tra trạng thái hồ sơ HTX; chỉ lưu cache user khi đã APPROVED, còn PENDING/REJECTED thì xóa cache và chuyển về /seller/application
+  useEffect(() => {
+    let cancelled = false
+
+    const checkStatus = async () => {
+      try {
+        const application = await getMyHtxApplication()
+        if (!cancelled) {
+          if (application.approvalStatus === 'APPROVED') {
+            if (user) setCachedUser(user)
+          } else {
+            clearCachedUser()
+          }
+          setApprovalStatus(application.approvalStatus)
+        }
+      } catch {
+        if (!cancelled) {
+          clearCachedUser()
+          setApprovalStatus('PENDING')
+        }
+      } finally {
+        if (!cancelled) {
+          setIsChecking(false)
+        }
+      }
+    }
+
+    void checkStatus()
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
+  if (isChecking) {
+    return <PageLoader />
+  }
+
+  if (approvalStatus !== 'APPROVED') {
+    return <Navigate to="/seller/application" replace />
+  }
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -57,4 +112,3 @@ export function SellerLayout() {
     </div>
   )
 }
-

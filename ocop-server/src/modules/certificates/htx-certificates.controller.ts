@@ -11,6 +11,7 @@ import {
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { Role } from '../../common/enums/index.js';
+import { ApprovedHtxGuard } from '../../common/guards/approved-htx.guard.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import type { User } from '../users/entities/user.entity.js';
@@ -24,7 +25,7 @@ import { SubmitOcopCertificateUseCase } from './use-cases/submit-ocop-certificat
  * Tách riêng controller so với `AdminCertificatesController` để phân biệt rõ vai trò `@Roles(Role.HTX)`.
  */
 @Controller('htx/products')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, ApprovedHtxGuard)
 @Roles(Role.HTX)
 export class HtxCertificatesController {
   constructor(

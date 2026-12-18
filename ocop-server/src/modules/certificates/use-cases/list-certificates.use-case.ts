@@ -23,6 +23,8 @@ export class ListCertificatesUseCase {
 
     const { items, total } =
       await this.certificatesRepository.findAdminCertificates({
+        keyword: query.keyword?.trim() || undefined,
+        starRating: query.starRating ? Number(query.starRating) : undefined,
         status: query.status,
         page,
         limit,

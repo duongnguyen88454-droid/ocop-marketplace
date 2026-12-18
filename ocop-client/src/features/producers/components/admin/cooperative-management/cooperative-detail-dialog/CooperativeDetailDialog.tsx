@@ -1,5 +1,11 @@
 import { useState } from 'react'
 
+import {
+  ApprovalDialogActions,
+  ApprovalDialogLoading,
+  ApprovalDocumentPreview,
+  ApprovalRejectSection,
+} from '@/components/approval'
 import { Badge } from '@/components/ui/badge'
 import {
   Dialog,
@@ -15,13 +21,11 @@ import type {
   CooperativeDetailBodyProps,
   CooperativeDetailDialogProps,
 } from '../../../../types/producer.types'
-import { CooperativeDetailActions } from './CooperativeDetailActions'
 import { CooperativeDetailInfo } from './CooperativeDetailInfo'
-import { CooperativeLicensePreview } from './CooperativeLicensePreview'
-import { CooperativeRejectSection } from './CooperativeRejectSection'
 
 function CooperativeDetailBody({
   cooperative,
+  isSubmitting,
   onApprove,
   onReject,
 }: CooperativeDetailBodyProps) {
@@ -57,12 +61,17 @@ function CooperativeDetailBody({
 
         <Separator />
 
-        <CooperativeLicensePreview
-          cooperativeName={cooperative.cooperativeName}
-          businessLicenseUrl={cooperative.businessLicenseUrl}
+        <ApprovalDocumentPreview
+          title="Giấy phép kinh doanh"
+          imageUrl={cooperative.businessLicenseUrl}
+          alt={`Giấy phép kinh doanh ${cooperative.cooperativeName}`}
+          emptyText="Không có ảnh giấy phép kinh doanh"
         />
 
-        <CooperativeRejectSection
+        <ApprovalRejectSection
+          inputId="coop-reject-reason"
+          label="Lý do từ chối hồ sơ"
+          placeholder="Nhập lý do từ chối (ví dụ: Ảnh giấy phép bị mờ, thiếu thông tin...)"
           isRejected={cooperative.approvalStatus === 'REJECTED'}
           existingRejectReason={cooperative.rejectReason}
           isRejecting={isPending && isRejecting}
@@ -72,8 +81,10 @@ function CooperativeDetailBody({
       </div>
 
       {isPending && (
-        <CooperativeDetailActions
+        <ApprovalDialogActions
+          approveLabel="Duyệt hồ sơ"
           isRejecting={isRejecting}
+          isSubmitting={isSubmitting}
           canConfirmReject={Boolean(rejectReason.trim())}
           onStartReject={() => setIsRejecting(true)}
           onCancelReject={handleCancelReject}
@@ -85,8 +96,11 @@ function CooperativeDetailBody({
   )
 }
 
-// Popup chi tiết hồ sơ HTX: quản lý trạng thái mở/đóng, header và ghép các phần nội dung con
+// Popup chi tiết hồ sơ HTX: mở ngay tại 0ms kèm spinner tải dữ liệu, sau đó ghép các phần nội dung con
 export function CooperativeDetailDialog({
+  open,
+  isLoading,
+  isSubmitting,
   cooperative,
   onClose,
   onApprove,
@@ -94,16 +108,19 @@ export function CooperativeDetailDialog({
 }: CooperativeDetailDialogProps) {
   return (
     <Dialog
-      open={cooperative !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose()
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose()
       }}
     >
       <DialogContent className="sm:max-w-2xl">
-        {cooperative && (
+        {isLoading || !cooperative ? (
+          <ApprovalDialogLoading title="Đang tải chi tiết hồ sơ HTX..." />
+        ) : (
           <CooperativeDetailBody
             key={cooperative.coopId}
             cooperative={cooperative}
+            isSubmitting={isSubmitting}
             onApprove={onApprove}
             onReject={onReject}
           />
@@ -112,4 +129,3 @@ export function CooperativeDetailDialog({
     </Dialog>
   )
 }
-

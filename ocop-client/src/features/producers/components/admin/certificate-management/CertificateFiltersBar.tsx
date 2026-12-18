@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { RotateCcwIcon, SearchIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -12,21 +12,25 @@ import type {
 
 interface CertificateFiltersBarProps {
   filter: AdminCertificatesFilter
+  isLoading: boolean
   onKeywordChange: (keyword: string) => void
   onStatusChange: (status: ApprovalStatus | 'ALL') => void
   onStarRatingChange: (starRating: OcopStarRating | 'ALL') => void
+  onSearch: () => void
   onReset: () => void
 }
 
 const SELECT_CLASS =
   'h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20'
 
-// Thanh tìm kiếm và lọc chứng nhận OCOP
+// Thanh tìm kiếm và lọc chứng nhận OCOP (bấm Tìm kiếm hoặc Enter để gọi API)
 export function CertificateFiltersBar({
   filter,
+  isLoading,
   onKeywordChange,
   onStatusChange,
   onStarRatingChange,
+  onSearch,
   onReset,
 }: CertificateFiltersBarProps) {
   // Xử lý sự kiện nhập từ khóa tìm kiếm chứng nhận
@@ -44,15 +48,24 @@ export function CertificateFiltersBar({
     onStarRatingChange(event.target.value as OcopStarRating | 'ALL')
   }
 
+  // Xử lý gửi form tìm kiếm (bấm nút Tìm kiếm hoặc nhấn Enter)
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onSearch()
+  }
+
   return (
-    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <form
+      onSubmit={handleSubmit}
+      className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+    >
       <div className="relative min-w-64 flex-1">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="search"
           value={filter.keyword}
           onChange={handleKeywordInput}
-          placeholder="Tìm theo tên sản phẩm, hợp tác xã, số quyết định..."
+          placeholder="Tìm theo tên sản phẩm, HTX, số quyết định..."
           className="h-10 bg-background pl-9"
         />
       </div>
@@ -86,14 +99,26 @@ export function CertificateFiltersBar({
           type="button"
           variant="outline"
           size="sm"
+          disabled={isLoading}
           onClick={onReset}
           className="h-10 gap-1.5"
         >
           <RotateCcwIcon className="size-3.5" />
           <span>Xóa lọc</span>
         </Button>
+
+        <Button
+          type="submit"
+          size="sm"
+          variant="outline"
+          disabled={isLoading}
+          className="h-10 gap-1.5"
+        >
+          <SearchIcon className="size-3.5" />
+          <span>Tìm kiếm</span>
+        </Button>
+
       </div>
-    </div>
+    </form>
   )
 }
-

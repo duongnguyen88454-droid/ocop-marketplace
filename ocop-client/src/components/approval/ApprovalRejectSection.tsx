@@ -1,16 +1,28 @@
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
-import type { CooperativeRejectSectionProps } from '../../../../types/producer.types'
+export interface ApprovalRejectSectionProps {
+  inputId: string
+  label: string
+  placeholder: string
+  isRejected: boolean
+  existingRejectReason?: string | null
+  isRejecting: boolean
+  rejectReason: string
+  onRejectReasonChange: (value: string) => void
+}
 
-// Hiển thị lý do đã từ chối (nếu REJECTED) hoặc ô nhập lý do từ chối bắt buộc (khi admin bấm Từ chối)
-export function CooperativeRejectSection({
+// Khối hiển thị lý do đã từ chối (nếu REJECTED) hoặc ô nhập lý do từ chối bắt buộc dùng chung cho các luồng duyệt
+export function ApprovalRejectSection({
+  inputId,
+  label,
+  placeholder,
   isRejected,
   existingRejectReason,
   isRejecting,
   rejectReason,
   onRejectReasonChange,
-}: CooperativeRejectSectionProps) {
+}: ApprovalRejectSectionProps) {
   return (
     <>
       {isRejected && existingRejectReason && (
@@ -22,14 +34,14 @@ export function CooperativeRejectSection({
 
       {isRejecting && (
         <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-3">
-          <Label htmlFor="coop-reject-reason" className="text-sm font-medium">
-            Lý do từ chối hồ sơ <span className="text-destructive">*</span>
+          <Label htmlFor={inputId} className="text-sm font-medium">
+            {label} <span className="text-destructive">*</span>
           </Label>
           <Textarea
-            id="coop-reject-reason"
+            id={inputId}
             value={rejectReason}
             onChange={(event) => onRejectReasonChange(event.target.value)}
-            placeholder="Nhập lý do từ chối (ví dụ: Ảnh giấy phép bị mờ, thiếu thông tin...)"
+            placeholder={placeholder}
             rows={3}
           />
         </div>

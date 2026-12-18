@@ -2,7 +2,11 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 
 import { LoginPage, RegisterBuyerPage, RegisterHtxPage } from '@/features/auth'
 import { SellerOrdersPage } from '@/features/orders'
-import { AdminCertificatesPage, AdminCooperativesPage } from '@/features/producers'
+import {
+  AdminCertificatesPage,
+  AdminCooperativesPage,
+  SellerApplicationPage,
+} from '@/features/producers'
 import { SellerBatchesPage, SellerProductsPage } from '@/features/products'
 import { AdminUsersPage } from '@/features/users'
 import { AdminLayout } from '@/layouts/admin'
@@ -46,6 +50,7 @@ export function AppRouter() {
         </Route>
 
         <Route element={<RoleRoute allowedRoles={['HTX']} />}>
+          <Route path="/seller/application" element={<SellerApplicationPage />} />
           <Route path="/seller" element={<SellerLayout />}>
             <Route index element={<SellerPage />} />
             <Route path="dashboard" element={<SellerDashboardPage />} />

@@ -4,11 +4,13 @@ import { useAdminUsers } from '../../../hooks/useAdminUsers'
 import { UserFiltersBar } from './UserFiltersBar'
 import { UserTable } from './UserTable'
 
-// Component trang quản lý người dùng cho quản trị viên
+// Thành phần chính quản lý danh sách, bộ lọc và thao tác người dùng của quản trị viên
 export function UserManagement() {
   const {
     paginatedUsers,
     totalFiltered,
+    isLoading,
+    updatingUserIds,
     filter,
     page,
     limit,
@@ -16,6 +18,7 @@ export function UserManagement() {
     handleKeywordChange,
     handleRoleChange,
     handleStatusChange,
+    handleSearch,
     handleResetFilter,
     handleToggleStatus,
   } = useAdminUsers()
@@ -26,13 +29,17 @@ export function UserManagement() {
         <CardContent className="flex flex-1 flex-col gap-2.5 px-4 pt-2.5 pb-4">
           <UserFiltersBar
             filter={filter}
+            isLoading={isLoading}
             onKeywordChange={handleKeywordChange}
             onRoleChange={handleRoleChange}
             onStatusChange={handleStatusChange}
+            onSearch={handleSearch}
             onReset={handleResetFilter}
           />
           <UserTable
             users={paginatedUsers}
+            isLoading={isLoading}
+            updatingUserIds={updatingUserIds}
             page={page}
             limit={limit}
             total={totalFiltered}
