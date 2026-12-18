@@ -1,22 +1,12 @@
 import type { AccountStatus } from '@/features/auth'
 
 import type { ManagedUserRole } from '../../../types/user.types'
-
-const ROLE_LABELS: Record<ManagedUserRole, string> = {
-  HTX: 'Hợp tác xã',
-  BUYER: 'Người mua',
-}
-
-const STATUS_LABELS: Record<AccountStatus, string> = {
-  ACTIVE: 'Đang hoạt động',
-  SUSPENDED: 'Bị cấm',
-  INACTIVE: 'Chờ duyệt',
-}
+import { USER_ROLE_LABELS, USER_STATUS_LABELS } from '../../../utils/userStatus'
 
 export function UserRoleBadge({ role }: { role: ManagedUserRole }) {
-  return <p>{ROLE_LABELS[role]}</p>
+  return <p>{USER_ROLE_LABELS[role]}</p>
 }
 
 export function UserStatusBadge({ status }: { status: AccountStatus }) {
-  return <p>{STATUS_LABELS[status]}</p>
+  return <p>{USER_STATUS_LABELS[status]}</p>
 }

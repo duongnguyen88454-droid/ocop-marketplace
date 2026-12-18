@@ -11,6 +11,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
+import { formatDate } from '@/utils'
+
 import type { AdminUserSummary } from '../../../types/user.types'
 import { UserPagination } from './UserPagination'
 import { UserRoleBadge, UserStatusBadge } from './UserStatusBadge'
@@ -23,13 +25,6 @@ interface UserTableProps {
   onPageChange: (nextPage: number) => void
   onToggleStatus: (user: AdminUserSummary) => void
 }
-
-const formatCreatedDate = (isoDate: string) =>
-  new Intl.DateTimeFormat('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(new Date(isoDate))
 
 function renderEmptyState() {
   return (
@@ -102,7 +97,7 @@ export function UserTable({
         </TableCell>
 
         <TableCell className="px-5 py-3.5 text-sm text-muted-foreground">
-          {formatCreatedDate(user.createdAt)}
+          {formatDate(user.createdAt)}
         </TableCell>
 
         <TableCell className="px-5 py-3.5 text-center">
