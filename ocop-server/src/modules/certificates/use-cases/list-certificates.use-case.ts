@@ -1,0 +1,37 @@
+import { Injectable } from '@nestjs/common';
+import type { PaginatedResult } from '../../../common/dto/index.js';
+import type { ListCertificatesQueryDto } from '../dto/list-certificates.query.dto.js';
+import type { OcopCertificateSummary } from '../interfaces/certificate.interface.js';
+import { toOcopCertificateSummary } from '../mappers/certificate.mapper.js';
+import { CertificatesRepository } from '../repositories/certificates.repository.js';
+
+/**
+ * Use Case: Lấy danh sách chứng nhận OCOP cho màn hình Admin (`GET /api/v1/admin/certificates`).
+ * Chỉ trả thông tin nhẹ (không kèm ảnh Base64) kèm phân trang.
+ */
+@Injectable()
+export class ListCertificatesUseCase {
+  constructor(
+    private readonly certificatesRepository: CertificatesRepository,
+  ) {}
+
+  async execute(
+    query: ListCertificatesQueryDto,
+  ): Promise<PaginatedResult<OcopCertificateSummary>> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 10;
+
+    const { items, total } =
+      await this.certificatesRepository.findAdminCertificates({
+        status: query.status,
+        page,
+        limit,
+      });
+
+    return {
+      items: items.map(toOcopCertificateSummary),
+      page,
+      total,
+    };
+  }
+}
