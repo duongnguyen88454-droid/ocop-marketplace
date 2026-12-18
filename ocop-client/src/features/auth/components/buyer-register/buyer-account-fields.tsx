@@ -13,6 +13,7 @@ interface BuyerAccountFieldsProps {
   onChange: (event: ChangeEvent<HTMLInputElement>) => void
 }
 
+// Hiển thị các trường nhập thông tin tài khoản người mua
 export const BuyerAccountFields = ({
   values,
   errors,

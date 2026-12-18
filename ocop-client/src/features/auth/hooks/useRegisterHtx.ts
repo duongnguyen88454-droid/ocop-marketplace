@@ -5,9 +5,11 @@ import toast from 'react-hot-toast'
 import { registerHtx as registerHtxApi } from '../api/authApi'
 import type { RegisterHtxPayload } from '../types/auth.types'
 
+// Hook quản lý trạng thái và xử lý đăng ký tài khoản hợp tác xã
 export const useRegisterHtx = () => {
   const [isPending, setIsPending] = useState(false)
 
+  // Gọi API đăng ký hợp tác xã và thông báo kết quả
   const registerHtx = useCallback(async (payload: RegisterHtxPayload) => {
     setIsPending(true)
     try {

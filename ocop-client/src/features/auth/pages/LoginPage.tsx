@@ -1,6 +1,5 @@
-import { LoginForm } from '@/features/auth'
+import { LoginForm } from '../components/login'
 
 export function LoginPage() {
   return <LoginForm />
 }
-

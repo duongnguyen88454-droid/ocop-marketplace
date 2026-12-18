@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { Input } from '@/components/ui/input'
 
+// Thanh điều hướng phụ chứa ô tìm kiếm và liên kết đơn hàng, giỏ hàng
 export function SubNavbar() {
   return (
     <div className="border-b border-border bg-card">

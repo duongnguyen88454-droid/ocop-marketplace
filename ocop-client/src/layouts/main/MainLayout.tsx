@@ -2,6 +2,7 @@ import { Outlet } from 'react-router'
 import { Footer } from './Footer'
 import { Navbar } from './Navbar'
 
+// Bố cục chính cho trang người dùng gồm thanh điều hướng, nội dung và chân trang
 export function MainLayout() {
   return (
     <div

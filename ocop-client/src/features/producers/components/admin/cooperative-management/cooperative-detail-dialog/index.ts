@@ -1,0 +1,2 @@
+export { CooperativeDetailDialog } from './CooperativeDetailDialog'
+

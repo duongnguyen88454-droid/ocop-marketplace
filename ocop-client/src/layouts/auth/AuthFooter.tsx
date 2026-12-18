@@ -1,5 +1,6 @@
 import { BRAND } from '@/config/brand'
 
+// Chân trang đơn giản cho các trang xác thực
 export function AuthFooter() {
   return (
     <footer className="border-t border-primary-hover bg-linear-to-r from-primary via-primary-hover to-primary-bright text-primary-foreground">

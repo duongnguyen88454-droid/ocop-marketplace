@@ -10,11 +10,13 @@ import type { LoginFormErrors, LoginFormValues, LoginPayload } from '../../types
 import { validateLoginForm } from '../../utils/validateLoginForm'
 import { LoginFields } from './login-fields'
 
+// Chuẩn hóa dữ liệu đăng nhập trước khi gửi lên API
 const buildLoginPayload = (values: LoginFormValues): LoginPayload => ({
   email: values.email.trim(),
   password: values.password,
 })
 
+// Hiển thị form đăng nhập và điều hướng người dùng theo vai trò
 export const LoginForm = ({ className, ...props }: React.ComponentProps<'div'>) => {
   const [values, setValues] = useState<LoginFormValues>({
     email: '',
@@ -24,6 +26,7 @@ export const LoginForm = ({ className, ...props }: React.ComponentProps<'div'>) 
   const navigate = useNavigate()
   const { isPending, login } = useLogin()
 
+  // Cập nhật giá trị ô nhập và xóa thông báo lỗi tương ứng
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target
     const fieldName = name as keyof LoginFormValues
@@ -33,6 +36,7 @@ export const LoginForm = ({ className, ...props }: React.ComponentProps<'div'>) 
     }
   }
 
+  // Kiểm tra dữ liệu, gọi API đăng nhập và chuyển trang khi thành công
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
@@ -44,7 +48,13 @@ export const LoginForm = ({ className, ...props }: React.ComponentProps<'div'>) 
 
     const result = await login(buildLoginPayload(values))
     if (result) {
-      navigate('/', { replace: true })
+      const targetPath =
+        result.user.role === 'ADMIN'
+          ? '/admin'
+          : result.user.role === 'HTX'
+            ? '/seller'
+            : '/'
+      navigate(targetPath, { replace: true })
     }
   }
 

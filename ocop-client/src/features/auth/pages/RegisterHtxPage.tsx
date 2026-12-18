@@ -1,6 +1,5 @@
-import { HtxRegisterForm } from '@/features/auth'
+import { HtxRegisterForm } from '../components/htx-register'
 
 export function RegisterHtxPage() {
   return <HtxRegisterForm />
 }
-

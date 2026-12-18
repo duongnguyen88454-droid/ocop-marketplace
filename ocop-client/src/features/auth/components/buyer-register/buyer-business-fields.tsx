@@ -18,6 +18,7 @@ interface BuyerBusinessFieldsProps {
   onCoordsChange: (coords: Coordinates) => void
 }
 
+// Hiển thị thông tin hộ kinh doanh và tự động định vị địa chỉ trên bản đồ
 export const BuyerBusinessFields = ({
   values,
   errors,

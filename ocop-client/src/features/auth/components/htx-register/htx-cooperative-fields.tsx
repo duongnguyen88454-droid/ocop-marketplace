@@ -20,6 +20,7 @@ interface HtxCooperativeFieldsProps {
   onLicenseChange: (base64: string) => void
 }
 
+// Hiển thị thông tin hợp tác xã, tải giấy phép và định vị địa chỉ
 export const HtxCooperativeFields = ({
   values,
   errors,

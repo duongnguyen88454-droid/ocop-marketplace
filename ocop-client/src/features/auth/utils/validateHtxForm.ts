@@ -5,8 +5,10 @@ export const HTX_FIELD_CLASS =
 
 const BASE64_IMAGE_REGEX = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i
 
+// Kiểm tra chuỗi ảnh base64 có đúng định dạng được hỗ trợ hay không
 const isValidBase64Image = (value: string) => BASE64_IMAGE_REGEX.test(value)
 
+// Kiểm tra hợp lệ dữ liệu form đăng ký hợp tác xã
 export const validateHtxForm = (values: HtxFormValues): HtxFormErrors => {
   const errors: HtxFormErrors = {}
 

@@ -8,6 +8,7 @@ import { selectCurrentUser } from '@/features/auth'
 import { NavbarAuthLinks } from './NavbarAuthLinks'
 import { NavbarUserMenu } from './NavbarUserMenu'
 
+// Thanh điều hướng chính hiển thị thương hiệu và khu vực tài khoản
 export function Navbar() {
   const user = useAppSelector(selectCurrentUser)
 

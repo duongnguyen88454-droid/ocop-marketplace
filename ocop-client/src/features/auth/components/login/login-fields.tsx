@@ -14,6 +14,7 @@ interface LoginFieldsProps {
   onChange: (event: ChangeEvent<HTMLInputElement>) => void
 }
 
+// Hiển thị các trường nhập email và mật khẩu cho form đăng nhập
 export const LoginFields = ({ values, errors, disabled, onChange }: LoginFieldsProps) => {
   const [showPassword, setShowPassword] = useState(false)
 

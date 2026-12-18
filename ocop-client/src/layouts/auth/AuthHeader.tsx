@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { BRAND } from '@/config/brand'
 
+// Thanh tiêu đề trên cùng cho các trang xác thực
 export function AuthHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-primary-hover bg-linear-to-r from-primary-bright via-primary to-primary-bright text-primary-foreground shadow-sm">

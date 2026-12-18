@@ -9,10 +9,12 @@ import { login as loginApi } from '../api/authApi'
 import { setCredentials } from '../authSlice'
 import type { LoginPayload } from '../types/auth.types'
 
+// Hook quản lý trạng thái và xử lý đăng nhập người dùng
 export const useLogin = () => {
   const [isPending, setIsPending] = useState(false)
   const dispatch = useAppDispatch()
 
+  // Gọi API đăng nhập, lưu token và cập nhật Redux store
   const login = useCallback(async (payload: LoginPayload) => {
     setIsPending(true)
     try {

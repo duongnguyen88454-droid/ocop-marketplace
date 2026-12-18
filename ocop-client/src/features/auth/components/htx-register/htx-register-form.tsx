@@ -13,6 +13,7 @@ import { validateHtxForm } from '../../utils/validateHtxForm'
 import { HtxAccountFields } from './htx-account-fields'
 import { HtxCooperativeFields } from './htx-cooperative-fields'
 
+// Gom và chuẩn hóa dữ liệu đăng ký hợp tác xã trước khi gửi API
 const buildRegisterHtxPayload = (values: HtxFormValues, coords: Coordinates): RegisterHtxPayload => ({
   fullName: values.fullName.trim(),
   email: values.email.trim(),
@@ -26,6 +27,7 @@ const buildRegisterHtxPayload = (values: HtxFormValues, coords: Coordinates): Re
   destLng: coords.destLng,
 })
 
+// Hiển thị form đăng ký tài khoản dành cho hợp tác xã
 export const HtxRegisterForm = ({ className, ...props }: React.ComponentProps<'div'>) => {
   const [values, setValues] = useState<HtxFormValues>({
     fullName: '',
@@ -43,6 +45,7 @@ export const HtxRegisterForm = ({ className, ...props }: React.ComponentProps<'d
   const navigate = useNavigate()
   const { isPending, registerHtx } = useRegisterHtx()
 
+  // Cập nhật giá trị ô nhập và xóa lỗi tương ứng khi người dùng chỉnh sửa
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target
     const fieldName = name as keyof HtxFormValues
@@ -52,11 +55,13 @@ export const HtxRegisterForm = ({ className, ...props }: React.ComponentProps<'d
     }
   }
 
+  // Lưu tọa độ địa chỉ đã chọn trên bản đồ và xóa lỗi vị trí
   const handleCoordsChange = (nextCoords: Coordinates) => {
     setCoords(nextCoords)
     if (coordsError) setCoordsError(undefined)
   }
 
+  // Lưu ảnh giấy phép kinh doanh dạng base64 và xóa lỗi nếu có
   const handleLicenseChange = (base64: string) => {
     setValues((prev) => ({ ...prev, businessLicenseUrl: base64 }))
     if (fieldErrors.businessLicenseUrl) {
@@ -64,6 +69,7 @@ export const HtxRegisterForm = ({ className, ...props }: React.ComponentProps<'d
     }
   }
 
+  // Kiểm tra dữ liệu, vị trí bản đồ và gửi yêu cầu đăng ký hợp tác xã
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 

@@ -15,6 +15,9 @@ export { useLogin } from './hooks/useLogin'
 export { useLogout } from './hooks/useLogout'
 export { useRegisterBuyer } from './hooks/useRegisterBuyer'
 export { useRegisterHtx } from './hooks/useRegisterHtx'
+export { LoginPage } from './pages/LoginPage'
+export { RegisterBuyerPage } from './pages/RegisterBuyerPage'
+export { RegisterHtxPage } from './pages/RegisterHtxPage'
 export type {
   AccountStatus,
   LoginPayload,

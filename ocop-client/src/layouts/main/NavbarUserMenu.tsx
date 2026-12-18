@@ -16,10 +16,12 @@ interface NavbarUserMenuProps {
   user: User
 }
 
+// Menu thả xuống hiển thị thông tin tài khoản và nút đăng xuất
 export function NavbarUserMenu({ user }: NavbarUserMenuProps) {
   const navigate = useNavigate()
   const { logout } = useLogout()
 
+  // Xử lý đăng xuất và đưa người dùng về trang chủ
   const handleLogout = () => {
     logout()
     navigate('/', { replace: true })

@@ -4,6 +4,7 @@ import backgroundFooter from '@/assets/images/background_footer.webp'
 import { Separator } from '@/components/ui/separator'
 import { BRAND } from '@/config/brand'
 
+// Chân trang chính giới thiệu nền tảng và thông tin dành cho các bên tham gia
 export function Footer() {
   return (
     <footer
