@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
@@ -19,7 +19,8 @@ import { RegisterHtxUseCase } from './use-cases/register-htx.use-case.js';
   imports: [
     JwtModule.register({}),
     TypeOrmModule.forFeature([AuthToken]),
-    UsersModule,
+    // Khớp forwardRef với UsersModule để tránh vòng phụ thuộc khi inject JwtAuthGuard ở AdminUsersController
+    forwardRef(() => UsersModule),
   ],
   controllers: [AuthController],
   providers: [

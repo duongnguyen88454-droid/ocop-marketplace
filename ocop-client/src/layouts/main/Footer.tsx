@@ -10,7 +10,6 @@ export function Footer() {
       className="relative overflow-hidden border-t border-border bg-cover bg-bottom bg-no-repeat text-foreground"
       style={{ backgroundImage: `url(${backgroundFooter})` }}
     >
-      {/* Subtle top scrim so text stays crisp while keeping the countryside artwork visible */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-linear-to-b from-background/90 via-background/60 to-background/25"
@@ -18,7 +17,6 @@ export function Footer() {
 
       <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
-          {/* Brand column */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2.5">
               <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
@@ -36,7 +34,6 @@ export function Footer() {
             </p>
           </div>
 
-          {/* Buyer */}
           <div className="flex flex-col gap-2 text-sm">
             <h3 className="font-semibold text-primary">Bên mua sỉ</h3>
             <span className="text-foreground/85">
@@ -48,7 +45,6 @@ export function Footer() {
             </span>
           </div>
 
-          {/* HTX */}
           <div className="flex flex-col gap-2 text-sm">
             <h3 className="font-semibold text-primary">Hợp tác xã</h3>
             <span className="text-foreground/85">
@@ -62,7 +58,6 @@ export function Footer() {
             </span>
           </div>
 
-          {/* Logistics & Trust */}
           <div className="flex flex-col gap-2 text-sm">
             <h3 className="font-semibold text-primary">
               Vận hành &amp; Minh bạch

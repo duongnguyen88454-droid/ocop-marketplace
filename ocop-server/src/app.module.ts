@@ -6,6 +6,9 @@ import { AppService } from './app.service.js';
 import databaseConfig from './config/database.config.js';
 import jwtConfig from './config/jwt.config.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CertificatesModule } from './modules/certificates/certificates.module.js';
+import { CooperativesModule } from './modules/cooperatives/cooperatives.module.js';
+import { ProductsModule } from './modules/products/products.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 @Module({
@@ -20,8 +23,11 @@ import { UsersModule } from './modules/users/users.module.js';
     }),
     UsersModule,
     AuthModule,
+    CooperativesModule,
+    ProductsModule,
+    CertificatesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule { }

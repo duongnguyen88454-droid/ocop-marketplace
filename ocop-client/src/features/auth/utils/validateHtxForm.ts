@@ -1,0 +1,46 @@
+import type { HtxFormErrors, HtxFormValues } from '../types/auth.types'
+
+export const HTX_FIELD_CLASS =
+  'h-12 rounded-xl border-border/70 bg-muted/60 px-4 text-sm text-foreground placeholder:text-muted-foreground'
+
+const BASE64_IMAGE_REGEX = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i
+
+const isValidBase64Image = (value: string) => BASE64_IMAGE_REGEX.test(value)
+
+export const validateHtxForm = (values: HtxFormValues): HtxFormErrors => {
+  const errors: HtxFormErrors = {}
+
+  if (!values.fullName.trim()) {
+    errors.fullName = 'Vui lòng nhập họ và tên người đại diện.'
+  }
+  if (!values.email.trim()) {
+    errors.email = 'Vui lòng nhập email đăng nhập.'
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+    errors.email = 'Email không đúng định dạng.'
+  }
+  if (!values.password) {
+    errors.password = 'Vui lòng nhập mật khẩu.'
+  } else if (values.password.length < 8) {
+    errors.password = 'Mật khẩu phải có ít nhất 8 ký tự.'
+  }
+  if (!values.phone.trim()) {
+    errors.phone = 'Vui lòng nhập số điện thoại liên hệ.'
+  }
+  if (!values.cooperativeName.trim()) {
+    errors.cooperativeName = 'Vui lòng nhập tên hợp tác xã.'
+  }
+  if (!values.provinceCode.trim()) {
+    errors.provinceCode = 'Vui lòng nhập mã tỉnh/thành phố.'
+  }
+  if (!values.businessLicenseUrl.trim()) {
+    errors.businessLicenseUrl = 'Vui lòng tải lên ảnh giấy phép kinh doanh.'
+  } else if (!isValidBase64Image(values.businessLicenseUrl.trim())) {
+    errors.businessLicenseUrl = 'Ảnh giấy phép kinh doanh không hợp lệ (chỉ hỗ trợ PNG, JPG, WEBP, GIF).'
+  }
+  if (!values.address.trim()) {
+    errors.address = 'Vui lòng nhập địa chỉ hợp tác xã.'
+  }
+
+  return errors
+}
+
