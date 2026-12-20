@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { TokenService } from '../../modules/auth/services/token.service.js';
-import { UsersRepository } from '../../modules/users/repositories/users.repository.js';
+import { UsersQueryRepository } from '../../modules/users/repositories/users-query.repository.js';
 import type { RequestWithUser } from '../decorators/current-user.decorator.js';
 import { AccountStatus } from '../enums/index.js';
 
@@ -16,7 +16,7 @@ import { AccountStatus } from '../enums/index.js';
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly tokenService: TokenService,
-    private readonly usersRepository: UsersRepository,
+    private readonly usersQueryRepository: UsersQueryRepository,
   ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -31,7 +31,7 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     const payload = await this.tokenService.verifyAccessTokenJwt(token);
-    const user = await this.usersRepository.findById(payload.sub);
+    const user = await this.usersQueryRepository.findById(payload.sub);
 
     if (!user) {
       throw new UnauthorizedException({

@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { CoopApplicationDetail } from '../interfaces/cooperative-admin.interface.js';
 import { toCoopApplicationDetail } from '../mappers/cooperative.mapper.js';
-import { CooperativesRepository } from '../repositories/cooperatives.repository.js';
+import { CooperativesQueryRepository } from '../repositories/cooperatives-query.repository.js';
 
 /**
  * Use Case: Lấy chi tiết hồ sơ HTX của chính tài khoản HTX đang đăng nhập (`GET /api/v1/htx/application`).
@@ -10,12 +10,12 @@ import { CooperativesRepository } from '../repositories/cooperatives.repository.
 @Injectable()
 export class GetMyCooperativeApplicationUseCase {
   constructor(
-    private readonly cooperativesRepository: CooperativesRepository,
+    private readonly cooperativesQueryRepository: CooperativesQueryRepository,
   ) {}
 
   async execute(userId: string): Promise<CoopApplicationDetail> {
     const cooperative =
-      await this.cooperativesRepository.findDetailByUserId(userId);
+      await this.cooperativesQueryRepository.findDetailByUserId(userId);
 
     if (!cooperative) {
       throw new NotFoundException({

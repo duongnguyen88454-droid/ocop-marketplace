@@ -4,7 +4,7 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import { CooperativesRepository } from '../../modules/cooperatives/repositories/cooperatives.repository.js';
+import { CooperativesQueryRepository } from '../../modules/cooperatives/repositories/cooperatives-query.repository.js';
 import type { RequestWithUser } from '../decorators/current-user.decorator.js';
 import { ApprovalStatus, Role } from '../enums/index.js';
 
@@ -16,7 +16,7 @@ import { ApprovalStatus, Role } from '../enums/index.js';
 @Injectable()
 export class ApprovedHtxGuard implements CanActivate {
   constructor(
-    private readonly cooperativesRepository: CooperativesRepository,
+    private readonly cooperativesQueryRepository: CooperativesQueryRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -27,7 +27,9 @@ export class ApprovedHtxGuard implements CanActivate {
       return true;
     }
 
-    const cooperative = await this.cooperativesRepository.findByUserId(user.id);
+    const cooperative = await this.cooperativesQueryRepository.findByUserId(
+      user.id,
+    );
     if (!cooperative) {
       throw new ForbiddenException({
         code: 'COOPERATIVE_NOT_FOUND',

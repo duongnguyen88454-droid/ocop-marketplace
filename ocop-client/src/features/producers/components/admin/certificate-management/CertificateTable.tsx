@@ -1,5 +1,6 @@
 import { AwardIcon } from 'lucide-react'
 
+import { ApprovalStatusIcon } from '@/components/approval'
 import { DataTableShell } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { APPROVAL_STATUS_LABELS, formatDate } from '@/utils'
+import { formatDate } from '@/utils'
 
 import type { OcopCertificateSummary } from '../../../types/producer.types'
 
@@ -55,8 +56,8 @@ export function CertificateTable({
         {cert.starRating}/5
       </TableCell>
 
-      <TableCell className="px-5 py-3.5">
-        <p>{APPROVAL_STATUS_LABELS[cert.status]}</p>
+      <TableCell className="px-5 py-3.5 text-center">
+        <ApprovalStatusIcon status={cert.status} />
       </TableCell>
 
       <TableCell className="px-5 py-3.5 text-sm text-muted-foreground">
@@ -96,7 +97,7 @@ export function CertificateTable({
             <TableHead className="w-[25%] px-5 py-4 font-medium">Sản phẩm</TableHead>
             <TableHead className="w-[22%] px-5 py-4 font-medium">Hợp tác xã</TableHead>
             <TableHead className="w-[10%] px-5 py-4 text-center font-medium">Hạng sao</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 font-medium">Trạng thái</TableHead>
+            <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Trạng thái</TableHead>
             <TableHead className="w-[13%] px-5 py-4 font-medium">Ngày gửi</TableHead>
             <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Thao tác</TableHead>
           </TableRow>

@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { OcopCertificateDetail } from '../interfaces/certificate.interface.js';
 import { toOcopCertificateDetail } from '../mappers/certificate.mapper.js';
-import { CertificatesRepository } from '../repositories/certificates.repository.js';
+import { CertificatesQueryRepository } from '../repositories/certificates-query.repository.js';
 
 /**
  * Use Case: Xem chi tiết 1 chứng nhận OCOP (`GET /api/v1/admin/certificates/:certificateId`).
@@ -10,12 +10,12 @@ import { CertificatesRepository } from '../repositories/certificates.repository.
 @Injectable()
 export class GetCertificateDetailUseCase {
   constructor(
-    private readonly certificatesRepository: CertificatesRepository,
+    private readonly certificatesQueryRepository: CertificatesQueryRepository,
   ) {}
 
   async execute(certificateId: string): Promise<OcopCertificateDetail> {
     const cert =
-      await this.certificatesRepository.findDetailById(certificateId);
+      await this.certificatesQueryRepository.findDetailById(certificateId);
 
     if (!cert) {
       throw new NotFoundException({

@@ -3,7 +3,7 @@ import type { PaginatedResult } from '../../../common/dto/index.js';
 import type { ListAdminUsersQueryDto } from '../dto/list-admin-users.query.dto.js';
 import type { AdminUserSummary } from '../interfaces/admin-user.interface.js';
 import { toAdminUserSummary } from '../mappers/user.mapper.js';
-import { UsersRepository } from '../repositories/users.repository.js';
+import { UsersQueryRepository } from '../repositories/users-query.repository.js';
 
 /**
  * Use Case: Lấy danh sách người dùng cho màn hình Admin (`GET /api/v1/admin/users`).
@@ -15,7 +15,7 @@ import { UsersRepository } from '../repositories/users.repository.js';
  */
 @Injectable()
 export class ListAdminUsersUseCase {
-  constructor(private readonly usersRepository: UsersRepository) { }
+  constructor(private readonly usersQueryRepository: UsersQueryRepository) {}
 
   async execute(
     query: ListAdminUsersQueryDto,
@@ -23,7 +23,7 @@ export class ListAdminUsersUseCase {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
 
-    const { items, total } = await this.usersRepository.findAdminUsers({
+    const { items, total } = await this.usersQueryRepository.findAdminUsers({
       keyword: query.keyword,
       role: query.role,
       status: query.status,

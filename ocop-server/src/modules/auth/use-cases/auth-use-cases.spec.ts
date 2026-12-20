@@ -7,7 +7,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import bcrypt from 'bcryptjs';
 import { AccountStatus, Role } from '../../../common/enums/index.js';
 import type { User } from '../../users/entities/user.entity.js';
-import { UsersRepository } from '../../users/repositories/users.repository.js';
+import { UsersCommandRepository } from '../../users/repositories/users-command.repository.js';
+import { UsersQueryRepository } from '../../users/repositories/users-query.repository.js';
 import { AuthTokenRepository } from '../repositories/auth-token.repository.js';
 import { TokenService } from '../services/token.service.js';
 import { GetMeUseCase } from './get-me.use-case.js';
@@ -61,7 +62,8 @@ describe('Auth UseCases', () => {
         RefreshTokenUseCase,
         LogoutUseCase,
         GetMeUseCase,
-        { provide: UsersRepository, useValue: mockUsersRepo },
+        { provide: UsersQueryRepository, useValue: mockUsersRepo },
+        { provide: UsersCommandRepository, useValue: mockUsersRepo },
         { provide: AuthTokenRepository, useValue: mockAuthTokenRepo },
         { provide: TokenService, useValue: mockTokenService },
       ],

@@ -4,7 +4,8 @@ import { AuthModule } from '../auth/auth.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AdminCooperativesController } from './admin-cooperatives.controller.js';
 import { HtxCooperativesController } from './htx-cooperatives.controller.js';
-import { CooperativesRepository } from './repositories/cooperatives.repository.js';
+import { CooperativesCommandRepository } from './repositories/cooperatives-command.repository.js';
+import { CooperativesQueryRepository } from './repositories/cooperatives-query.repository.js';
 import { ApproveCooperativeUseCase } from './use-cases/approve-cooperative.use-case.js';
 import { GetCooperativeDetailUseCase } from './use-cases/get-cooperative-detail.use-case.js';
 import { GetMyCooperativeApplicationUseCase } from './use-cases/get-my-cooperative-application.use-case.js';
@@ -22,7 +23,8 @@ import { ResubmitCooperativeUseCase } from './use-cases/resubmit-cooperative.use
   imports: [UsersModule, AuthModule],
   controllers: [AdminCooperativesController, HtxCooperativesController],
   providers: [
-    CooperativesRepository,
+    CooperativesQueryRepository,
+    CooperativesCommandRepository,
     ApprovedHtxGuard,
     ListCooperativesUseCase,
     GetCooperativeDetailUseCase,
@@ -31,6 +33,10 @@ import { ResubmitCooperativeUseCase } from './use-cases/resubmit-cooperative.use
     GetMyCooperativeApplicationUseCase,
     ResubmitCooperativeUseCase,
   ],
-  exports: [CooperativesRepository, ApprovedHtxGuard],
+  exports: [
+    CooperativesQueryRepository,
+    CooperativesCommandRepository,
+    ApprovedHtxGuard,
+  ],
 })
 export class CooperativesModule {}

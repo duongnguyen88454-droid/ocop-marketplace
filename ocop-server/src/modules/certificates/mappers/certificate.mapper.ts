@@ -28,10 +28,30 @@ export function toOcopCertificateSummary(
 export function toOcopCertificateDetail(
   cert: OcopCertificate,
 ): OcopCertificateDetail {
+  const sortedImages = [...(cert.product.images ?? [])]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((img) => ({
+      id: img.id,
+      imageUrl: img.imageUrl,
+      sortOrder: img.sortOrder,
+    }));
+
+  const sortedTiers = [...(cert.product.tiers ?? [])]
+    .sort((a, b) => a.minQuantity - b.minQuantity)
+    .map((tier) => ({
+      minQuantity: tier.minQuantity,
+      unitPrice: tier.unitPrice,
+    }));
+
   return {
     ...toOcopCertificateSummary(cert),
     productId: cert.productId,
     coopId: cert.product.coopId,
+    productDescription: cert.product.description,
+    productWeightKg: cert.product.weightKg,
+    productIsPerishable: cert.product.isPerishable,
+    productImages: sortedImages,
+    productTiers: sortedTiers,
     decisionNumber: cert.decisionNumber,
     issueDate: cert.issueDate,
     expiryDate: cert.expiryDate,

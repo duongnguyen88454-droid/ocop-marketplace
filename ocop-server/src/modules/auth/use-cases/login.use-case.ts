@@ -7,7 +7,7 @@ import bcrypt from 'bcryptjs';
 import { AccountStatus } from '../../../common/enums/index.js';
 import type { User } from '../../users/entities/user.entity.js';
 import { toAuthUserResponse } from '../../users/mappers/user.mapper.js';
-import { UsersRepository } from '../../users/repositories/users.repository.js';
+import { UsersQueryRepository } from '../../users/repositories/users-query.repository.js';
 import { LoginDto } from '../dto/login.dto.js';
 import type { LoginMeta, LoginResult } from '../interfaces/auth.interface.js';
 import { AuthTokenRepository } from '../repositories/auth-token.repository.js';
@@ -16,13 +16,13 @@ import { TokenService } from '../services/token.service.js';
 @Injectable()
 export class LoginUseCase {
   constructor(
-    private readonly usersRepository: UsersRepository,
+    private readonly usersQueryRepository: UsersQueryRepository,
     private readonly authTokenRepository: AuthTokenRepository,
     private readonly tokenService: TokenService,
   ) {}
 
   async execute(dto: LoginDto, meta: LoginMeta = {}): Promise<LoginResult> {
-    const foundUser = await this.usersRepository.findByEmail(dto.email);
+    const foundUser = await this.usersQueryRepository.findByEmail(dto.email);
     const user = await this.validateCredentialsAndStatus(
       foundUser,
       dto.password,

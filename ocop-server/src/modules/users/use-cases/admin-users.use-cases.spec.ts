@@ -6,7 +6,8 @@ import {
 } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { AccountStatus, Role } from '../../../common/enums/index.js';
-import { UsersRepository } from '../repositories/users.repository.js';
+import { UsersCommandRepository } from '../repositories/users-command.repository.js';
+import { UsersQueryRepository } from '../repositories/users-query.repository.js';
 import { ListAdminUsersUseCase } from './list-admin-users.use-case.js';
 import { UpdateUserStatusUseCase } from './update-user-status.use-case.js';
 
@@ -31,7 +32,8 @@ describe('Admin Users UseCases', () => {
       providers: [
         ListAdminUsersUseCase,
         UpdateUserStatusUseCase,
-        { provide: UsersRepository, useValue: mockUsersRepo },
+        { provide: UsersQueryRepository, useValue: mockUsersRepo },
+        { provide: UsersCommandRepository, useValue: mockUsersRepo },
       ],
     }).compile();
 

@@ -1,4 +1,3 @@
-import { Badge } from '@/components/ui/badge'
 import {
   Card,
   CardContent,
@@ -6,7 +5,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { APPROVAL_STATUS_BADGE_MAP } from '@/utils'
 
 import type {
   CoopApplicationDetail,
@@ -26,8 +24,6 @@ export function HtxApplicationRejected({
   isSubmitting,
   onResubmit,
 }: HtxApplicationRejectedProps) {
-  const badge = APPROVAL_STATUS_BADGE_MAP.REJECTED
-
   return (
     <div className="flex min-h-[480px] items-center justify-center bg-muted/20 p-4 py-8">
       <Card className="w-full max-w-2xl">

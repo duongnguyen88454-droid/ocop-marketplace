@@ -1,7 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { AccountStatus, ApprovalStatus } from '../../../common/enums/index.js';
-import { CooperativesRepository } from '../repositories/cooperatives.repository.js';
+import { CooperativesCommandRepository } from '../repositories/cooperatives-command.repository.js';
+import { CooperativesQueryRepository } from '../repositories/cooperatives-query.repository.js';
 import { ApproveCooperativeUseCase } from './approve-cooperative.use-case.js';
 import { GetCooperativeDetailUseCase } from './get-cooperative-detail.use-case.js';
 import { ListCooperativesUseCase } from './list-cooperatives.use-case.js';
@@ -32,7 +33,8 @@ describe('Cooperatives UseCases', () => {
         GetCooperativeDetailUseCase,
         ApproveCooperativeUseCase,
         RejectCooperativeUseCase,
-        { provide: CooperativesRepository, useValue: mockCoopRepo },
+        { provide: CooperativesQueryRepository, useValue: mockCoopRepo },
+        { provide: CooperativesCommandRepository, useValue: mockCoopRepo },
       ],
     }).compile();
 

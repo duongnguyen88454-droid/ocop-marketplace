@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ApproveCooperativeResponse } from '../interfaces/cooperative-admin.interface.js';
-import { CooperativesRepository } from '../repositories/cooperatives.repository.js';
+import { CooperativesCommandRepository } from '../repositories/cooperatives-command.repository.js';
 
 /**
  * Use Case: Duyệt hồ sơ HTX (`POST /api/v1/admin/cooperatives/:coopId/approve`).
@@ -10,10 +10,10 @@ import { CooperativesRepository } from '../repositories/cooperatives.repository.
 @Injectable()
 export class ApproveCooperativeUseCase {
   constructor(
-    private readonly cooperativesRepository: CooperativesRepository,
+    private readonly cooperativesCommandRepository: CooperativesCommandRepository,
   ) {}
 
   execute(coopId: string): Promise<ApproveCooperativeResponse> {
-    return this.cooperativesRepository.approveWithLock(coopId);
+    return this.cooperativesCommandRepository.approveWithLock(coopId);
   }
 }

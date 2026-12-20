@@ -57,9 +57,25 @@ export interface OcopCertificateSummary {
   createdAt: string
 }
 
+export interface OcopCertificateProductImage {
+  id: string
+  imageUrl: string
+  sortOrder: number
+}
+
+export interface OcopCertificateWholesaleTier {
+  minQuantity: number
+  unitPrice: number
+}
+
 export interface OcopCertificateDetail extends OcopCertificateSummary {
   productId: string
   coopId: string
+  productDescription?: string
+  productWeightKg?: number
+  productIsPerishable?: boolean
+  productImages?: OcopCertificateProductImage[]
+  productTiers?: OcopCertificateWholesaleTier[]
   decisionNumber: string
   issueDate: string
   expiryDate: string

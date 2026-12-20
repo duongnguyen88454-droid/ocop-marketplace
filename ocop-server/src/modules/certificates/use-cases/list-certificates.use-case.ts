@@ -3,7 +3,7 @@ import type { PaginatedResult } from '../../../common/dto/index.js';
 import type { ListCertificatesQueryDto } from '../dto/list-certificates.query.dto.js';
 import type { OcopCertificateSummary } from '../interfaces/certificate.interface.js';
 import { toOcopCertificateSummary } from '../mappers/certificate.mapper.js';
-import { CertificatesRepository } from '../repositories/certificates.repository.js';
+import { CertificatesQueryRepository } from '../repositories/certificates-query.repository.js';
 
 /**
  * Use Case: Lấy danh sách chứng nhận OCOP cho màn hình Admin (`GET /api/v1/admin/certificates`).
@@ -12,7 +12,7 @@ import { CertificatesRepository } from '../repositories/certificates.repository.
 @Injectable()
 export class ListCertificatesUseCase {
   constructor(
-    private readonly certificatesRepository: CertificatesRepository,
+    private readonly certificatesQueryRepository: CertificatesQueryRepository,
   ) {}
 
   async execute(
@@ -22,7 +22,7 @@ export class ListCertificatesUseCase {
     const limit = query.limit ?? 10;
 
     const { items, total } =
-      await this.certificatesRepository.findAdminCertificates({
+      await this.certificatesQueryRepository.findAdminCertificates({
         keyword: query.keyword?.trim() || undefined,
         starRating: query.starRating ? Number(query.starRating) : undefined,
         status: query.status,

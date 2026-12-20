@@ -8,7 +8,8 @@ import {
 import { AccountStatus, Role } from '../../../common/enums/index.js';
 import type { UpdateUserStatusDto } from '../dto/update-user-status.dto.js';
 import type { UpdateUserStatusResponse } from '../interfaces/admin-user.interface.js';
-import { UsersRepository } from '../repositories/users.repository.js';
+import { UsersCommandRepository } from '../repositories/users-command.repository.js';
+import { UsersQueryRepository } from '../repositories/users-query.repository.js';
 
 /**
  * Use Case: Khóa (`SUSPENDED`) hoặc mở khóa (`ACTIVE`) tài khoản người dùng (`PATCH /api/v1/admin/users/:userId/status`).
@@ -24,7 +25,10 @@ import { UsersRepository } from '../repositories/users.repository.js';
  */
 @Injectable()
 export class UpdateUserStatusUseCase {
-  constructor(private readonly usersRepository: UsersRepository) {}
+  constructor(
+    private readonly usersQueryRepository: UsersQueryRepository,
+    private readonly usersCommandRepository: UsersCommandRepository,
+  ) {}
 
   async execute(
     targetUserId: string,
@@ -40,7 +44,7 @@ export class UpdateUserStatusUseCase {
     }
 
     // Bước 2: Tìm người dùng mục tiêu
-    const user = await this.usersRepository.findById(targetUserId);
+    const user = await this.usersQueryRepository.findById(targetUserId);
     if (!user) {
       throw new NotFoundException({
         code: 'USER_NOT_FOUND',
@@ -78,7 +82,8 @@ export class UpdateUserStatusUseCase {
     }
 
     // Bước 6: Lưu trạng thái mới & thu hồi token nếu là SUSPENDED
-    const updated = await this.usersRepository.updateStatusAndRevokeTokens(
+    const updated =
+      await this.usersCommandRepository.updateStatusAndRevokeTokens(
       user.id,
       dto.status,
     );

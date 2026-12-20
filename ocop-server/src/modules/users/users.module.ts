@@ -5,7 +5,8 @@ import { AdminUsersController } from './admin-users.controller.js';
 import { BuyerBusiness } from './entities/buyer-business.entity.js';
 import { Cooperative } from './entities/cooperative.entity.js';
 import { User } from './entities/user.entity.js';
-import { UsersRepository } from './repositories/users.repository.js';
+import { UsersCommandRepository } from './repositories/users-command.repository.js';
+import { UsersQueryRepository } from './repositories/users-query.repository.js';
 import { ListAdminUsersUseCase } from './use-cases/list-admin-users.use-case.js';
 import { UpdateUserStatusUseCase } from './use-cases/update-user-status.use-case.js';
 
@@ -17,7 +18,12 @@ import { UpdateUserStatusUseCase } from './use-cases/update-user-status.use-case
     forwardRef(() => AuthModule),
   ],
   controllers: [AdminUsersController],
-  providers: [UsersRepository, ListAdminUsersUseCase, UpdateUserStatusUseCase],
-  exports: [TypeOrmModule, UsersRepository],
+  providers: [
+    UsersQueryRepository,
+    UsersCommandRepository,
+    ListAdminUsersUseCase,
+    UpdateUserStatusUseCase,
+  ],
+  exports: [TypeOrmModule, UsersQueryRepository, UsersCommandRepository],
 })
 export class UsersModule { }

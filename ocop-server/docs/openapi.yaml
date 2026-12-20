@@ -972,80 +972,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /htx/products/{productId}/certificates:
-    post:
-      tags:
-      - Hồ sơ HTX & OCOP
-      summary: Nộp lại / gia hạn chứng nhận OCOP cho sản phẩm
-      responses:
-        '201':
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  id:
-                    type: string
-                    format: uuid
-                  status:
-                    type: string
-                    enum:
-                    - PENDING
-                    - APPROVED
-                    - REJECTED
-                required:
-                - id
-                - status
-        '400':
-          description: Dữ liệu không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Access token không dùng được
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                ACCESS_TOKEN_EXPIRED:
-                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                  value:
-                    code: ACCESS_TOKEN_EXPIRED
-                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                ACCESS_TOKEN_INVALID:
-                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
-                  value:
-                    code: ACCESS_TOKEN_INVALID
-                    message: 'Thiếu hoặc sai token: đăng nhập lại'
-        '403':
-          description: Không đủ quyền
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Không tìm thấy
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (chủ sở hữu sản phẩm). Dùng khi chứng nhận trước bị REJECTED cần nộp lại, hoặc chứng nhận cũ sắp hết hạn / nâng hạng sao.'
-      parameters:
-      - name: productId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OcopCertificateInput'
   /admin/certificates/{certificateId}/approve:
     post:
       tags:
@@ -1441,7 +1367,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (chủ sở hữu). Cho phép cập nhật thông tin sản phẩm hoặc ẩn/mở bán lại (giá sỉ và MOQ quản lý riêng ở PUT /htx/products/{productId}/tiers). Chặn bật isActive = true (409) nếu chưa có chứng nhận OCOP được duyệt còn hạn.'
+      description: '**Vai trò:** HTX (chủ sở hữu). Cho phép cập nhật thông tin sản phẩm, ảnh, bảng giá bán sỉ WholesaleTier (nếu truyền sẽ thay thế trọn bộ trong cùng Transaction; bỏ qua nếu giữ nguyên) hoặc ẩn/mở bán lại. Chặn bật isActive = true (409) nếu chưa có chứng nhận OCOP được duyệt còn hạn.'
       parameters:
       - name: productId
         in: path
@@ -1473,65 +1399,18 @@ paths:
                   type: number
                 isActive:
                   type: boolean
-  /htx/products/{productId}/tiers:
+                tiers:
+                  type: array
+                  minItems: 1
+                  description: Bảng giá bán sỉ bậc thang mới (tối thiểu 1 mức, không trùng minQuantity, giá không tăng khi số lượng tăng; bỏ qua nếu không đổi giá)
+                  items:
+                    $ref: '#/components/schemas/WholesaleTier'
+  /htx/products/{productId}/resubmit:
     put:
       tags:
-      - Sản phẩm
-      summary: Thiết lập giá sỉ bậc thang (WholesaleTier)
-      responses:
-        '200':
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  productId:
-                    type: string
-                    format: uuid
-                  tiers:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/WholesaleTier'
-                required:
-                - productId
-                - tiers
-        '400':
-          description: Dữ liệu không hợp lệ (rỗng, minQuantity trùng hoặc unitPrice tăng khi số lượng tăng)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Access token không dùng được
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                ACCESS_TOKEN_EXPIRED:
-                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                  value:
-                    code: ACCESS_TOKEN_EXPIRED
-                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                ACCESS_TOKEN_INVALID:
-                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
-                  value:
-                    code: ACCESS_TOKEN_INVALID
-                    message: 'Thiếu hoặc sai token: đăng nhập lại'
-        '403':
-          description: Không đủ quyền
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Không tìm thấy
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (chủ sở hữu). Bắt buộc tối thiểu 1 mức giá (mốc minQuantity nhỏ nhất là MOQ của sản phẩm). Ngưỡng không trùng; số lượng tăng thì đơn giá không được tăng. Thay thế trọn bộ trong 1 Transaction.'
+      - Sản phẩm & Bảng giá sỉ
+      summary: Sửa trọn gói sản phẩm & nộp lại chứng nhận OCOP để duyệt lại
+      description: '**Vai trò:** HTX (chủ sở hữu). Dùng khi sản phẩm bị từ chối (REJECTED) hoặc chứng nhận hết hạn (EXPIRED). Cho phép sửa lại toàn bộ tên, mô tả, ảnh (1-5 ảnh), khối lượng, hàng tươi sống, bảng giá sỉ và thông tin/ảnh chứng nhận OCOP trong 1 Transaction ACID, tạo bản ghi chứng nhận PENDING mới để Admin duyệt lại.'
       parameters:
       - name: productId
         in: path
@@ -1545,14 +1424,85 @@ paths:
           application/json:
             schema:
               type: object
-              required:
-              - tiers
               properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                images:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items:
+                    type: string
+                isPerishable:
+                  type: boolean
+                weightKg:
+                  type: number
                 tiers:
                   type: array
                   minItems: 1
                   items:
                     $ref: '#/components/schemas/WholesaleTier'
+                certificate:
+                  $ref: '#/components/schemas/OcopCertificateInput'
+              required:
+              - name
+              - description
+              - images
+              - isPerishable
+              - weightKg
+              - tiers
+              - certificate
+      responses:
+        '200':
+          description: Nộp lại thành công, sản phẩm chuyển về chờ duyệt
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Product'
+                - type: object
+                  properties:
+                    certificate:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        status:
+                          type: string
+                          enum:
+                          - PENDING
+                      required:
+                      - id
+                      - status
+                  required:
+                  - certificate
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền sở hữu sản phẩm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy sản phẩm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Sản phẩm đang chờ duyệt hoặc đã được duyệt còn hiệu lực
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /htx/products/{productId}/batches:
     post:
       tags:
@@ -3719,6 +3669,25 @@ components:
           coopId:
             type: string
             format: uuid
+          productDescription:
+            type: string
+            description: Mô tả sản phẩm để Admin kiểm tra khi xét duyệt
+          productWeightKg:
+            type: number
+            description: Khối lượng sản phẩm (kg)
+          productIsPerishable:
+            type: boolean
+            description: Có phải hàng tươi sống / cần bảo quản lạnh hay không
+          productImages:
+            type: array
+            description: Danh sách ảnh sản phẩm dạng Base64 Data URL
+            items:
+              $ref: '#/components/schemas/ProductImage'
+          productTiers:
+            type: array
+            description: Bảng giá bán sỉ bậc thang của sản phẩm
+            items:
+              $ref: '#/components/schemas/WholesaleTier'
           decisionNumber:
             type: string
           issueDate:
@@ -3795,6 +3764,17 @@ components:
           - 3
           - 4
           - 5
+        ratingAvg:
+          type: number
+          minimum: 0
+          maximum: 5
+          default: 0
+          description: Điểm sao trung bình do khách hàng đánh giá (0 - 5)
+        soldCount:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Tổng số lượng sản phẩm đã bán thành công
         isActive:
           type: boolean
         latestCertificateStatus:
@@ -3815,6 +3795,8 @@ components:
       required:
       - id
       - name
+      - ratingAvg
+      - soldCount
       - isActive
       - tiers
       - createdAt
@@ -3847,6 +3829,17 @@ components:
           - 3
           - 4
           - 5
+        ratingAvg:
+          type: number
+          minimum: 0
+          maximum: 5
+          default: 0
+          description: Điểm sao trung bình do khách hàng đánh giá (0 - 5)
+        soldCount:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Tổng số lượng sản phẩm đã bán thành công
         isActive:
           type: boolean
         tiers:
@@ -3862,6 +3855,8 @@ components:
       - images
       - isPerishable
       - weightKg
+      - ratingAvg
+      - soldCount
       - isActive
       - tiers
     HtxProductDetail:
@@ -3872,7 +3867,7 @@ components:
           latestCertificate:
             type: object
             nullable: true
-            description: Thông tin chứng nhận OCOP mới nhất của sản phẩm (không kèm ảnh certFileUrl)
+            description: Thông tin chứng nhận OCOP mới nhất của sản phẩm (kèm ảnh certFileUrl)
             properties:
               id:
                 type: string
@@ -3891,6 +3886,9 @@ components:
               expiryDate:
                 type: string
                 format: date
+              certFileUrl:
+                type: string
+                description: Ảnh giấy chứng nhận OCOP dạng Base64 Data URL
               status:
                 type: string
                 enum:

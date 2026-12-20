@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { AccountStatus } from '../../../common/enums/index.js';
 import { toAuthUserResponse } from '../../users/mappers/user.mapper.js';
-import { UsersRepository } from '../../users/repositories/users.repository.js';
+import { UsersQueryRepository } from '../../users/repositories/users-query.repository.js';
 import type { TokenResponse } from '../interfaces/auth.interface.js';
 import { AuthTokenRepository } from '../repositories/auth-token.repository.js';
 import { TokenService } from '../services/token.service.js';
@@ -13,7 +13,7 @@ import { TokenService } from '../services/token.service.js';
 @Injectable()
 export class RefreshTokenUseCase {
   constructor(
-    private readonly usersRepository: UsersRepository,
+    private readonly usersQueryRepository: UsersQueryRepository,
     private readonly authTokenRepository: AuthTokenRepository,
     private readonly tokenService: TokenService,
   ) {}
@@ -46,7 +46,7 @@ export class RefreshTokenUseCase {
       });
     }
 
-    const user = await this.usersRepository.findById(tokenRecord.userId);
+    const user = await this.usersQueryRepository.findById(tokenRecord.userId);
     if (!user) {
       throw new UnauthorizedException({
         code: 'REFRESH_TOKEN_INVALID',

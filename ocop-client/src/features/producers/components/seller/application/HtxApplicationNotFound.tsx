@@ -15,7 +15,7 @@ export function HtxApplicationNotFound() {
   }
 
   return (
-    <div className="flex h-[480px] items-center justify-center bg-muted/20 p-4 py-8">
+    <div className="flex h-[480px] flex-col items-center justify-center gap-4 bg-muted/20 p-4 py-8">
       <p className="text-sm text-muted-foreground">
         Không tìm thấy thông tin hồ sơ hợp tác xã.
       </p>
@@ -25,4 +25,3 @@ export function HtxApplicationNotFound() {
     </div>
   )
 }
-

@@ -3,7 +3,7 @@ import type { PaginatedResult } from '../../../common/dto/index.js';
 import type { ListCooperativesQueryDto } from '../dto/list-cooperatives.query.dto.js';
 import type { CoopApplicationSummary } from '../interfaces/cooperative-admin.interface.js';
 import { toCoopApplicationSummary } from '../mappers/cooperative.mapper.js';
-import { CooperativesRepository } from '../repositories/cooperatives.repository.js';
+import { CooperativesQueryRepository } from '../repositories/cooperatives-query.repository.js';
 
 /**
  * Use Case: Lấy danh sách hồ sơ HTX cho Admin (`GET /api/v1/admin/cooperatives`).
@@ -12,7 +12,7 @@ import { CooperativesRepository } from '../repositories/cooperatives.repository.
 @Injectable()
 export class ListCooperativesUseCase {
   constructor(
-    private readonly cooperativesRepository: CooperativesRepository,
+    private readonly cooperativesQueryRepository: CooperativesQueryRepository,
   ) {}
 
   async execute(
@@ -21,7 +21,8 @@ export class ListCooperativesUseCase {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
 
-    const { items, total } = await this.cooperativesRepository.findApplications(
+    const { items, total } =
+      await this.cooperativesQueryRepository.findApplications(
       {
         keyword: query.keyword?.trim() || undefined,
         status: query.status,

@@ -1,41 +1,27 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { ApprovalStatus } from '../../../common/enums/index.js';
-import { CooperativesRepository } from '../../cooperatives/repositories/cooperatives.repository.js';
-import { CertificatesRepository } from '../repositories/certificates.repository.js';
+import { CertificatesCommandRepository } from '../repositories/certificates-command.repository.js';
+import { CertificatesQueryRepository } from '../repositories/certificates-query.repository.js';
 import { ApproveCertificateUseCase } from './approve-certificate.use-case.js';
 import { GetCertificateDetailUseCase } from './get-certificate-detail.use-case.js';
 import { ListCertificatesUseCase } from './list-certificates.use-case.js';
 import { RejectCertificateUseCase } from './reject-certificate.use-case.js';
-import { SubmitOcopCertificateUseCase } from './submit-ocop-certificate.use-case.js';
 
 /**
- * Unit test cho các Use Case quản lý & duyệt chứng nhận OCOP.
+ * Unit test cho các Use Case quản lý & duyệt chứng nhận OCOP (Admin).
  */
 describe('Certificates UseCases', () => {
   let listCertificatesUseCase: ListCertificatesUseCase;
   let getCertificateDetailUseCase: GetCertificateDetailUseCase;
-  let submitOcopCertificateUseCase: SubmitOcopCertificateUseCase;
   let approveCertificateUseCase: ApproveCertificateUseCase;
   let rejectCertificateUseCase: RejectCertificateUseCase;
 
   const mockCertRepo = {
     findAdminCertificates: vi.fn(),
     findDetailById: vi.fn(),
-    findProductById: vi.fn(),
-    hasPendingCertificate: vi.fn(),
-    createPendingCertificate: vi.fn(),
     approveWithLock: vi.fn(),
     rejectWithLock: vi.fn(),
-  };
-
-  const mockCoopRepo = {
-    findByUserId: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -45,17 +31,15 @@ describe('Certificates UseCases', () => {
       providers: [
         ListCertificatesUseCase,
         GetCertificateDetailUseCase,
-        SubmitOcopCertificateUseCase,
         ApproveCertificateUseCase,
         RejectCertificateUseCase,
-        { provide: CertificatesRepository, useValue: mockCertRepo },
-        { provide: CooperativesRepository, useValue: mockCoopRepo },
+        { provide: CertificatesQueryRepository, useValue: mockCertRepo },
+        { provide: CertificatesCommandRepository, useValue: mockCertRepo },
       ],
     }).compile();
 
     listCertificatesUseCase = module.get(ListCertificatesUseCase);
     getCertificateDetailUseCase = module.get(GetCertificateDetailUseCase);
-    submitOcopCertificateUseCase = module.get(SubmitOcopCertificateUseCase);
     approveCertificateUseCase = module.get(ApproveCertificateUseCase);
     rejectCertificateUseCase = module.get(RejectCertificateUseCase);
   });
@@ -89,7 +73,7 @@ describe('Certificates UseCases', () => {
     });
   });
 
-  it('trả chi tiết chứng nhận OCOP hoặc ném 404 nếu không tồn tại', async () => {
+  it('trả chi tiết chứng nhận OCOP kèm thông tin sản phẩm hoặc ném 404 nếu không tồn tại', async () => {
     mockCertRepo.findDetailById.mockResolvedValueOnce(null);
     await expect(
       getCertificateDetailUseCase.execute('missing-cert'),
@@ -111,7 +95,18 @@ describe('Certificates UseCases', () => {
       product: {
         coopId: 'coop-1',
         name: 'Tra Tan Cuong',
+        description: 'Tra Thai Nguyen chinh goc',
+        weightKg: 0.5,
+        isPerishable: false,
         cooperative: { cooperativeName: 'HTX Tan Cuong' },
+        images: [
+          { id: 'img-2', imageUrl: 'data:image/png;base64,2', sortOrder: 1 },
+          { id: 'img-1', imageUrl: 'data:image/png;base64,1', sortOrder: 0 },
+        ],
+        tiers: [
+          { minQuantity: 50, unitPrice: 150000 },
+          { minQuantity: 10, unitPrice: 180000 },
+        ],
       },
       reviewer: { fullName: 'System Admin' },
     });
@@ -119,106 +114,9 @@ describe('Certificates UseCases', () => {
     const detail = await getCertificateDetailUseCase.execute('cert-1');
     expect(detail.starRating).toBe('5');
     expect(detail.reviewedByName).toBe('System Admin');
-  });
-
-  describe('SubmitOcopCertificateUseCase', () => {
-    const validDto = {
-      starRating: '4' as const,
-      decisionNumber: '123/QD-UBND',
-      issueDate: '2026-01-01',
-      expiryDate: '2029-12-31',
-      certFileUrl: 'data:image/png;base64,AAA',
-    };
-
-    it('chặn HTX chưa được duyệt nộp chứng nhận (403)', async () => {
-      mockCoopRepo.findByUserId.mockResolvedValueOnce({
-        id: 'coop-1',
-        approvalStatus: ApprovalStatus.PENDING,
-      });
-
-      await expect(
-        submitOcopCertificateUseCase.execute('prod-1', validDto, 'user-1'),
-      ).rejects.toThrow(ForbiddenException);
-    });
-
-    it('trả 404 khi không thấy sản phẩm và 403 khi sản phẩm thuộc HTX khác', async () => {
-      mockCoopRepo.findByUserId.mockResolvedValue({
-        id: 'coop-1',
-        approvalStatus: ApprovalStatus.APPROVED,
-      });
-
-      mockCertRepo.findProductById.mockResolvedValueOnce(null);
-      await expect(
-        submitOcopCertificateUseCase.execute('prod-1', validDto, 'user-1'),
-      ).rejects.toThrow(NotFoundException);
-
-      mockCertRepo.findProductById.mockResolvedValueOnce({
-        id: 'prod-1',
-        coopId: 'coop-other',
-      });
-      await expect(
-        submitOcopCertificateUseCase.execute('prod-1', validDto, 'user-1'),
-      ).rejects.toThrow(ForbiddenException);
-    });
-
-    it('chặn ngày hết hạn không hợp lệ (400) và trùng chứng nhận PENDING (409)', async () => {
-      mockCoopRepo.findByUserId.mockResolvedValue({
-        id: 'coop-1',
-        approvalStatus: ApprovalStatus.APPROVED,
-      });
-      mockCertRepo.findProductById.mockResolvedValue({
-        id: 'prod-1',
-        coopId: 'coop-1',
-      });
-
-      await expect(
-        submitOcopCertificateUseCase.execute(
-          'prod-1',
-          { ...validDto, expiryDate: '2025-01-01' },
-          'user-1',
-        ),
-      ).rejects.toThrow(BadRequestException);
-
-      mockCertRepo.hasPendingCertificate.mockResolvedValueOnce(true);
-      await expect(
-        submitOcopCertificateUseCase.execute('prod-1', validDto, 'user-1'),
-      ).rejects.toThrow(ConflictException);
-    });
-
-    it('tạo chứng nhận PENDING mới cho sản phẩm thuộc quyền sở hữu của HTX', async () => {
-      mockCoopRepo.findByUserId.mockResolvedValueOnce({
-        id: 'coop-1',
-        approvalStatus: ApprovalStatus.APPROVED,
-      });
-      mockCertRepo.findProductById.mockResolvedValueOnce({
-        id: 'prod-1',
-        coopId: 'coop-1',
-      });
-      mockCertRepo.hasPendingCertificate.mockResolvedValueOnce(false);
-      mockCertRepo.createPendingCertificate.mockResolvedValueOnce({
-        id: 'cert-new',
-        status: ApprovalStatus.PENDING,
-      });
-
-      const res = await submitOcopCertificateUseCase.execute(
-        'prod-1',
-        validDto,
-        'user-1',
-      );
-
-      expect(mockCertRepo.createPendingCertificate).toHaveBeenCalledWith({
-        productId: 'prod-1',
-        starRating: 4,
-        decisionNumber: '123/QD-UBND',
-        issueDate: '2026-01-01',
-        expiryDate: '2029-12-31',
-        certFileUrl: 'data:image/png;base64,AAA',
-      });
-      expect(res).toEqual({
-        id: 'cert-new',
-        status: ApprovalStatus.PENDING,
-      });
-    });
+    expect(detail.productDescription).toBe('Tra Thai Nguyen chinh goc');
+    expect(detail.productImages.map((i) => i.id)).toEqual(['img-1', 'img-2']);
+    expect(detail.productTiers.map((t) => t.minQuantity)).toEqual([10, 50]);
   });
 
   it('gọi approveWithLock và rejectWithLock kèm adminId', async () => {

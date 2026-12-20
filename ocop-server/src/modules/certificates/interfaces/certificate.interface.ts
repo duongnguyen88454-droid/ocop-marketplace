@@ -15,11 +15,23 @@ export interface OcopCertificateSummary {
 
 /**
  * Thông tin chi tiết 1 chứng nhận OCOP (`GET /admin/certificates/:certificateId`).
- * Bao gồm đầy đủ thông tin sản phẩm, HTX, người duyệt và ảnh `certFileUrl` Base64.
+ * Bao gồm đầy đủ thông tin sản phẩm (mô tả, khối lượng, ảnh, bảng giá sỉ), HTX, người duyệt và ảnh `certFileUrl` Base64.
  */
 export interface OcopCertificateDetail extends OcopCertificateSummary {
   productId: string;
   coopId: string;
+  productDescription: string;
+  productWeightKg: number;
+  productIsPerishable: boolean;
+  productImages: {
+    id: string;
+    imageUrl: string;
+    sortOrder: number;
+  }[];
+  productTiers: {
+    minQuantity: number;
+    unitPrice: number;
+  }[];
   decisionNumber: string;
   issueDate: string;
   expiryDate: string;
@@ -27,14 +39,6 @@ export interface OcopCertificateDetail extends OcopCertificateSummary {
   certFileUrl: string;
   reviewedByName: string | null;
   reviewedAt: Date | null;
-}
-
-/**
- * Kết quả khi HTX nộp/gia hạn chứng nhận (`POST /htx/products/:productId/certificates`).
- */
-export interface SubmitCertificateResponse {
-  id: string;
-  status: ApprovalStatus;
 }
 
 /**
