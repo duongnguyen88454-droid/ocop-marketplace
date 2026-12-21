@@ -1111,6 +1111,158 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /products:
+    get:
+      tags:
+      - Sản phẩm
+      summary: Danh sách sản phẩm OCOP công khai trên sàn (cho Buyer / Trang chủ)
+      description: '**Công khai (không cần đăng nhập).** Chỉ trả các sản phẩm đang thỏa đồng thời 3 điều kiện: `isActive = true`, HTX sở hữu đang `APPROVED` & tài khoản `ACTIVE`, và có chứng nhận OCOP `APPROVED` còn hiệu lực (`expiry_date >= CURRENT_DATE`). Dùng chung cho cả Trang chủ (các khối bán chạy, OCOP 5 sao, vùng miền, mới lên sàn), Trang tìm kiếm và Gian hàng của 1 HTX (`coopId`). Mỗi card chỉ kèm 1 ảnh bìa (`thumbnailUrl`) và tồn kho khả dụng (`availableStock` tính từ các lô chưa hết hạn).'
+      security: []
+      parameters:
+      - name: keyword
+        in: query
+        schema:
+          type: string
+        description: Tìm gần đúng theo tên sản phẩm
+      - name: ocopStar
+        in: query
+        schema:
+          type: string
+          enum:
+          - '3'
+          - '4'
+          - '5'
+        description: Lọc theo hạng sao OCOP
+      - name: provinceCode
+        in: query
+        schema:
+          type: string
+        description: Lọc đặc sản theo mã tỉnh/thành phố của HTX
+      - name: coopId
+        in: query
+        schema:
+          type: string
+          format: uuid
+        description: Lọc toàn bộ sản phẩm của 1 Hợp tác xã cụ thể (Gian hàng HTX)
+      - name: isPerishable
+        in: query
+        schema:
+          type: boolean
+        description: Lọc hàng tươi sống / cần xe lạnh (`true`) hoặc hàng thường (`false`)
+      - name: minPrice
+        in: query
+        schema:
+          type: number
+          minimum: 0
+        description: Lọc theo giá sỉ thấp nhất (`minUnitPrice >= minPrice`)
+      - name: maxPrice
+        in: query
+        schema:
+          type: number
+          minimum: 0
+        description: Lọc theo giá sỉ thấp nhất (`minUnitPrice <= maxPrice`)
+      - name: sortBy
+        in: query
+        schema:
+          type: string
+          enum:
+          - newest
+          - best_selling
+          - rating
+          - price_asc
+          - price_desc
+          default: newest
+        description: Sắp xếp danh sách (mới nhất, bán chạy nhất, đánh giá cao nhất, giá sỉ tăng/giảm dần)
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 12
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PublicProductCard'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                required:
+                - items
+                - page
+                - total
+        '400':
+          description: Tham số lọc không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /products/{productId}:
+    get:
+      tags:
+      - Sản phẩm
+      summary: Chi tiết sản phẩm OCOP công khai (cho Buyer)
+      description: '**Công khai (không cần đăng nhập).** Trả đầy đủ 1–5 ảnh sản phẩm, mô tả, khối lượng, quy cách bảo quản, bảng giá sỉ bậc thang (`tiers`), tồn kho khả dụng (`availableStock`), thông tin HTX và chứng nhận OCOP còn hiệu lực. Trả `404` nếu sản phẩm chưa mở bán, HTX bị khóa hoặc OCOP đã hết hạn.'
+      security: []
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProductDetail'
+        '404':
+          description: Không tìm thấy sản phẩm hoặc sản phẩm hiện không mở bán
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cooperatives/{coopId}:
+    get:
+      tags:
+      - Sản phẩm
+      summary: Hồ sơ gian hàng công khai của 1 Hợp tác xã (cho trang Shop HTX)
+      description: '**Công khai (không cần đăng nhập).** Trả thông tin công khai của Hợp tác xã (tên, tỉnh/thành, địa chỉ, thống kê số sản phẩm đang mở bán, đánh giá trung bình, tổng lượt bán và `storySlug` nếu HTX có câu chuyện thương hiệu). Chỉ trả khi HTX đang `APPROVED` và tài khoản `ACTIVE`; ngược lại trả `404`. Kết hợp với `GET /products?coopId={coopId}` để hiển thị danh sách sản phẩm của gian hàng.'
+      security: []
+      parameters:
+      - name: coopId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCooperativeProfile'
+        '404':
+          description: Không tìm thấy Hợp tác xã hoặc HTX hiện không hoạt động
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /htx/products:
     get:
       tags:
@@ -1507,16 +1659,44 @@ paths:
     post:
       tags:
       - Kho & truy xuất
-      summary: Nhập lô hàng
+      summary: Nhập lô hàng mới cho sản phẩm
+      description: '**Vai trò:** HTX (đã duyệt, chủ sở hữu sản phẩm). Nhập 1 lô hàng mới chỉ cần truyền ngày sản xuất (`originDate`), hạn sử dụng (`expiryDate`) và số lượng (`quantity`). Hệ thống Backend tự động sinh `batchCode` duy nhất theo định dạng `LOT-YYYYMMDD-XXXX` và tự sinh `qrCodeUrl = {CLIENT_URL}/trace/{batchCode}`. Validate `quantity >= 1`, `expiryDate > originDate`, `expiryDate >= hôm nay`.'
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                originDate:
+                  type: string
+                  format: date
+                expiryDate:
+                  type: string
+                  format: date
+                quantity:
+                  type: integer
+                  minimum: 1
+              required:
+              - originDate
+              - expiryDate
+              - quantity
       responses:
         '201':
-          description: Thành công
+          description: Nhập lô hàng thành công
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Batch'
         '400':
-          description: Dữ liệu không hợp lệ
+          description: Dữ liệu không hợp lệ (số lượng < 1, hạn sử dụng <= ngày SX hoặc đã hết hạn)
           content:
             application/json:
               schema:
@@ -1539,57 +1719,61 @@ paths:
                     code: ACCESS_TOKEN_INVALID
                     message: 'Thiếu hoặc sai token: đăng nhập lại'
         '403':
-          description: Không đủ quyền
+          description: Không đủ quyền sở hữu sản phẩm hoặc HTX chưa được duyệt
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Không tìm thấy
+          description: Không tìm thấy sản phẩm
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '409':
-          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (chủ sở hữu). '
+    get:
+      tags:
+      - Kho & truy xuất
+      summary: Danh sách chi tiết các lô hàng của 1 sản phẩm
+      description: '**Vai trò:** HTX (đã duyệt, chủ sở hữu sản phẩm). Gọi khi Seller bấm vào 1 sản phẩm trên màn hình tổng quan kho (`/seller/batches`) để xem toàn bộ các lô hàng thuộc sản phẩm đó (kèm `batchCode`, `originDate`, `expiryDate`, `initialQty`, `remainingQty`, `status`, `qrCodeUrl`).'
       parameters:
       - name: productId
         in: path
         required: true
         schema:
           type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                batchCode:
-                  type: string
-                originDate:
-                  type: string
-                  format: date
-                expiryDate:
-                  type: string
-                  format: date
-                quantity:
-                  type: integer
-              required:
-              - batchCode
-              - originDate
-              - expiryDate
-              - quantity
-  /htx/batches:
-    get:
-      tags:
-      - Kho & truy xuất
-      summary: Danh sách lô và tồn kho
+          format: uuid
+      - name: keyword
+        in: query
+        schema:
+          type: string
+        description: Tìm gần đúng theo mã lô (`batchCode`)
+      - name: stockStatus
+        in: query
+        schema:
+          type: string
+          enum:
+          - IN_STOCK
+          - EXPIRING_SOON
+          - OUT_OF_STOCK
+          - EXPIRED
+        description: Lọc theo trạng thái lô
+      - name: expiringInDays
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 7
+        description: Số ngày ngưỡng để xác định lô `EXPIRING_SOON` (mặc định 7 ngày)
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 10
       responses:
         '200':
           description: Thành công
@@ -1606,6 +1790,98 @@ paths:
                     type: integer
                   total:
                     type: integer
+                required:
+                - items
+                - page
+                - total
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền sở hữu sản phẩm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy sản phẩm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /htx/batches:
+    get:
+      tags:
+      - Kho & truy xuất
+      summary: Tổng quan tồn kho theo từng sản phẩm của HTX
+      description: '**Vai trò:** HTX (đã duyệt). Màn hình chính `/seller/batches`: gom nhóm tồn kho theo từng sản phẩm của HTX gồm tên sản phẩm, tổng số lượng còn lại (chỉ tính các lô còn hạn), số lô còn hàng / sắp hết hạn, hạn sử dụng gần nhất và trạng thái kho (`IN_STOCK`, `LOW_STOCK`, `OUT_OF_STOCK`). Các lô quá hạn (`expiry_date < hôm nay`) tự động bị loại khỏi tồn kho bán ra và khóa chỉnh sửa. Bấm vào 1 sản phẩm sẽ gọi `GET /htx/products/{productId}/batches` để xem danh sách lô chi tiết.'
+      parameters:
+      - name: keyword
+        in: query
+        schema:
+          type: string
+        description: Tìm gần đúng theo tên sản phẩm
+      - name: inventoryStatus
+        in: query
+        schema:
+          type: string
+          enum:
+          - IN_STOCK
+          - LOW_STOCK
+          - OUT_OF_STOCK
+        description: Lọc theo trạng thái tồn kho của sản phẩm
+      - name: hasExpiringSoon
+        in: query
+        schema:
+          type: boolean
+        description: Nếu `true`, chỉ hiển thị các sản phẩm đang có ít nhất 1 lô sắp hết hạn trong vòng `expiringInDays` ngày
+      - name: expiringInDays
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 7
+        description: Số ngày ngưỡng cảnh báo sắp hết hạn (mặc định 7 ngày)
+      - name: lowStockThreshold
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+        description: Ngưỡng số lượng tồn kho để đánh dấu sản phẩm `LOW_STOCK` (mặc định <= 20)
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 10
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProductInventorySummary'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                required:
+                - items
+                - page
+                - total
         '401':
           description: Access token không dùng được
           content:
@@ -1629,63 +1905,127 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX. '
-      parameters:
-      - name: productId
-        in: query
-        schema:
-          type: string
-      - name: expiringInDays
-        in: query
-        schema:
-          type: integer
-      - name: page
-        in: query
-        schema:
-          type: integer
-      - name: limit
-        in: query
-        schema:
-          type: integer
-  /trace/{batchCode}:
-    get:
+  /htx/batches/{batchId}:
+    patch:
       tags:
       - Kho & truy xuất
-      summary: Truy xuất nguồn gốc (công khai)
+      summary: Điều chỉnh số lượng tồn kho của lô hàng
+      description: '**Vai trò:** HTX (đã duyệt, chủ sở hữu lô). Chỉ cho phép chỉnh sửa `remainingQty` (>= 0) trong Transaction có khóa `pessimistic_write` để tránh xung đột với đơn đặt hàng đồng thời. Các thông tin `originDate`, `expiryDate`, `batchCode`, `productId` được khóa cố định (nếu nhập nhầm ngày SX/HSD thì dùng `DELETE /htx/batches/{batchId}` để xóa và tạo lô mới). Chặn sửa lô đã hết hạn (409).'
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                remainingQty:
+                  type: integer
+                  minimum: 0
+                  description: Số lượng tồn kho thực tế mới (>= 0; chỉnh về 0 nếu hàng hỏng/ngừng xuất lô)
+              required:
+              - remainingQty
       responses:
         '200':
-          description: Thành công
+          description: Cập nhật tồn kho lô hàng thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+        '400':
+          description: Dữ liệu không hợp lệ (`remainingQty` không phải số nguyên >= 0)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền sở hữu lô hàng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy lô hàng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Lô hàng đã hết hạn sử dụng, không thể chỉnh sửa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - Kho & truy xuất
+      summary: Xóa lô hàng nhập sai (khi chưa phát sinh xuất bán)
+      description: '**Vai trò:** HTX (đã duyệt, chủ sở hữu lô). Dùng khi HTX nhập nhầm ngày sản xuất / hạn sử dụng cần xóa đi tạo lô mới. Chạy trong Transaction có khóa `pessimistic_write`: chỉ cho phép xóa khi lô chưa phát sinh xuất bán (`remainingQty === initialQty`), nếu đã có đơn hàng trừ kho thì trả `409 Conflict`.'
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Xóa lô hàng thành công
           content:
             application/json:
               schema:
                 type: object
                 properties:
+                  id:
+                    type: string
+                    format: uuid
                   batchCode:
                     type: string
-                  productName:
-                    type: string
-                  cooperativeName:
-                    type: string
-                  originDate:
-                    type: string
-                    format: date
-                  expiryDate:
-                    type: string
-                    format: date
-                  ocopStar:
-                    type: integer
                 required:
+                - id
                 - batchCode
-                - productName
-                - cooperativeName
-                - originDate
-                - expiryDate
-        '404':
-          description: Không tìm thấy
+        '401':
+          description: Access token không dùng được
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền sở hữu lô hàng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy lô hàng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Lô hàng đã phát sinh xuất bán, không thể xóa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /trace/{batchCode}:
+    get:
+      tags:
+      - Kho & truy xuất
+      summary: Truy xuất nguồn gốc lô hàng (công khai)
+      description: '**Công khai (không cần đăng nhập).** Dùng khi người mua quét mã QR hoặc nhập mã lô tại `/trace/{batchCode}`. Trả đầy đủ thông tin lô hàng, cảnh báo hết hạn, ảnh & thông tin sản phẩm, chứng nhận OCOP đã duyệt và thông tin Hợp tác xã sản xuất (không lộ tồn kho nội bộ).'
       security: []
       parameters:
       - name: batchCode
@@ -1693,6 +2033,202 @@ paths:
         required: true
         schema:
           type: string
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchTraceDetail'
+        '404':
+          description: Không tìm thấy mã lô trên hệ thống
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cart:
+    get:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Lấy giỏ hàng hiện tại của Buyer (gom nhóm theo từng HTX)
+      description: '**Vai trò:** BUYER. Trả về giỏ hàng hiện tại lưu trong bảng `carts` & `cart_items`, gom nhóm sẵn theo từng HTX (`groups[]`). Đơn giá `unitPrice` và thành tiền `lineTotal` được tính động theo bảng giá sỉ bậc thang (`wholesale_tiers`) mới nhất tương ứng với `quantity`. Tự gắn cờ `isAvailable` và `unavailableReason` nếu sản phẩm bị ẩn, HTX bị khóa, OCOP hết hạn, thiếu tồn kho hoặc dưới MOQ.'
+      responses:
+        '200':
+          description: Thành công (nếu Buyer chưa có giỏ hàng sẽ trả giỏ rỗng)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền (chỉ dành cho BUYER)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cart/items:
+    post:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Thêm sản phẩm vào giỏ hàng (hoặc cộng dồn số lượng)
+      description: '**Vai trò:** BUYER. Tự tạo bản ghi `carts` nếu Buyer chưa có giỏ. Nếu `productId` đã tồn tại trong giỏ thì tự cộng dồn `quantity` mới vào `quantity` cũ. Kiểm tra sản phẩm đang mở bán hợp lệ (HTX `APPROVED`/`ACTIVE`, OCOP còn hạn), tổng số lượng `>= moq` (400) và `<= availableStock` (409). Tự tính lại đơn giá theo bảng giá sỉ bậc thang và trả về `CartResponse` mới nhất.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                productId:
+                  type: string
+                  format: uuid
+                quantity:
+                  type: integer
+                  minimum: 1
+              required:
+              - productId
+              - quantity
+      responses:
+        '201':
+          description: Đã thêm vào giỏ hàng và tính lại giá theo bậc thang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400':
+          description: Số lượng không hợp lệ hoặc thấp hơn số lượng đặt tối thiểu (MOQ)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy sản phẩm hoặc sản phẩm không còn mở bán
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Số lượng vượt quá tồn kho khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cart/items/{itemId}:
+    patch:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Cập nhật số lượng 1 sản phẩm trong giỏ (tự tính lại giá bậc thang)
+      description: '**Vai trò:** BUYER (chủ sở hữu giỏ hàng). Cập nhật `quantity` mới cho 1 dòng `cart_items`, kiểm tra `quantity >= moq` (400) và `quantity <= availableStock` (409), sau đó tự động tính lại đơn giá `unitPrice` theo bậc giá sỉ `wholesale_tiers`, `lineTotal` và tổng tiền giỏ hàng.'
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+              required:
+              - quantity
+      responses:
+        '200':
+          description: Cập nhật số lượng thành công và đã tính lại giá bậc thang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400':
+          description: Số lượng không hợp lệ hoặc thấp hơn MOQ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền sở hữu dòng giỏ hàng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy sản phẩm trong giỏ hàng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Số lượng vượt quá tồn kho khả dụng hoặc sản phẩm ngừng kinh doanh
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Xóa 1 sản phẩm khỏi giỏ hàng
+      description: '**Vai trò:** BUYER (chủ sở hữu giỏ hàng). Xóa dòng `cart_items` theo `itemId` và trả về `CartResponse` đã tính lại tổng tiền.'
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Đã xóa sản phẩm khỏi giỏ hàng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền sở hữu dòng giỏ hàng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy sản phẩm trong giỏ hàng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /checkout/preview:
     post:
       tags:
@@ -1740,8 +2276,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** BUYER. Giỏ hàng lưu ở client. Báo lỗi nếu dưới MOQ hoặc hàng tươi đi
-        xa không có tuyến lạnh.'
+      description: '**Vai trò:** BUYER. Nhận danh sách `cartItemIds` đã chọn từ bảng `cart_items` + địa chỉ giao hàng. Kiểm tra sản phẩm đang mở bán hợp lệ (HTX `APPROVED`/`ACTIVE`, OCOP còn hạn), đạt MOQ và đủ `availableStock`; tính giá sỉ bậc thang (`wholesale_tiers`) và phí vận chuyển (xe thường / xe lạnh) theo từng HTX; sinh `quoteId` có hiệu lực 10 phút.'
       requestBody:
         required: true
         content:
@@ -1749,25 +2284,19 @@ paths:
             schema:
               type: object
               required:
-              - items
+              - cartItemIds
               - shippingAddress
               - provinceCode
               - destLat
               - destLng
               properties:
-                items:
+                cartItemIds:
                   type: array
+                  minItems: 1
+                  description: Danh sách ID các dòng `cart_items` mà Buyer chọn thanh toán
                   items:
-                    type: object
-                    properties:
-                      productId:
-                        type: string
-                        format: uuid
-                      quantity:
-                        type: integer
-                    required:
-                    - productId
-                    - quantity
+                    type: string
+                    format: uuid
                 shippingAddress:
                   type: string
                 provinceCode:
@@ -1823,8 +2352,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** BUYER. Giữ tồn kho 15 phút. Quá hạn chưa thanh toán thì hủy đơn và nhả
-        tồn.'
+      description: '**Vai trò:** BUYER. Chạy trong 1 Transaction ACID: kiểm tra lại `quoteId` (chưa hết hạn, dùng 1 lần), sắp xếp `productId` tăng dần để khóa lô còn hạn bằng `pessimistic_write` (chống bán âm kho & chống Deadlock), đối chiếu lại trạng thái mở bán + giá sỉ `wholesale_tiers` (lệch trả `409 PRICE_CHANGED`), trừ tồn kho theo FEFO (`expiry_date ASC`), tạo `MasterOrder` + `SubOrder` + `sub_order_items` (lưu `batchId`), và xóa các `cart_items` đã đặt.'
       requestBody:
         required: true
         content:
@@ -1833,8 +2361,16 @@ paths:
               type: object
               required:
               - quoteId
+              - receiverName
+              - receiverPhone
               properties:
                 quoteId:
+                  type: string
+                receiverName:
+                  type: string
+                receiverPhone:
+                  type: string
+                note:
                   type: string
       parameters:
       - name: Idempotency-Key
@@ -1992,20 +2528,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX. '
+      description: '**Vai trò:** HTX (đã duyệt). Lấy danh sách các đơn con (`SubOrder`) thuộc HTX đang đăng nhập kèm danh sách sản phẩm và mã lô FEFO (`items`) cần bốc đóng gói. Hỗ trợ lọc theo trạng thái, từ khóa và phân trang.'
       parameters:
+      - name: keyword
+        in: query
+        schema:
+          type: string
+        description: Tìm theo mã đơn hoặc tên sản phẩm
       - name: status
         in: query
         schema:
           type: string
+          enum:
+          - PENDING
+          - CONFIRMED
+          - SHIPPING
+          - DELIVERED
+          - CANCELLED
       - name: page
         in: query
         schema:
           type: integer
+          default: 1
       - name: limit
         in: query
         schema:
           type: integer
+          default: 10
   /htx/sub-orders/{subOrderId}/confirm:
     post:
       tags:
@@ -2053,13 +2602,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (chủ đơn). Đơn đã PAID. Trừ kho FIFO (hàng khô) hoặc FEFO (hàng tươi).'
+      description: '**Vai trò:** HTX (đã duyệt, chủ đơn). Chạy trong Transaction có khóa `pessimistic_write` trên dòng `sub_order`: kiểm tra trạng thái đang là `PENDING` (khác trả `409`) rồi chuyển sang `CONFIRMED` để HTX đóng gói theo đúng danh sách `batchCode` đã phân bổ FEFO lúc đặt đơn.'
       parameters:
       - name: subOrderId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
   /htx/sub-orders/{subOrderId}/reject:
     post:
       tags:
@@ -2113,14 +2663,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (chủ đơn). Nhả tồn, hoàn tiền phần đơn con. Hệ thống cũng tự làm
-        vậy khi HTX không phản hồi quá hạn.'
+      description: '**Vai trò:** HTX (đã duyệt, chủ đơn). Chạy trong Transaction ACID có khóa `pessimistic_write`: kiểm tra trạng thái đang là `PENDING` (khác trả `409`), chuyển sang `CANCELLED`, lưu `rejectReason` và tự động hoàn trả lại `remainingQty` vào đúng từng `batchId` đã trừ lúc đặt hàng.'
       parameters:
       - name: subOrderId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
       requestBody:
         required: true
         content:
@@ -2179,13 +2729,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (chủ đơn). '
+      description: '**Vai trò:** HTX (đã duyệt, chủ đơn). Chạy trong Transaction có khóa `pessimistic_write`: kiểm tra trạng thái đang là `CONFIRMED` (khác trả `409`), lưu `trackingCode` (nếu có) và chuyển sang `SHIPPING`.'
       parameters:
       - name: subOrderId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                trackingCode:
+                  type: string
+                  description: Mã vận đơn của đơn vị vận chuyển (tuỳ chọn)
   /htx/sub-orders/{subOrderId}/deliver:
     post:
       tags:
@@ -2233,13 +2794,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (chủ đơn). Lưu deliveredAt, bắt đầu đếm 48 giờ.'
+      description: '**Vai trò:** HTX (đã duyệt, chủ đơn). Chạy trong Transaction ACID có khóa `pessimistic_write`: kiểm tra trạng thái đang là `SHIPPING` (khác trả `409`), chuyển sang `DELIVERED`, lưu `deliveredAt = NOW()`, cộng atomic `products.sold_count` cho từng sản phẩm trong đơn con.'
       parameters:
       - name: subOrderId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
   /htx/sub-orders/{subOrderId}/waybill:
     get:
       tags:
@@ -2289,13 +2851,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (chủ đơn). '
+      description: '**Vai trò:** HTX (đã duyệt, chủ đơn). Trả dữ liệu mã vạch vận đơn và địa chỉ giao hàng để in phiếu giao.'
       parameters:
       - name: subOrderId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
   /orders/{orderId}/payments:
     post:
       tags:
@@ -3545,6 +4108,48 @@ components:
       - userId
       - cooperativeName
       - approvalStatus
+    PublicCooperativeProfile:
+      type: object
+      description: Hồ sơ công khai của gian hàng Hợp tác xã trên trang `/cooperatives/{coopId}`
+      properties:
+        id:
+          type: string
+          format: uuid
+        cooperativeName:
+          type: string
+        provinceCode:
+          type: string
+        address:
+          type: string
+        totalProducts:
+          type: integer
+          minimum: 0
+          description: Số sản phẩm đang mở bán hợp lệ của HTX
+        avgRating:
+          type: number
+          minimum: 0
+          maximum: 5
+          description: Điểm đánh giá trung bình các sản phẩm của HTX
+        totalSoldCount:
+          type: integer
+          minimum: 0
+          description: Tổng số lượng sản phẩm đã bán thành công của HTX
+        storySlug:
+          type: string
+          nullable: true
+          description: Slug câu chuyện thương hiệu của HTX (nếu có, dùng để gọi `GET /stories/{slug}`)
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - cooperativeName
+      - provinceCode
+      - address
+      - totalProducts
+      - avgRating
+      - totalSoldCount
+      - createdAt
     CoopApplicationSummary:
       type: object
       description: Thông tin cơ bản của hồ sơ HTX cho màn hình danh sách
@@ -3748,6 +4353,156 @@ components:
       required:
       - minQuantity
       - unitPrice
+    PublicProductCard:
+      type: object
+      description: Dữ liệu gọn nhẹ hiển thị 1 thẻ sản phẩm công khai trên sàn Buyer
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        thumbnailUrl:
+          type: string
+          nullable: true
+          description: Ảnh bìa sản phẩm (`sortOrder = 0`) dạng Base64 Data URL
+        coopId:
+          type: string
+          format: uuid
+        cooperativeName:
+          type: string
+        provinceCode:
+          type: string
+        ocopStar:
+          type: integer
+          enum:
+          - 3
+          - 4
+          - 5
+        ratingAvg:
+          type: number
+          minimum: 0
+          maximum: 5
+        soldCount:
+          type: integer
+          minimum: 0
+        isPerishable:
+          type: boolean
+        minUnitPrice:
+          type: number
+          description: Đơn giá sỉ thấp nhất (bậc số lượng cao nhất)
+        moq:
+          type: integer
+          description: Số lượng đặt tối thiểu (`minQuantity` của bậc 1)
+        availableStock:
+          type: integer
+          description: Tổng tồn kho khả dụng tính từ các lô chưa hết hạn
+      required:
+      - id
+      - name
+      - coopId
+      - cooperativeName
+      - provinceCode
+      - ocopStar
+      - ratingAvg
+      - soldCount
+      - isPerishable
+      - minUnitPrice
+      - moq
+      - availableStock
+    PublicProductDetail:
+      type: object
+      description: Chi tiết đầy đủ 1 sản phẩm OCOP công khai trên trang `/products/{productId}`
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductImage'
+        weightKg:
+          type: number
+        isPerishable:
+          type: boolean
+        ocopStar:
+          type: integer
+          enum:
+          - 3
+          - 4
+          - 5
+        ratingAvg:
+          type: number
+          minimum: 0
+          maximum: 5
+        soldCount:
+          type: integer
+          minimum: 0
+        tiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/WholesaleTier'
+        availableStock:
+          type: integer
+          description: Tổng số lượng tồn kho khả dụng từ các lô chưa hết hạn
+        cooperative:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            cooperativeName:
+              type: string
+            provinceCode:
+              type: string
+            address:
+              type: string
+          required:
+          - id
+          - cooperativeName
+          - provinceCode
+          - address
+        certificate:
+          type: object
+          description: Chứng nhận OCOP đã duyệt và còn hiệu lực của sản phẩm
+          properties:
+            starRating:
+              type: string
+              enum:
+              - '3'
+              - '4'
+              - '5'
+            decisionNumber:
+              type: string
+            issueDate:
+              type: string
+              format: date
+            expiryDate:
+              type: string
+              format: date
+          required:
+          - starRating
+          - decisionNumber
+          - issueDate
+          - expiryDate
+      required:
+      - id
+      - name
+      - description
+      - images
+      - weightKg
+      - isPerishable
+      - ocopStar
+      - ratingAvg
+      - soldCount
+      - tiers
+      - availableStock
+      - cooperative
+      - certificate
     HtxProductSummary:
       type: object
       description: Thông tin gọn nhẹ trong bảng quản lý sản phẩm của HTX (không kèm ảnh Base64)
@@ -3906,6 +4661,46 @@ components:
             - issueDate
             - expiryDate
             - status
+    ProductInventorySummary:
+      type: object
+      description: Tổng quan tồn kho gom theo từng sản phẩm trên màn hình `/seller/batches`
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        isActive:
+          type: boolean
+        totalRemainingQty:
+          type: integer
+          description: Tổng số lượng tồn kho khả dụng (chỉ cộng từ các lô chưa hết hạn)
+        activeBatchCount:
+          type: integer
+          description: Số lô còn hàng và còn hạn sử dụng
+        expiringSoonBatchCount:
+          type: integer
+          description: Số lô còn hàng nhưng sắp hết hạn trong vòng `expiringInDays` ngày
+        nearestExpiryDate:
+          type: string
+          format: date
+          nullable: true
+          description: Hạn sử dụng gần nhất trong các lô đang còn hàng (null nếu hết hàng)
+        inventoryStatus:
+          type: string
+          enum:
+          - IN_STOCK
+          - LOW_STOCK
+          - OUT_OF_STOCK
+          description: Trạng thái tồn kho tổng thể của sản phẩm (hết hàng / sắp hết hàng / còn hàng)
+      required:
+      - productId
+      - productName
+      - isActive
+      - totalRemainingQty
+      - activeBatchCount
+      - expiringSoonBatchCount
+      - inventoryStatus
     Batch:
       type: object
       properties:
@@ -3923,19 +4718,189 @@ components:
         expiryDate:
           type: string
           format: date
+        initialQty:
+          type: integer
         remainingQty:
           type: integer
+        status:
+          type: string
+          enum:
+          - IN_STOCK
+          - EXPIRING_SOON
+          - OUT_OF_STOCK
+          - EXPIRED
         qrCodeUrl:
           type: string
           format: uri
+        createdAt:
+          type: string
+          format: date-time
       required:
       - id
       - productId
       - batchCode
       - originDate
       - expiryDate
+      - initialQty
       - remainingQty
+      - status
       - qrCodeUrl
+      - createdAt
+    BatchTraceDetail:
+      type: object
+      properties:
+        batchCode:
+          type: string
+        originDate:
+          type: string
+          format: date
+        expiryDate:
+          type: string
+          format: date
+        isExpired:
+          type: boolean
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        productImage:
+          type: string
+          nullable: true
+          description: Ảnh bìa sản phẩm dạng Base64 Data URL
+        ocopStar:
+          type: integer
+          nullable: true
+        cooperativeName:
+          type: string
+        cooperativeAddress:
+          type: string
+        provinceCode:
+          type: string
+        certificate:
+          type: object
+          nullable: true
+          description: Chứng nhận OCOP đã duyệt gần nhất của sản phẩm
+          properties:
+            starRating:
+              type: string
+              enum:
+              - '3'
+              - '4'
+              - '5'
+            decisionNumber:
+              type: string
+            issueDate:
+              type: string
+              format: date
+            expiryDate:
+              type: string
+              format: date
+          required:
+          - starRating
+          - decisionNumber
+          - issueDate
+          - expiryDate
+      required:
+      - batchCode
+      - originDate
+      - expiryDate
+      - isExpired
+      - productId
+      - productName
+      - cooperativeName
+      - cooperativeAddress
+      - provinceCode
+    CartItem:
+      type: object
+      description: Chi tiết 1 dòng sản phẩm trong giỏ hàng của Buyer (đơn giá tính động theo bậc sỉ)
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        thumbnailUrl:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+          minimum: 1
+        moq:
+          type: integer
+          description: Số lượng đặt tối thiểu (bậc 1 của bảng giá sỉ)
+        availableStock:
+          type: integer
+          description: Tổng tồn kho khả dụng hiện tại từ các lô chưa hết hạn
+        unitPrice:
+          type: number
+          description: Đơn giá sỉ hiện hành tính theo bậc thang `wholesale_tiers` khớp với `quantity`
+        lineTotal:
+          type: number
+          description: Thành tiền của dòng (`unitPrice * quantity`)
+        isAvailable:
+          type: boolean
+          description: '`true` nếu sản phẩm & HTX đang hoạt động, OCOP còn hạn, đủ tồn kho và đạt MOQ'
+        unavailableReason:
+          type: string
+          nullable: true
+          enum:
+          - PRODUCT_UNAVAILABLE
+          - COOPERATIVE_SUSPENDED
+          - OUT_OF_STOCK
+          - BELOW_MOQ
+      required:
+      - itemId
+      - productId
+      - productName
+      - quantity
+      - moq
+      - availableStock
+      - unitPrice
+      - lineTotal
+      - isAvailable
+    CartGroup:
+      type: object
+      description: Nhóm các sản phẩm trong giỏ thuộc cùng 1 Hợp tác xã
+      properties:
+        coopId:
+          type: string
+          format: uuid
+        cooperativeName:
+          type: string
+        subtotal:
+          type: number
+          description: Tổng tiền hàng của các sản phẩm hợp lệ thuộc HTX này
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+      required:
+      - coopId
+      - cooperativeName
+      - subtotal
+      - items
+    CartResponse:
+      type: object
+      description: Toàn bộ giỏ hàng hiện tại của Buyer đã gom theo từng HTX
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartGroup'
+        totalItems:
+          type: integer
+          description: Tổng số dòng sản phẩm khác nhau trong giỏ
+        estimatedSubtotal:
+          type: number
+          description: Tổng tiền hàng tạm tính (chưa gồm phí vận chuyển)
+      required:
+      - groups
+      - totalItems
+      - estimatedSubtotal
     Quote:
       type: object
       properties:
@@ -3950,12 +4915,64 @@ components:
         expiresAt:
           type: string
           format: date-time
+        subOrders:
+          type: array
+          description: Chi tiết tiền hàng và phí ship tách theo từng HTX
+          items:
+            type: object
+            properties:
+              coopId:
+                type: string
+                format: uuid
+              cooperativeName:
+                type: string
+              subTotal:
+                type: number
+              shippingFee:
+                type: number
+              totalAmount:
+                type: number
+            required:
+            - coopId
+            - cooperativeName
+            - subTotal
+            - shippingFee
+            - totalAmount
       required:
       - quoteId
       - subTotal
       - shippingFee
       - totalAmount
       - expiresAt
+      - subOrders
+    SubOrderItem:
+      type: object
+      description: Chi tiết 1 dòng sản phẩm trong đơn con kèm lô FEFO đã phân bổ
+      properties:
+        productId:
+          type: string
+          format: uuid
+        batchId:
+          type: string
+          format: uuid
+        batchCode:
+          type: string
+        productName:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+        lineTotal:
+          type: number
+      required:
+      - productId
+      - batchId
+      - batchCode
+      - productName
+      - quantity
+      - unitPrice
+      - lineTotal
     SubOrder:
       type: object
       properties:
@@ -3965,6 +4982,8 @@ components:
         coopId:
           type: string
           format: uuid
+        cooperativeName:
+          type: string
         orderStatus:
           type: string
           enum:
@@ -3984,16 +5003,29 @@ components:
           type: number
         shippingFee:
           type: number
+        trackingCode:
+          type: string
+          nullable: true
+        rejectReason:
+          type: string
+          nullable: true
         deliveredAt:
           type: string
           format: date-time
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubOrderItem'
       required:
       - id
       - coopId
+      - cooperativeName
       - orderStatus
       - shippingMethod
       - subTotal
       - shippingFee
+      - items
     MasterOrder:
       type: object
       properties:
