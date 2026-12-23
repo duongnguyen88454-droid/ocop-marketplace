@@ -1,15 +1,13 @@
+import { useMemo } from 'react'
+import type { ColumnDef } from '@tanstack/react-table'
 import { Building2Icon } from 'lucide-react'
 
-import { DataTableShell } from '@/components/data-table'
-import { Button } from '@/components/ui/button'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+  DataTableShell,
+  ResponsiveDataTable,
+  type ResponsiveColumnMeta,
+} from '@/components/data-table'
+import { Button } from '@/components/ui/button'
 import { APPROVAL_STATUS_LABELS, formatDate } from '@/utils'
 
 import type { CoopApplicationSummary } from '../../../types/producer.types'
@@ -24,7 +22,7 @@ interface CooperativeTableProps {
   onViewDetail: (coopId: string) => void
 }
 
-// Bảng danh sách hồ sơ hợp tác xã kèm nút xem chi tiết và phân trang
+// Bảng danh sách hồ sơ hợp tác xã (tự chuyển thành thẻ trên điện thoại)
 export function CooperativeTable({
   cooperatives,
   isLoading,
@@ -34,38 +32,61 @@ export function CooperativeTable({
   onPageChange,
   onViewDetail,
 }: CooperativeTableProps) {
-  const tableRows = cooperatives.map((coop) => (
-    <TableRow
-      key={coop.coopId}
-      className="h-[65px] odd:bg-background even:bg-muted/30"
-    >
-      <TableCell className="px-5 py-3.5">
-        <span className="block truncate font-medium text-foreground">
-          {coop.cooperativeName}
-        </span>
-      </TableCell>
-
-      <TableCell className="px-5 py-3.5">
-        <p>{APPROVAL_STATUS_LABELS[coop.approvalStatus]}</p>
-      </TableCell>
-
-      <TableCell className="px-5 py-3.5 text-sm text-muted-foreground">
-        {formatDate(coop.createdAt)}
-      </TableCell>
-
-      <TableCell className="px-5 py-3.5 text-center">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onViewDetail(coop.coopId)}
-          className="w-28 justify-center"
-        >
-          Xem chi tiết
-        </Button>
-      </TableCell>
-    </TableRow>
-  ))
+  const columns = useMemo<ColumnDef<CoopApplicationSummary>[]>(
+    () => [
+      {
+        accessorKey: 'cooperativeName',
+        header: 'Tên hợp tác xã',
+        meta: {
+          headerClassName: 'w-[57%]',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => (
+          <span className="block truncate font-medium text-foreground">
+            {row.original.cooperativeName}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'approvalStatus',
+        header: 'Trạng thái',
+        meta: {
+          headerClassName: 'w-[15%]',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => (
+          <p>{APPROVAL_STATUS_LABELS[row.original.approvalStatus]}</p>
+        ),
+      },
+      {
+        accessorKey: 'createdAt',
+        header: 'Ngày gửi',
+        meta: {
+          headerClassName: 'w-[13%]',
+          cellClassName: 'text-sm text-muted-foreground',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => formatDate(row.original.createdAt),
+      },
+      {
+        id: 'actions',
+        header: 'Thao tác',
+        meta: {
+          headerClassName: 'w-[15%] text-center',
+          cellClassName: '@[48rem]:text-center',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onViewDetail(row.original.coopId)}
+            className="w-28 justify-center"
+          >
+            Xem chi tiết
+          </Button>
+        ),
+      },
+    ],
+    [onViewDetail],
+  )
 
   return (
     <DataTableShell
@@ -80,18 +101,11 @@ export function CooperativeTable({
       itemLabel="hồ sơ HTX"
       onPageChange={onPageChange}
     >
-      <Table className="table-fixed">
-        <TableHeader className="sticky top-0 z-10 bg-muted">
-          <TableRow>
-            <TableHead className="w-[57%] px-5 py-4 font-medium">Tên hợp tác xã</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 font-medium">Trạng thái</TableHead>
-            <TableHead className="w-[13%] px-5 py-4 font-medium">Ngày gửi</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Thao tác</TableHead>
-          </TableRow>
-        </TableHeader>
-
-        <TableBody>{tableRows}</TableBody>
-      </Table>
+      <ResponsiveDataTable
+        columns={columns}
+        data={cooperatives}
+        getRowId={(coop) => coop.coopId}
+      />
     </DataTableShell>
   )
 }

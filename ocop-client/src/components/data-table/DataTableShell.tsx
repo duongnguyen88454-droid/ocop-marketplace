@@ -36,7 +36,7 @@ export function DataTableShell({
   const renderBody = () => {
     if (isLoading && isEmpty) {
       return (
-        <div className="flex min-h-[570px] flex-col items-center justify-center gap-2.5 text-center">
+        <div className="flex min-h-[320px] flex-col items-center justify-center gap-2.5 text-center md:min-h-[570px]">
           <Spinner className="size-6 text-primary" />
           <p className="text-sm text-muted-foreground">{loadingText}</p>
         </div>
@@ -45,7 +45,7 @@ export function DataTableShell({
 
     if (isEmpty) {
       return (
-        <div className="flex min-h-[570px] flex-col items-center justify-center gap-2 text-center">
+        <div className="flex min-h-[320px] flex-col items-center justify-center gap-2 text-center md:min-h-[570px]">
           <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
             {emptyIcon}
           </div>
@@ -57,7 +57,7 @@ export function DataTableShell({
     return (
       <div
         className={cn(
-          'min-h-[570px] overflow-x-auto transition-opacity',
+          'min-h-[320px] overflow-x-auto transition-opacity md:min-h-[570px]',
           isLoading && 'pointer-events-none opacity-60',
         )}
       >

@@ -15,7 +15,7 @@ const PAGE_LIMIT = 8
 const INITIAL_FILTER: SellerProductsFilter = {
   keyword: '',
   isActive: 'ALL',
-  certificateStatus: 'ALL',
+  certificateStatus: 'PENDING',
 }
 
 // Hook quản lý danh sách sản phẩm, bộ lọc, phân trang và bật/tắt mở bán nhanh

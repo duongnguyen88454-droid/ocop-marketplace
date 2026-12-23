@@ -1,0 +1,112 @@
+import { lazy } from 'react'
+
+// Lazy-load các Layout & trang Auth (chỉ tải khi truy cập đăng nhập / đăng ký)
+export const AuthLayout = lazy(() =>
+  import('@/layouts/auth/AuthLayout').then((m) => ({ default: m.AuthLayout })),
+)
+export const LoginPage = lazy(() =>
+  import('@/features/auth/pages/LoginPage').then((m) => ({
+    default: m.LoginPage,
+  })),
+)
+export const RegisterBuyerPage = lazy(() =>
+  import('@/features/auth/pages/RegisterBuyerPage').then((m) => ({
+    default: m.RegisterBuyerPage,
+  })),
+)
+export const RegisterHtxPage = lazy(() =>
+  import('@/features/auth/pages/RegisterHtxPage').then((m) => ({
+    default: m.RegisterHtxPage,
+  })),
+)
+
+// Lazy-load Layout & các trang Seller (HTX)
+export const SellerLayout = lazy(() =>
+  import('@/layouts/seller/SellerLayout').then((m) => ({
+    default: m.SellerLayout,
+  })),
+)
+export const SellerApplicationPage = lazy(() =>
+  import('@/features/producers/pages/SellerApplicationPage').then((m) => ({
+    default: m.SellerApplicationPage,
+  })),
+)
+export const SellerPage = lazy(() =>
+  import('@/pages/seller/SellerPage').then((m) => ({ default: m.SellerPage })),
+)
+export const SellerDashboardPage = lazy(() =>
+  import('@/pages/seller/SellerDashboardPage').then((m) => ({
+    default: m.SellerDashboardPage,
+  })),
+)
+export const SellerProductsPage = lazy(() =>
+  import('@/features/products/pages/SellerProductsPage').then((m) => ({
+    default: m.SellerProductsPage,
+  })),
+)
+export const SellerBatchesPage = lazy(() =>
+  import('@/features/products/pages/SellerBatchesPage').then((m) => ({
+    default: m.SellerBatchesPage,
+  })),
+)
+export const SellerOrdersPage = lazy(() =>
+  import('@/features/orders/pages/SellerOrdersPage').then((m) => ({
+    default: m.SellerOrdersPage,
+  })),
+)
+export const SellerWalletPage = lazy(() =>
+  import('@/pages/seller/SellerWalletPage').then((m) => ({
+    default: m.SellerWalletPage,
+  })),
+)
+export const SellerDisputesPage = lazy(() =>
+  import('@/pages/seller/SellerDisputesPage').then((m) => ({
+    default: m.SellerDisputesPage,
+  })),
+)
+
+// Lazy-load Layout & các trang Admin
+export const AdminLayout = lazy(() =>
+  import('@/layouts/admin/AdminLayout').then((m) => ({
+    default: m.AdminLayout,
+  })),
+)
+export const AdminPage = lazy(() =>
+  import('@/pages/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
+)
+export const AdminDashboardPage = lazy(() =>
+  import('@/pages/admin/AdminDashboardPage').then((m) => ({
+    default: m.AdminDashboardPage,
+  })),
+)
+export const AdminUsersPage = lazy(() =>
+  import('@/features/users/pages/AdminUsersPage').then((m) => ({
+    default: m.AdminUsersPage,
+  })),
+)
+export const AdminCooperativesPage = lazy(() =>
+  import('@/features/producers/pages/AdminCooperativesPage').then((m) => ({
+    default: m.AdminCooperativesPage,
+  })),
+)
+export const AdminCertificatesPage = lazy(() =>
+  import('@/features/producers/pages/AdminCertificatesPage').then((m) => ({
+    default: m.AdminCertificatesPage,
+  })),
+)
+export const AdminDisputesPage = lazy(() =>
+  import('@/pages/admin/AdminDisputesPage').then((m) => ({
+    default: m.AdminDisputesPage,
+  })),
+)
+export const AdminShippingRoutesPage = lazy(() =>
+  import('@/pages/admin/AdminShippingRoutesPage').then((m) => ({
+    default: m.AdminShippingRoutesPage,
+  })),
+)
+export const AdminMarketingPage = lazy(() =>
+  import('@/pages/admin/AdminMarketingPage').then((m) => ({
+    default: m.AdminMarketingPage,
+  })),
+)
+
