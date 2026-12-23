@@ -10,7 +10,7 @@ export function Footer() {
 
   return (
     <footer
-      className="relative overflow-hidden border-t border-border bg-cover bg-bottom bg-no-repeat text-foreground"
+      className={`relative overflow-hidden ${!isMobile ? "border-t" : ""} border-border bg-cover bg-bottom bg-no-repeat text-foreground`}
       style={{ backgroundImage: `url(${backgroundFooter})` }}
     >
       <div

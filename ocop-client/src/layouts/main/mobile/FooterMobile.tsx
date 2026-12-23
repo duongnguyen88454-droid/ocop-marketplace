@@ -64,17 +64,28 @@ export function FooterMobile() {
 
   return (
     <div className="relative mx-auto px-4 py-7">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <div className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <LeafIcon className="size-4" />
-          </div>
-          <span className="text-base font-bold text-primary">{BRAND.name}</span>
-        </div>
-        <p className="text-xs font-medium text-primary">{BRAND.slogan}</p>
-      </div>
 
       <div className="mt-4 border-t border-primary/15">
+
+        <FooterAccordionItem
+          title="Thông tin cơ bảng"
+          isOpen={openId === 'info'}
+          onToggle={() => toggle('info')}
+        >
+          <div className="flex items-center gap-2">
+            <div className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <LeafIcon className="size-3" />
+            </div>
+            <span className="text-base font-bold text-primary">{BRAND.name}</span>
+          </div>
+          <p className="text-xs font-small text-primary">{BRAND.slogan}</p>
+          <p className="text-xs leading-relaxed text-foreground/85">
+            Cầu nối thương mại điện tử sỉ trực tiếp giữa Hợp tác xã sản xuất đặc
+            sản vùng miền đạt chuẩn OCOP với doanh nghiệp thu mua toàn quốc.
+          </p>
+
+        </FooterAccordionItem>
+
         <FooterAccordionItem
           title="Bên mua sỉ"
           isOpen={openId === 'buyer'}
@@ -110,6 +121,6 @@ export function FooterMobile() {
         <span>© 2026 {BRAND.name} — Sàn TMĐT B2B Đặc sản vùng miền.</span>
         <span>{BRAND.slogan}</span>
       </div>
-    </div>
+    </div >
   )
 }

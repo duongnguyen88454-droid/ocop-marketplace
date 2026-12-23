@@ -29,6 +29,8 @@ export interface DrawerProps {
   blur?: boolean
   contained?: boolean
   className?: string
+  headerClassName?: string
+  closeButtonClassName?: string
 }
 
 const EXTENT: Record<DrawerSize, number> = { sm: 320, md: 420, lg: 560 }
@@ -59,6 +61,8 @@ export function Drawer({
   blur = false,
   contained = false,
   className,
+  headerClassName,
+  closeButtonClassName,
 }: DrawerProps) {
   const uid = React.useId()
   const panelRef = React.useRef<HTMLDivElement>(null)
@@ -212,7 +216,7 @@ export function Drawer({
             }}
             onDragEnd={onDragEnd}
             className={cn(
-              'absolute flex flex-col bg-background text-foreground shadow-2xl outline-none',
+              'absolute flex flex-col overflow-hidden bg-background text-foreground shadow-2xl outline-none',
               className,
             )}
             style={panelBox}
@@ -238,6 +242,7 @@ export function Drawer({
                   'relative shrink-0 px-5 pt-5 pb-3',
                   showCloseButton && 'pr-14',
                   swipeToClose && 'cursor-grab touch-none',
+                  headerClassName,
                 )}
               >
                 {title && (
@@ -264,7 +269,10 @@ export function Drawer({
                 type="button"
                 aria-label="Đóng"
                 onClick={() => setOpen(false)}
-                className="absolute top-4 right-4 z-10 flex size-8 cursor-pointer items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
+                className={cn(
+                  'absolute top-4 right-4 z-10 flex size-8 cursor-pointer items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary',
+                  closeButtonClassName,
+                )}
               >
                 <svg
                   width="13"

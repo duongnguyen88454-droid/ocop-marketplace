@@ -5,7 +5,9 @@ import { Link, useNavigate } from 'react-router'
 import { SearchBar } from '@/components/ui/search-bar'
 import { useIsMobileDevice } from '@/hooks'
 
-// Thanh điều hướng phụ chứa ô tìm kiếm và liên kết đơn hàng, giỏ hàng (ẩn link trên thiết bị Mobile)
+import { MainNavDesktop } from './desktop'
+
+// Thanh điều hướng phụ: Mobile chỉ có SearchBar; Desktop gồm Menu chuyển trang + SearchBar + Đơn hàng & Giỏ hàng cùng 1 hàng
 export function SubNavbar() {
   const navigate = useNavigate()
   const isMobile = useIsMobileDevice()
@@ -27,10 +29,10 @@ export function SubNavbar() {
           />
         </div>
       ) : (
-        <div className="mx-auto grid max-w-7xl grid-cols-[1fr_minmax(0,36rem)_1fr] items-center gap-3 px-6 py-2.5 lg:px-8">
-          <div aria-hidden="true" />
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-2.5 lg:px-8">
+          <MainNavDesktop />
 
-          <div className="w-full">
+          <div className="min-w-0 flex-1 max-w-md">
             <SearchBar
               value={keyword}
               onValueChange={setKeyword}
@@ -39,10 +41,10 @@ export function SubNavbar() {
             />
           </div>
 
-          <div className="flex items-center justify-end gap-5 text-sm font-medium text-foreground">
+          <div className="flex shrink-0 items-center justify-end gap-5 text-sm font-medium text-foreground">
             <Link
               to="/orders"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:text-primary"
             >
               <PackageIcon className="size-4 text-primary" />
               <span>Đơn hàng</span>
@@ -50,7 +52,7 @@ export function SubNavbar() {
 
             <Link
               to="/cart"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:text-primary"
             >
               <ShoppingCartIcon className="size-4 text-primary" />
               <span>Giỏ hàng</span>

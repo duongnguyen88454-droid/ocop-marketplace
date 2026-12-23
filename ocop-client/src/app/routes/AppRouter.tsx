@@ -16,8 +16,10 @@ import {
   AdminPage,
   AdminShippingRoutesPage,
   AdminUsersPage,
+  ArticlesPage,
   AuthLayout,
   LoginPage,
+  ProductsPage,
   RegisterBuyerPage,
   RegisterHtxPage,
   SellerApplicationPage,
@@ -29,6 +31,7 @@ import {
   SellerPage,
   SellerProductsPage,
   SellerWalletPage,
+  StoriesPage,
 } from './lazyPages'
 import { RoleRoute } from './RoleRoute'
 
@@ -48,6 +51,9 @@ export function AppRouter() {
 
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
+            <Route path="/products" element={<ProductsPage />} />
+            <Route path="/stories" element={<StoriesPage />} />
+            <Route path="/articles" element={<ArticlesPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
 

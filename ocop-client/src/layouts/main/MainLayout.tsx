@@ -1,8 +1,10 @@
 import { Outlet } from 'react-router'
+
 import { Footer } from './Footer'
 import { Navbar } from './Navbar'
+import { SubNavbar } from './SubNavbar'
 
-// Bố cục chính cho trang người dùng gồm thanh điều hướng, nội dung và chân trang
+// Bố cục chính cho trang người dùng gồm thanh điều hướng, thanh tìm kiếm/menu, nội dung và chân trang
 export function MainLayout() {
   return (
     <div
@@ -10,6 +12,7 @@ export function MainLayout() {
       className="flex min-h-screen flex-col bg-background text-foreground"
     >
       <Navbar />
+      <SubNavbar />
       <main className="flex-1">
         <Outlet />
       </main>

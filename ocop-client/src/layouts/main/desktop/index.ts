@@ -1,4 +1,5 @@
 export { FooterDesktop } from './FooterDesktop'
+export { MainNavDesktop } from './MainNavDesktop'
 export { NavbarAuthLinks } from './NavbarAuthLinks'
 export { NavbarDesktop } from './NavbarDesktop'
 export { NavbarUserMenu } from './NavbarUserMenu'

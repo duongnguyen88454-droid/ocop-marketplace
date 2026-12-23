@@ -1,5 +1,6 @@
 import {
   HomeIcon,
+  LeafIcon,
   PackageIcon,
   ShoppingCartIcon,
 } from 'lucide-react'
@@ -23,14 +24,26 @@ export function NavbarMobileDrawer({
 
   const closeDrawer = () => onOpenChange(false)
 
+  const drawerTitle = (
+    <div className="flex items-center gap-2.5">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
+        <LeafIcon className="size-4" />
+      </span>
+      <span className="truncate text-base font-bold tracking-tight text-primary-foreground">
+        {BRAND.name}
+      </span>
+    </div>
+  )
+
   return (
     <Drawer
       open={open}
       onOpenChange={onOpenChange}
       side="left"
       size="sm"
-      title={BRAND.name}
-      description={BRAND.slogan}
+      title={drawerTitle}
+      headerClassName="bg-linear-to-r from-primary-bright via-primary to-primary-bright py-4 text-primary-foreground"
+      closeButtonClassName="bg-primary-light/15 text-primary-foreground hover:bg-primary-light/25 hover:text-primary-foreground"
     >
       <nav aria-label="Menu di động" className="flex flex-col gap-1">
         <Link

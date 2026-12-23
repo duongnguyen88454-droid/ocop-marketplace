@@ -1,5 +1,22 @@
 import { lazy } from 'react'
 
+// Lazy-load các trang công khai phụ (Sản phẩm, Câu chuyện, Bài viết)
+export const ProductsPage = lazy(() =>
+  import('@/pages/common/ProductsPage').then((m) => ({
+    default: m.ProductsPage,
+  })),
+)
+export const StoriesPage = lazy(() =>
+  import('@/pages/common/StoriesPage').then((m) => ({
+    default: m.StoriesPage,
+  })),
+)
+export const ArticlesPage = lazy(() =>
+  import('@/pages/common/ArticlesPage').then((m) => ({
+    default: m.ArticlesPage,
+  })),
+)
+
 // Lazy-load các Layout & trang Auth (chỉ tải khi truy cập đăng nhập / đăng ký)
 export const AuthLayout = lazy(() =>
   import('@/layouts/auth/AuthLayout').then((m) => ({ default: m.AuthLayout })),
