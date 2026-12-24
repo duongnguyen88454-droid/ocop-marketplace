@@ -1,0 +1,5 @@
+export { ProductDetailGallery } from './ProductDetailGallery'
+export { ProductDetailInfo } from './ProductDetailInfo'
+export { ProductDetailTabs } from './ProductDetailTabs'
+export { ProductDetailView } from './ProductDetailView'
+export { ProductWholesaleTiers } from './ProductWholesaleTiers'

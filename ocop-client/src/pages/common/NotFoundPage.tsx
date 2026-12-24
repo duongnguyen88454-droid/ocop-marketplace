@@ -4,7 +4,7 @@ import notFoundImg from '@/assets/images/not-found.webp'
 
 export function NotFoundPage() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-card px-4 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center bg-card px-4 py-16 text-center">
       <img
         src={notFoundImg}
         alt="404 - Không tìm thấy trang"

@@ -2,7 +2,6 @@ import { useState } from 'react'
 
 import { FilterAccordionGroup } from './FilterAccordionGroup'
 import { PriceRangeFilter } from './PriceRangeFilter'
-import type { CatalogProduct } from './types'
 
 interface RegionOption {
   label: string
@@ -121,7 +120,7 @@ export function ProductFilterControls({
       {regionOptions.length > 0 && (
         <FilterAccordionGroup
           id={`${uid}-region`}
-          title="Vùng miền"
+          title="Tỉnh / Thành phố"
           isOpen={!!openGroups.region}
           onToggle={() => toggleGroup('region')}
         >
@@ -169,6 +168,4 @@ export function ProductFilterControls({
     </div>
   )
 }
-
-export type { CatalogProduct }
 

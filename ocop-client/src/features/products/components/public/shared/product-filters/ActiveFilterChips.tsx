@@ -1,11 +1,7 @@
 import { XIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
-export interface ActiveFilterChip {
-  key: string
-  label: string
-  onRemove: () => void
-}
+import type { ActiveFilterChip } from '../../../../types/publicProduct.types'
 
 interface ActiveFilterChipsProps {
   chips: ActiveFilterChip[]
@@ -45,7 +41,7 @@ export function ActiveFilterChips({
           exit={reduce ? undefined : { height: 0, opacity: 0 }}
           className="overflow-hidden"
         >
-          <div className="mb-4 flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <AnimatePresence initial={false}>{chipButtons}</AnimatePresence>
 
             <button

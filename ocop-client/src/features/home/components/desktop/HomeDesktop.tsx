@@ -6,7 +6,18 @@ export function HomeDesktop() {
   return (
     <div className="mx-auto max-w-7xl space-y-10 px-6 py-6 lg:px-8">
       <HomeHeroCarousel />
-      <HomeRelatedProducts />
+      <HomeRelatedProducts
+        title="Sản phẩm đang hot"
+        viewMoreTo="/products?sortBy=best_selling"
+      />
+      <HomeRelatedProducts
+        title="Đặc sản theo vùng miền"
+        viewMoreTo="/products"
+      />
+      <HomeRelatedProducts
+        title="Ưu đãi & Giảm giá sỉ"
+        viewMoreTo="/products?sortBy=price_asc"
+      />
     </div>
   )
 }

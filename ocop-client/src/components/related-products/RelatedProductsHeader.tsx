@@ -1,7 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
-import type { RelatedProductTab } from './types'
+import type { RelatedProductTab } from '@/types'
 
 interface RelatedProductsHeaderProps {
   uid: string

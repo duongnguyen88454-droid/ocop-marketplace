@@ -2,25 +2,36 @@ import { useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Link } from 'react-router'
 
-import type { RelatedProduct } from './types'
+import { cn } from '@/lib/utils'
 
-interface RelatedProductCardProps {
-  product: RelatedProduct
-  index: number
-  isAdding: boolean
-  isAdded: boolean
-  onQuickAdd: (product: RelatedProduct) => void
+export interface ProductCardData {
+  id: string
+  title: string
+  price: number
+  compareAtPrice?: number
+  weightKg?: number
+  badge?: string
+  metaText?: string
+  image?: string
+  to?: string
+}
+
+export interface ProductCardProps {
+  product: ProductCardData
+  index?: number
+  className?: string
 }
 
 function formatPriceVnd(amount: number) {
   return `${amount.toLocaleString('vi-VN')}đ`
 }
 
-// Thẻ hiển thị 1 sản phẩm OCOP dùng chung (ảnh vuông, badge, nút thêm nhanh, giá VNĐ, MOQ, đánh giá sao)
-export function RelatedProductCard({
+// Component thẻ sản phẩm chuẩn dùng chung toàn dự án (Trang chủ, Danh sách sản phẩm, Gian hàng HTX...)
+export function ProductCard({
   product,
-  index,
-}: RelatedProductCardProps) {
+  index = 0,
+  className,
+}: ProductCardProps) {
   const reduce = !!useReducedMotion()
   const [imageBroken, setImageBroken] = useState(false)
   const hasImage = Boolean(product.image) && !imageBroken
@@ -40,14 +51,14 @@ export function RelatedProductCard({
 
   return (
     <motion.li
-      className="group w-[72%] shrink-0 snap-start @[480px]:w-[45%] @[760px]:w-[calc((100%-3rem)/4)]"
-      initial={reduce ? false : { opacity: 0, y: 12 }}
+      initial={reduce ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.35,
-        delay: reduce ? 0 : index * 0.04,
+        duration: 0.3,
+        delay: reduce ? 0 : Math.min(index, 8) * 0.03,
         ease: [0.22, 1, 0.36, 1],
       }}
+      className={cn('group min-w-0', className)}
     >
       <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-muted">
         {hasImage ? (
@@ -74,23 +85,26 @@ export function RelatedProductCard({
         {titleNode}
 
         <div className="flex items-baseline justify-between gap-2">
-          {product.weightKg !== undefined ? (
-            <span className="text-xs font-medium text-muted-foreground tabular-nums">
-              {product.weightKg} kg
-            </span>
-          ) : (
-            <span />
-          )}
+          <span className="truncate text-xs font-medium text-muted-foreground tabular-nums">
+            {product.weightKg !== undefined
+              ? `${product.weightKg} kg`
+              : 'nhớ thêm trường weightKg vào API'}
+          </span>
 
           <div className="flex items-baseline justify-end gap-2">
             <span className="text-sm font-bold text-primary tabular-nums">
               {formatPriceVnd(product.price)}
             </span>
+            {product.compareAtPrice && (
+              <span className="text-xs text-muted-foreground tabular-nums line-through">
+                {formatPriceVnd(product.compareAtPrice)}
+              </span>
+            )}
           </div>
         </div>
 
         {product.metaText && (
-          <p className="truncate text-left text-xs text-muted-foreground">
+          <p className="truncate text-xs text-muted-foreground">
             {product.metaText}
           </p>
         )}

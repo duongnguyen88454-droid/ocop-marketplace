@@ -18,7 +18,10 @@ import {
   AdminUsersPage,
   ArticlesPage,
   AuthLayout,
+  CartPage,
+  CooperativeDetailPage,
   LoginPage,
+  ProductDetailPage,
   ProductsPage,
   RegisterBuyerPage,
   RegisterHtxPage,
@@ -52,9 +55,14 @@ export function AppRouter() {
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/products" element={<ProductsPage />} />
+            <Route path="/products/:productId" element={<ProductDetailPage />} />
+            <Route
+              path="/cooperatives/:coopId"
+              element={<CooperativeDetailPage />}
+            />
+            <Route path="/cart" element={<CartPage />} />
             <Route path="/stories" element={<StoriesPage />} />
             <Route path="/articles" element={<ArticlesPage />} />
-            <Route path="*" element={<NotFoundPage />} />
           </Route>
 
           <Route element={<RoleRoute allowedRoles={['HTX']} />}>
@@ -87,6 +95,10 @@ export function AppRouter() {
               />
               <Route path="marketing" element={<AdminMarketingPage />} />
             </Route>
+          </Route>
+
+          <Route element={<MainLayout plain />}>
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
       </Suspense>

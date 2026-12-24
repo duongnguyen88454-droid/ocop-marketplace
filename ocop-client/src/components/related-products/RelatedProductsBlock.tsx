@@ -1,26 +1,23 @@
 import * as React from 'react'
 import { animate, motion, useReducedMotion } from 'motion/react'
 
+import { ProductCard } from '@/components/ui/product-card'
 import { cn } from '@/lib/utils'
+import type { RelatedProductsBlockProps } from '@/types'
 
-import { RelatedProductCard } from './RelatedProductCard'
 import { RelatedProductsHeader } from './RelatedProductsHeader'
-import type { RelatedProduct, RelatedProductsBlockProps } from './types'
 
-// Khối danh sách sản phẩm trượt ngang có tab chuyển nhóm (dựa trên @reactframe/related-products-block)
+// Khối danh sách sản phẩm trượt ngang (dùng component ProductCard chuẩn)
 export function RelatedProductsBlock({
   title,
   tabs,
   viewMoreTo,
   viewMoreLabel,
-  onAddToCart,
   className,
 }: RelatedProductsBlockProps) {
   const reduce = !!useReducedMotion()
   const uid = React.useId()
   const [activeTabId, setActiveTabId] = React.useState(tabs[0]?.id ?? '')
-  const [addingId, setAddingId] = React.useState<string | null>(null)
-  const [addedMap, setAddedMap] = React.useState<Record<string, boolean>>({})
   const [progress, setProgress] = React.useState({
     start: 0,
     size: 1,
@@ -87,27 +84,12 @@ export function RelatedProductsBlock({
     }
   }
 
-  const handleQuickAdd = async (product: RelatedProduct) => {
-    if (addingId) return
-    setAddingId(product.id)
-    try {
-      await (onAddToCart
-        ? onAddToCart(product)
-        : new Promise((resolve) => setTimeout(resolve, reduce ? 0 : 400)))
-      setAddedMap((prev) => ({ ...prev, [product.id]: true }))
-    } finally {
-      setAddingId(null)
-    }
-  }
-
   const productCards = products.map((product, index) => (
-    <RelatedProductCard
+    <ProductCard
       key={`${activeTabId}-${product.id}`}
       product={product}
       index={index}
-      isAdding={addingId === product.id}
-      isAdded={!!addedMap[product.id]}
-      onQuickAdd={(item) => void handleQuickAdd(item)}
+      className="w-[72%] shrink-0 snap-start @[480px]:w-[45%] @[760px]:w-[calc((100%-3rem)/4)]"
     />
   ))
 
@@ -155,4 +137,3 @@ export function RelatedProductsBlock({
     </section>
   )
 }
-

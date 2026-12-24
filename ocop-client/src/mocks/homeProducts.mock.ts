@@ -1,5 +1,5 @@
 import tempImage from '@/assets/images/tempImage.png'
-import type { RelatedProductTab } from '@/components/related-products'
+import type { RelatedProductTab } from '@/types'
 
 // Dữ liệu mẫu danh sách sản phẩm nổi bật trang chủ (sẽ thay bằng API GET /api/v1/products)
 export const MOCK_HOME_PRODUCT_TABS: RelatedProductTab[] = [
@@ -17,7 +17,7 @@ export const MOCK_HOME_PRODUCT_TABS: RelatedProductTab[] = [
         image: tempImage,
         badge: 'OCOP 5 sao',
         metaText: 'MOQ: 10 · HTX Chè Tân Cương',
-        to: '/products',
+        to: '/products/best-sellers',
       },
       {
         id: 'sp-2',
@@ -29,7 +29,7 @@ export const MOCK_HOME_PRODUCT_TABS: RelatedProductTab[] = [
         image: tempImage,
         badge: 'OCOP 4 sao',
         metaText: 'MOQ: 12 · HTX Nông Nghiệp Sơn La',
-        to: '/products',
+        to: '/products/sp-2',
       },
       {
         id: 'sp-3',
@@ -41,7 +41,7 @@ export const MOCK_HOME_PRODUCT_TABS: RelatedProductTab[] = [
         image: tempImage,
         badge: 'OCOP 4 sao',
         metaText: 'MOQ: 20 · HTX Cà Phê Ea Tân',
-        to: '/products',
+        to: '/products/sp-3',
       },
       {
         id: 'sp-4',
@@ -53,7 +53,7 @@ export const MOCK_HOME_PRODUCT_TABS: RelatedProductTab[] = [
         image: tempImage,
         badge: 'OCOP 5 sao',
         metaText: 'MOQ: 5 · HTX Nước Mắm Khải Hoàn',
-        to: '/products',
+        to: '/products/sp-4',
       },
       {
         id: 'sp-5',
@@ -65,7 +65,7 @@ export const MOCK_HOME_PRODUCT_TABS: RelatedProductTab[] = [
         image: tempImage,
         badge: 'OCOP 4 sao',
         metaText: 'MOQ: 15 · HTX Điều Bù Đăng',
-        to: '/products',
+        to: '/products/sp-5',
       },
       {
         id: 'sp-6',
@@ -77,7 +77,7 @@ export const MOCK_HOME_PRODUCT_TABS: RelatedProductTab[] = [
         image: tempImage,
         badge: 'OCOP 5 sao',
         metaText: 'MOQ: 20 · HTX Lúa Gạo Sóc Trăng',
-        to: '/products',
+        to: '/products/sp-6',
       },
     ],
   },
@@ -95,7 +95,7 @@ export const MOCK_HOME_PRODUCT_TABS: RelatedProductTab[] = [
         image: tempImage,
         badge: 'OCOP 5 sao',
         metaText: 'MOQ: 10 · HTX Chè Tân Cương',
-        to: '/products',
+        to: '/products/ocop-5-star',
       },
       {
         id: 'sp-4',
@@ -107,7 +107,7 @@ export const MOCK_HOME_PRODUCT_TABS: RelatedProductTab[] = [
         image: tempImage,
         badge: 'OCOP 5 sao',
         metaText: 'MOQ: 5 · HTX Nước Mắm Khải Hoàn',
-        to: '/products',
+        to: '/products/sp-4',
       },
       {
         id: 'sp-6',
@@ -119,7 +119,7 @@ export const MOCK_HOME_PRODUCT_TABS: RelatedProductTab[] = [
         image: tempImage,
         badge: 'OCOP 5 sao',
         metaText: 'MOQ: 20 · HTX Lúa Gạo Sóc Trăng',
-        to: '/products',
+        to: '/products/sp-6',
       },
       {
         id: 'sp-7',
@@ -131,7 +131,7 @@ export const MOCK_HOME_PRODUCT_TABS: RelatedProductTab[] = [
         image: tempImage,
         badge: 'OCOP 5 sao',
         metaText: 'MOQ: 3 · HTX Yến Sào Nha Trang',
-        to: '/products',
+        to: '/products/sp-7',
       },
     ],
   },

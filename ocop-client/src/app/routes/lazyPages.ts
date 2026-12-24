@@ -6,6 +6,21 @@ export const ProductsPage = lazy(() =>
     default: m.ProductsPage,
   })),
 )
+export const ProductDetailPage = lazy(() =>
+  import('@/pages/common/ProductDetailPage').then((m) => ({
+    default: m.ProductDetailPage,
+  })),
+)
+export const CooperativeDetailPage = lazy(() =>
+  import('@/pages/common/CooperativeDetailPage').then((m) => ({
+    default: m.CooperativeDetailPage,
+  })),
+)
+export const CartPage = lazy(() =>
+  import('@/pages/common/CartPage').then((m) => ({
+    default: m.CartPage,
+  })),
+)
 export const StoriesPage = lazy(() =>
   import('@/pages/common/StoriesPage').then((m) => ({
     default: m.StoriesPage,

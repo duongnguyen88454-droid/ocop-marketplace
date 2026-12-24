@@ -1,4 +1,4 @@
-import { ProductFiltersSidebar } from '@/components/product-filters'
+import { ProductFiltersSidebar } from '../shared/product-filters'
 
 import { usePublicProductsCatalog } from '../../../hooks/public/usePublicProductsCatalog'
 
@@ -7,7 +7,7 @@ export function ProductsCatalogDesktop() {
   const products = usePublicProductsCatalog()
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-6 py-3 lg:px-8">
       <ProductFiltersSidebar title="Sản phẩm OCOP" products={products} />
     </div>
   )
