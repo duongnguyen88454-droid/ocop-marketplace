@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 
 import { AddressLocationPicker } from '@/components/map/AddressLocationPicker'
-import type { Coordinates } from '@/components/map/geoapify'
+import type { Coordinates } from '@/types/geo.types'
 import { Base64ImageUpload } from '@/components/upload/Base64ImageUpload'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

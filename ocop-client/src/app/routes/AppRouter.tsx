@@ -18,6 +18,8 @@ import {
   AdminUsersPage,
   ArticlesPage,
   AuthLayout,
+  BuyerOrderDetailPage,
+  BuyerOrdersPage,
   CartPage,
   CheckoutPage,
   CooperativeDetailPage,
@@ -63,6 +65,8 @@ export function AppRouter() {
             />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/orders" element={<BuyerOrdersPage />} />
+            <Route path="/orders/:orderId" element={<BuyerOrderDetailPage />} />
             <Route path="/stories" element={<StoriesPage />} />
             <Route path="/articles" element={<ArticlesPage />} />
           </Route>
