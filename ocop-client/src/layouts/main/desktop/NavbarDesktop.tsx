@@ -14,7 +14,7 @@ interface NavbarDesktopProps {
 // Thanh điều hướng dành riêng cho thiết bị Laptop / Desktop
 export function NavbarDesktop({ user }: NavbarDesktopProps) {
   return (
-    <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-3 lg:px-8">
+    <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 lg:px-5">
       <Link to="/" className="flex items-center gap-2.5">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
           <LeafIcon className="size-5" />

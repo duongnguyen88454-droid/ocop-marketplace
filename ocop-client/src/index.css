@@ -84,8 +84,8 @@
 }
 
 :root {
-    /* 60% Background Main (Warm Rice Cream) & Pure White Surface */
-    --background: #F3EFE6;
+    /* 60% Background Main (Ivory White / Trắng ngà) & Pure White Surface */
+    --background: #F8F6F1;
     --foreground: #1F2937;
 
     --card: #FFFFFF;
@@ -104,7 +104,7 @@
     --secondary: #E8F5E9;
     --secondary-foreground: #1B5E20;
 
-    --muted: #ECE6DA;
+    --muted: #F2EFE9;
     --muted-foreground: #6B7280;
 
     --accent: #E8F5E9;
@@ -113,8 +113,8 @@
     --destructive: #BE123C;
     --destructive-foreground: #FFFFFF;
 
-    --border: #E0D9CC;
-    --input: #E0D9CC;
+    --border: #EAE6DE;
+    --input: #E2DDD3;
     --ring: #2E7D32;
 
     /* 10% Accent / CTA (Terracotta Orange), Hover (Deep Rust), Highlight (Turmeric Amber) */

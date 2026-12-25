@@ -30,7 +30,7 @@ export function CooperativeProductsTab({
   )
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       {bestSellers.length > 0 && (
         <RelatedProductsBlock
           title="Sản phẩm bán chạy của HTX"
@@ -38,7 +38,7 @@ export function CooperativeProductsTab({
         />
       )}
 
-      <div className="grid grid-cols-1 gap-6 border-t border-border pt-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside aria-label="Bộ lọc sản phẩm của HTX">
           <CooperativeFilterBar coopId={coopId} />
         </aside>

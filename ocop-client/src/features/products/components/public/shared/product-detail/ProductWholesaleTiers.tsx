@@ -12,13 +12,13 @@ function formatPriceVnd(amount: number) {
   return `${amount.toLocaleString('vi-VN')}đ`
 }
 
-// Bảng giá bán sỉ bậc thang (highlight bậc đang áp dụng, bấm vào từng bậc để chọn nhanh số lượng)
+// Bảng giá bán sỉ xếp dọc từng dòng toàn chiều rộng (highlight bậc đang áp dụng bằng nền xanh nhạt + viền xanh)
 export function ProductWholesaleTiers({
   tiers,
   activeMinQuantity,
   onSelectQuantity,
 }: ProductWholesaleTiersProps) {
-  const tierCards = tiers.map((tier, index) => {
+  const tierRows = tiers.map((tier, index) => {
     const nextTier = tiers[index + 1]
     const rangeLabel = nextTier
       ? `${tier.minQuantity} – ${nextTier.minQuantity - 1} SP`
@@ -31,18 +31,16 @@ export function ProductWholesaleTiers({
         type="button"
         onClick={() => onSelectQuantity(tier.minQuantity)}
         className={cn(
-          'flex cursor-pointer flex-col items-start rounded-sm border-[0.5px] p-2.5 text-left transition-all',
+          'flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-3 text-sm transition-all',
           isActive
-            ? 'border-primary bg-primary-light/70'
-            : 'border-border bg-card hover:border-primary/40',
+            ? 'border border-primary bg-primary-light/70'
+            : 'border border-transparent bg-muted/70 hover:bg-muted',
         )}
       >
-        <span className="text-xs font-medium text-muted-foreground">
-          {rangeLabel}
-        </span>
+        <span className="font-medium text-foreground">{rangeLabel}</span>
         <span
           className={cn(
-            'mt-1 text-sm font-bold tabular-nums',
+            'text-base font-bold tabular-nums',
             isActive ? 'text-primary' : 'text-foreground',
           )}
         >
@@ -53,14 +51,9 @@ export function ProductWholesaleTiers({
   })
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Bảng giá bán sỉ bậc thang
-        </span>
-      </div>
-      <div className="grid grid-cols-5 gap-1.5">{tierCards}</div>
+    <div className="space-y-2.5">
+      <p className="text-sm font-semibold text-foreground">Bảng giá bán sỉ</p>
+      <div className="flex flex-col gap-2">{tierRows}</div>
     </div>
   )
 }
-

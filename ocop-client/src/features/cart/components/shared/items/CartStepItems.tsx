@@ -1,17 +1,23 @@
-import { ShoppingBagIcon } from 'lucide-react'
+import { InfoIcon, ShoppingBagIcon } from 'lucide-react'
+import { Link } from 'react-router'
 
 import type { CartResponse } from '../../../types/cart.types'
+import { CartCircleCheckbox } from './CartCircleCheckbox'
 import { CartGroupCard } from './CartGroupCard'
 
 interface CartStepItemsProps {
   cart: CartResponse
   selectedIds: string[]
+  allSelected: boolean
   selectedCount: number
+  selectedCoopCount: number
   selectedSubtotal: number
+  onToggleAll: () => void
   onToggleGroup: (coopId: string) => void
   onToggleItem: (itemId: string) => void
   onUpdateQuantity: (itemId: string, nextQuantity: number) => void
   onRemoveItem: (itemId: string) => void
+  onRemoveSelected: () => void
   onProceedToCheckout: () => void
 }
 
@@ -19,27 +25,37 @@ function formatPriceVnd(amount: number) {
   return `${amount.toLocaleString('vi-VN')}đ`
 }
 
-// Bước 1: Danh sách sản phẩm trong giỏ gom theo từng HTX + khung tạm tính bên phải
+// Danh sách sản phẩm trong giỏ gom theo từng HTX + cột tóm tắt đơn hàng bên phải
 export function CartStepItems({
   cart,
   selectedIds,
+  allSelected,
   selectedCount,
+  selectedCoopCount,
   selectedSubtotal,
+  onToggleAll,
   onToggleGroup,
   onToggleItem,
   onUpdateQuantity,
   onRemoveItem,
+  onRemoveSelected,
   onProceedToCheckout,
 }: CartStepItemsProps) {
   if (cart.groups.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-6 py-16 text-center">
+      <div className="flex flex-col items-center justify-center py-16 text-center">
         <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-primary-light text-primary">
           <ShoppingBagIcon className="size-7" />
         </span>
         <h2 className="text-lg font-semibold text-foreground">
           Giỏ hàng của bạn đang trống
         </h2>
+        <Link
+          to="/products"
+          className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+        >
+          Tiếp tục mua sắm
+        </Link>
       </div>
     )
   }
@@ -57,54 +73,78 @@ export function CartStepItems({
   ))
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="space-y-4">{groupCards}</div>
-
-      <aside
-        aria-label="Tóm tắt giỏ hàng"
-        className="sticky top-6 space-y-4 rounded-sm border border-border bg-card p-5 shadow-xs"
-      >
-        <h2 className="text-base font-semibold text-foreground">
-          Tóm tắt đơn sỉ
-        </h2>
-
-        <div className="space-y-2.5 text-sm">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span>Số dòng sản phẩm đã chọn</span>
-            <span className="font-medium text-foreground tabular-nums">
-              {selectedCount} / {cart.totalItems}
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div>
+        <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
+          <div className="flex items-center gap-3">
+            <CartCircleCheckbox
+              checked={allSelected}
+              ariaLabel="Chọn tất cả sản phẩm trong giỏ hàng"
+              onChange={onToggleAll}
+            />
+            <span className="text-sm font-medium text-foreground">
+              Chọn tất cả ({cart.totalItems})
             </span>
           </div>
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span>Phí vận chuyển</span>
-            <span className="text-xs text-muted-foreground">
+
+          <button
+            type="button"
+            disabled={selectedCount === 0}
+            onClick={onRemoveSelected}
+            className="cursor-pointer text-sm text-muted-foreground transition-colors hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Xóa đã chọn
+          </button>
+        </div>
+
+        <div>{groupCards}</div>
+      </div>
+
+      <aside aria-label="Tóm tắt đơn hàng" className="sticky top-6 lg:pl-2">
+        <h2 className="text-lg font-bold text-foreground">Tóm tắt đơn hàng</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {selectedCount} sản phẩm từ {selectedCoopCount} HTX
+        </p>
+
+        <div className="my-4 border-b border-border" />
+
+        <div className="space-y-4">
+          <div>
+            <p className="text-xs text-muted-foreground">Tiền hàng</p>
+            <p className="mt-1 text-base font-bold text-foreground tabular-nums">
+              {formatPriceVnd(selectedSubtotal)}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs text-muted-foreground">Phí vận chuyển</p>
+            <p className="mt-1 text-sm text-foreground">
               Tính ở bước tiếp theo
-            </span>
+            </p>
           </div>
         </div>
 
-        <div className="border-t border-border pt-3">
-          <div className="flex items-baseline justify-between">
-            <span className="text-sm font-medium text-foreground">
-              Tạm tính
-            </span>
-            <span className="text-2xl font-bold text-primary tabular-nums">
-              {formatPriceVnd(selectedSubtotal)}
-            </span>
-          </div>
+        <div className="my-4 border-b border-border" />
+
+        <div>
+          <p className="text-xs text-muted-foreground">Tạm tính</p>
+          <p className="mt-1 text-2xl font-bold text-foreground tabular-nums">
+            {formatPriceVnd(selectedSubtotal)}
+          </p>
         </div>
 
         <button
           type="button"
           disabled={selectedCount === 0}
           onClick={onProceedToCheckout}
-          className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-5 inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Tiến hành đặt hàng ({selectedCount})
+          Đặt hàng ({selectedCount})
         </button>
 
-        <p className="text-center text-xs text-muted-foreground">
-          Đơn hàng đa HTX sẽ tự động tách theo từng Hợp tác xã ở bước xác nhận.
+        <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+          <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
+          <span>Đơn hàng được tách theo từng HTX.</span>
         </p>
       </aside>
     </div>

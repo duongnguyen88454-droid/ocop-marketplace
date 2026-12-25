@@ -41,7 +41,9 @@ export function CooperativeProductGrid({
         price: product.minUnitPrice,
         weightKg: product.weightKg,
         badge: `OCOP ${product.ocopStar} sao`,
-        metaText: `MOQ: ${product.moq} · ${product.cooperativeName}`,
+        provinceCode: product.provinceCode,
+        moq: product.moq,
+        cooperativeName: product.cooperativeName,
         image: product.thumbnailUrl ?? undefined,
         to: `/products/${product.id}`,
       }}

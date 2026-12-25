@@ -8,6 +8,9 @@ export interface RelatedProduct {
   reviews: number
   image?: string
   badge?: string
+  provinceCode?: string
+  moq?: number
+  cooperativeName?: string
   metaText?: string
   to?: string
 }

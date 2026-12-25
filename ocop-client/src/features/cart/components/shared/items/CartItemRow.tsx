@@ -5,6 +5,7 @@ import type {
   CartItem,
   CartItemUnavailableReason,
 } from '../../../types/cart.types'
+import { CartCircleCheckbox } from './CartCircleCheckbox'
 import { CartQuantityControl } from './CartQuantityControl'
 
 const UNAVAILABLE_LABELS: Record<CartItemUnavailableReason, string> = {
@@ -22,7 +23,7 @@ interface CartItemRowProps {
   onRemove: (itemId: string) => void
 }
 
-// Một dòng sản phẩm trong giỏ hàng (checkbox, ảnh, thông tin, cảnh báo, số lượng, thành tiền, nút xóa)
+// Một dòng sản phẩm trong giỏ hàng: checkbox + ảnh + thông tin + nút xóa ở góc trên phải, bộ số lượng + thành tiền ở góc dưới phải
 export function CartItemRow({
   item,
   isSelected,
@@ -35,50 +36,64 @@ export function CartItemRow({
     : null
 
   return (
-    <li className="flex flex-col gap-4 border-t border-border p-4 sm:flex-row sm:items-center">
-      <div className="flex min-w-0 flex-1 items-start gap-3">
-        <input
-          type="checkbox"
-          checked={isSelected}
-          disabled={!item.isAvailable}
-          onChange={() => onToggle(item.itemId)}
-          aria-label={`Chọn ${item.productName}`}
-          className="mt-1 size-4 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-40"
-        />
-
-        <div className="size-16 shrink-0 overflow-hidden rounded-xs border border-border bg-muted">
-          {item.thumbnailUrl && (
-            <img
-              src={item.thumbnailUrl}
-              alt={item.productName}
-              className="size-full object-cover"
+    <li className="space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3.5">
+          <div className="pt-1">
+            <CartCircleCheckbox
+              checked={isSelected}
+              disabled={!item.isAvailable}
+              ariaLabel={`Chọn ${item.productName}`}
+              onChange={() => onToggle(item.itemId)}
             />
-          )}
-        </div>
+          </div>
 
-        <div className="min-w-0 flex-1">
-          <Link
-            to={`/products/${item.productId}`}
-            className="line-clamp-2 text-sm font-semibold text-foreground transition-colors hover:text-primary"
-          >
-            {item.productName}
-          </Link>
+          <div className="size-20 shrink-0 overflow-hidden rounded-xl border border-border/60 bg-muted">
+            {item.thumbnailUrl && (
+              <img
+                src={item.thumbnailUrl}
+                alt={item.productName}
+                className="size-full object-cover"
+              />
+            )}
+          </div>
 
-          <p className="mt-1 text-xs text-muted-foreground">
-            Đơn giá: {item.unitPrice.toLocaleString('vi-VN')}đ/SP · MOQ:{' '}
-            {item.moq} SP · Kho: {item.availableStock} SP
-          </p>
+          <div className="min-w-0 flex-1 space-y-1">
+            <Link
+              to={`/products/${item.productId}`}
+              className="line-clamp-2 text-sm font-semibold text-foreground transition-colors hover:text-primary"
+            >
+              {item.productName}
+            </Link>
 
-          {!item.isAvailable && warningText && (
-            <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-destructive">
-              <AlertCircleIcon className="size-3.5 shrink-0" />
-              <span>{warningText}</span>
+            <p className="text-sm text-foreground tabular-nums">
+              {item.unitPrice.toLocaleString('vi-VN')}đ/SP
             </p>
-          )}
+
+            <p className="text-xs text-muted-foreground tabular-nums">
+              MOQ: {item.moq} · Kho: {item.availableStock}
+            </p>
+
+            {!item.isAvailable && warningText && (
+              <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-destructive">
+                <AlertCircleIcon className="size-3.5 shrink-0" />
+                <span>{warningText}</span>
+              </p>
+            )}
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => onRemove(item.itemId)}
+          aria-label={`Xóa ${item.productName}`}
+          className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+        >
+          <Trash2Icon className="size-4" />
+        </button>
       </div>
 
-      <div className="flex items-center justify-between gap-4 sm:justify-end">
+      <div className="flex items-center justify-end gap-5">
         <CartQuantityControl
           productName={item.productName}
           quantity={item.quantity}
@@ -88,20 +103,10 @@ export function CartItemRow({
           onChange={(nextQty) => onUpdateQuantity(item.itemId, nextQty)}
         />
 
-        <p className="min-w-24 text-right text-sm font-bold text-primary tabular-nums">
+        <p className="min-w-28 text-right text-base font-bold text-foreground tabular-nums">
           {item.lineTotal.toLocaleString('vi-VN')}đ
         </p>
-
-        <button
-          type="button"
-          onClick={() => onRemove(item.itemId)}
-          aria-label={`Xóa ${item.productName}`}
-          className="grid size-8 cursor-pointer place-items-center rounded-xs border border-border text-muted-foreground transition-colors hover:border-destructive/40 hover:text-destructive"
-        >
-          <Trash2Icon className="size-4" />
-        </button>
       </div>
     </li>
   )
 }
-

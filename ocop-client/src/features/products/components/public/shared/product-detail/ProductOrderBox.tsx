@@ -19,7 +19,7 @@ interface ProductOrderBoxProps {
   onAddClick: () => void
 }
 
-// Khối chọn số lượng đặt sỉ, tạm tính và nút thêm vào giỏ hàng
+// Khối chọn số lượng đặt sỉ (2 nút tròn +/- + ô nhập số tự do kiểm tra MOQ khi blur), tạm tính và nút thêm vào giỏ
 export function ProductOrderBox({
   quantity,
   moq,
@@ -65,22 +65,23 @@ export function ProductOrderBox({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-foreground">
-            Số lượng đặt sỉ:
+    <div className="space-y-4">
+      <div className="flex items-end justify-between gap-4">
+        <div className="space-y-2">
+          <span className="block text-sm text-muted-foreground">
+            Số lượng đặt sỉ
           </span>
-          <div className="inline-flex items-center rounded-lg border border-input bg-background">
+          <div className="inline-flex items-center gap-2">
             <button
               type="button"
               aria-label="Giảm số lượng"
               disabled={quantity <= moq}
               onClick={() => handleStep(-1)}
-              className="grid size-9 cursor-pointer place-items-center text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+              className="grid size-10 cursor-pointer place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
             >
               <MinusIcon className="size-4" />
             </button>
+
             <input
               type="text"
               inputMode="numeric"
@@ -95,14 +96,15 @@ export function ProductOrderBox({
                   event.currentTarget.blur()
                 }
               }}
-              className="h-9 w-16 border-x border-input bg-transparent text-center text-sm font-semibold text-foreground tabular-nums outline-none"
+              className="h-10 w-14 bg-transparent text-center text-base font-bold text-foreground tabular-nums outline-none"
             />
+
             <button
               type="button"
               aria-label="Tăng số lượng"
               disabled={quantity >= maxStock}
               onClick={() => handleStep(1)}
-              className="grid size-9 cursor-pointer place-items-center text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+              className="grid size-10 cursor-pointer place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
             >
               <PlusIcon className="size-4" />
             </button>
@@ -111,7 +113,7 @@ export function ProductOrderBox({
 
         <div className="text-right">
           <p className="text-xs text-muted-foreground">Tạm tính</p>
-          <p className="text-lg font-bold text-primary tabular-nums">
+          <p className="text-xl font-bold text-primary tabular-nums">
             {subtotal.toLocaleString('vi-VN')}đ
           </p>
         </div>
@@ -121,7 +123,7 @@ export function ProductOrderBox({
         type="button"
         disabled={isAdding || isOutOfStock}
         onClick={onAddClick}
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isAdding ? (
           <Loader2Icon className="size-4 animate-spin" />
@@ -140,4 +142,3 @@ export function ProductOrderBox({
     </div>
   )
 }
-

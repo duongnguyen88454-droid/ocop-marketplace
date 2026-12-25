@@ -19,6 +19,7 @@ import {
   ArticlesPage,
   AuthLayout,
   CartPage,
+  CheckoutPage,
   CooperativeDetailPage,
   LoginPage,
   ProductDetailPage,
@@ -61,6 +62,7 @@ export function AppRouter() {
               element={<CooperativeDetailPage />}
             />
             <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/stories" element={<StoriesPage />} />
             <Route path="/articles" element={<ArticlesPage />} />
           </Route>

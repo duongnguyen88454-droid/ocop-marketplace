@@ -47,3 +47,13 @@ export interface UpdateCartItemPayload {
   quantity: number
 }
 
+// Các phương thức thanh toán khả dụng ở bước thanh toán
+export type PaymentMethodId = 'BANK_TRANSFER_ESCROW' | 'COD' | 'E_WALLET'
+
+export interface PaymentMethodOption {
+  id: PaymentMethodId
+  title: string
+  description: string
+  badge?: string
+}
+

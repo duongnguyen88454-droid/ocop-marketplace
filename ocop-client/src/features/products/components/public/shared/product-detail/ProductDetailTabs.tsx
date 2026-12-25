@@ -3,25 +3,37 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
 import { cn } from '@/lib/utils'
 
-import type { ProductDetailSpec } from '../../../../types/publicProduct.types'
+import type {
+  ProductDetailSpec,
+  PublicProductCertificate,
+} from '../../../../types/publicProduct.types'
 
-type DetailTabKey = 'description' | 'specs' | 'reviews'
+type DetailTabKey =
+  | 'description'
+  | 'specs'
+  | 'certificate'
+  | 'trace'
+  | 'reviews'
 
 const TAB_ITEMS: { id: DetailTabKey; label: string }[] = [
   { id: 'description', label: 'Mô tả sản phẩm' },
-  { id: 'specs', label: 'Thông số & Chứng nhận' },
+  { id: 'specs', label: 'Thông số' },
+  { id: 'certificate', label: 'Chứng nhận OCOP' },
+  { id: 'trace', label: 'Truy xuất nguồn gốc' },
   { id: 'reviews', label: 'Đánh giá' },
 ]
 
 interface ProductDetailTabsProps {
   description: string
   specs: ProductDetailSpec[]
+  certificate: PublicProductCertificate
 }
 
-// Khu vực tab chi tiết sản phẩm (Mô tả, Thông số OCOP, Đánh giá)
+// Khu vực 5 tab chi tiết sản phẩm chạy ngang bên dưới dải Hợp tác xã
 export function ProductDetailTabs({
   description,
-  specs
+  specs,
+  certificate,
 }: ProductDetailTabsProps) {
   const uid = useId()
   const reduce = !!useReducedMotion()
@@ -37,10 +49,10 @@ export function ProductDetailTabs({
         aria-selected={isActive}
         onClick={() => setActiveTab(tab.id)}
         className={cn(
-          'relative cursor-pointer px-4 py-2.5 text-sm font-medium transition-colors',
+          'relative cursor-pointer py-3 text-sm font-medium transition-colors',
           isActive
             ? 'font-semibold text-primary'
-            : 'text-muted-foreground hover:text-foreground',
+            : 'text-foreground/75 hover:text-foreground',
         )}
       >
         <span>{tab.label}</span>
@@ -55,11 +67,10 @@ export function ProductDetailTabs({
     )
   })
 
-  //Dùng để chuyển hóa các thông tin trong tab Thông số & Chứng nhận
   const specRows = specs.map((spec) => (
     <div
       key={spec.label}
-      className="grid grid-cols-[180px_1fr] gap-4 border-b border-border py-2.5 text-sm last:border-b-0"
+      className="grid grid-cols-[180px_1fr] gap-4 py-2.5 text-sm"
     >
       <span className="font-medium text-muted-foreground">{spec.label}</span>
       <span className="text-foreground">{spec.value}</span>
@@ -67,11 +78,11 @@ export function ProductDetailTabs({
   ))
 
   return (
-    <div className="mt-10 rounded-2xl border border-border bg-card p-6">
+    <div className="pt-2">
       <div
         role="tablist"
         aria-label="Thông tin chi tiết sản phẩm"
-        className="flex flex-wrap border-b border-border"
+        className="flex flex-wrap gap-6"
       >
         {tabButtons}
       </div>
@@ -98,9 +109,54 @@ export function ProductDetailTabs({
               animate={{ opacity: 1, y: 0 }}
               exit={reduce ? undefined : { opacity: 0, y: -6 }}
               transition={{ duration: 0.16 }}
-              className="max-w-2xl"
+              className="max-w-2xl divide-y divide-border/60"
             >
               {specRows}
+            </motion.div>
+          )}
+
+          {activeTab === 'certificate' && (
+            <motion.div
+              key="tab-certificate"
+              initial={reduce ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.16 }}
+              className="max-w-xl space-y-2 text-sm"
+            >
+              <p>
+                <span className="text-muted-foreground">Hạng sao OCOP: </span>
+                <strong className="font-semibold text-primary">
+                  OCOP {certificate.starRating} sao
+                </strong>
+              </p>
+              <p>
+                <span className="text-muted-foreground">Số quyết định: </span>
+                <span className="font-medium text-foreground">
+                  {certificate.decisionNumber}
+                </span>
+              </p>
+              <p>
+                <span className="text-muted-foreground">Thời hạn hiệu lực: </span>
+                <span className="text-foreground">
+                  {certificate.issueDate} – {certificate.expiryDate}
+                </span>
+              </p>
+            </motion.div>
+          )}
+
+          {activeTab === 'trace' && (
+            <motion.div
+              key="tab-trace"
+              initial={reduce ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.16 }}
+              className="max-w-2xl text-sm leading-relaxed text-muted-foreground"
+            >
+              Sản phẩm được quản lý theo từng lô hàng (FEFO) và gắn tem mã QR
+              truy xuất ngày sản xuất, hạn sử dụng và hồ sơ Hợp tác xã trực tiếp
+              trên từng thùng hàng khi xuất kho.
             </motion.div>
           )}
 
@@ -121,4 +177,3 @@ export function ProductDetailTabs({
     </div>
   )
 }
-

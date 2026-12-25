@@ -53,7 +53,7 @@ export function CooperativeBody({ cooperative }: CooperativeBodyProps) {
   })
 
   return (
-    <section className="rounded-2xl border border-border bg-card">
+    <section className="bg-card">
       <div
         role="tablist"
         aria-label="Nội dung gian hàng Hợp tác xã"

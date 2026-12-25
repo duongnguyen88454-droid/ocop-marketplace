@@ -11,7 +11,7 @@ export function ProductDetailDesktop({ productId }: ProductDetailDesktopProps) {
   const product = usePublicProductDetail(productId)
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 py-5 lg:px-5">
       <ProductDetailView product={product} />
     </div>
   )

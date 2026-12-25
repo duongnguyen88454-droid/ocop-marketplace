@@ -16,10 +16,12 @@ export function CooperativeDetailDesktop({
   const { cooperative, avatarUrl } = usePublicCooperativeDetail(coopId)
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-6 py-6 lg:px-8">
+    <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 lg:px-5">
       <CooperativeBreadcrumb cooperativeName={cooperative.cooperativeName} />
-      <CooperativeHeader cooperative={cooperative} avatarUrl={avatarUrl} />
-      <CooperativeBody cooperative={cooperative} />
+      <div className="overflow-hidden rounded-xl bg-card shadow-xs">
+        <CooperativeHeader cooperative={cooperative} avatarUrl={avatarUrl} />
+        <CooperativeBody cooperative={cooperative} />
+      </div>
     </div>
   )
 }

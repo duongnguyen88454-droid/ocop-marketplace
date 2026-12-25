@@ -11,7 +11,7 @@ interface CartGroupCardProps {
   onRemoveItem: (itemId: string) => void
 }
 
-// Khối nhóm sản phẩm trong giỏ hàng thuộc cùng 1 Hợp tác xã
+// Khối nhóm sản phẩm trong giỏ hàng thuộc cùng 1 Hợp tác xã (phẳng, ngăn cách bằng đường kẻ mảnh)
 export function CartGroupCard({
   group,
   selectedIds,
@@ -25,6 +25,10 @@ export function CartGroupCard({
     availableItems.length > 0 &&
     availableItems.every((item) => selectedIds.includes(item.itemId))
 
+  const selectedGroupSubtotal = group.items
+    .filter((item) => item.isAvailable && selectedIds.includes(item.itemId))
+    .reduce((sum, item) => sum + item.lineTotal, 0)
+
   const itemRows = group.items.map((item) => (
     <CartItemRow
       key={item.itemId}
@@ -37,17 +41,23 @@ export function CartGroupCard({
   ))
 
   return (
-    <div className="overflow-hidden rounded-sm border border-border bg-card shadow-xs">
+    <section className="border-b border-border py-5 last:border-b-0">
       <CartGroupHeader
         coopId={group.coopId}
         cooperativeName={group.cooperativeName}
-        subtotal={group.subtotal}
         allSelected={allGroupSelected}
         disabled={availableItems.length === 0}
         onToggleGroup={onToggleGroup}
       />
 
-      <ul className="list-none">{itemRows}</ul>
-    </div>
+      <ul className="mt-4 list-none space-y-5">{itemRows}</ul>
+
+      <div className="mt-4 flex items-baseline justify-end gap-3">
+        <span className="text-xs text-muted-foreground">Tạm tính</span>
+        <span className="text-base font-bold text-foreground tabular-nums">
+          {selectedGroupSubtotal.toLocaleString('vi-VN')}đ
+        </span>
+      </div>
+    </section>
   )
 }

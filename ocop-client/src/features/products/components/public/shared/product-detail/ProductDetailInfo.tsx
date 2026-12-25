@@ -1,6 +1,5 @@
 import { useState } from 'react'
 
-import { ProductCooperativeCard } from './ProductCooperativeCard'
 import { ProductDetailHeader } from './ProductDetailHeader'
 import { ProductOrderBox } from './ProductOrderBox'
 import { ProductPriceSummary } from './ProductPriceSummary'
@@ -12,7 +11,7 @@ interface ProductDetailInfoProps {
   onAddToCart?: (productId: string, quantity: number) => void | Promise<void>
 }
 
-// Khối thông tin sản phẩm, bảng giá sỉ bậc thang, chọn số lượng và thẻ Hợp tác xã
+// Cột phải chi tiết sản phẩm: Header OCOP -> Đơn giá -> Bảng giá sỉ dọc -> Chọn số lượng & Thêm vào giỏ
 export function ProductDetailInfo({
   product,
   onAddToCart,
@@ -59,35 +58,27 @@ export function ProductDetailInfo({
         weightKg={product.weightKg}
       />
 
-      <div className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5">
-        <ProductPriceSummary unitPrice={unitPrice} />
+      <ProductPriceSummary unitPrice={unitPrice} />
 
-        {sortedTiers.length > 0 && (
-          <div className="border-t border-border pt-4">
-            <ProductWholesaleTiers
-              tiers={sortedTiers}
-              activeMinQuantity={activeTier?.minQuantity ?? moq}
-              onSelectQuantity={(minQty) => setQuantity(clampQuantity(minQty))}
-            />
-          </div>
-        )}
+      {sortedTiers.length > 0 && (
+        <ProductWholesaleTiers
+          tiers={sortedTiers}
+          activeMinQuantity={activeTier?.minQuantity ?? moq}
+          onSelectQuantity={(minQty) => setQuantity(clampQuantity(minQty))}
+        />
+      )}
 
-        <div className="border-t border-border pt-4">
-          <ProductOrderBox
-            quantity={quantity}
-            moq={moq}
-            maxStock={maxStock}
-            subtotal={subtotal}
-            isOutOfStock={product.availableStock < moq}
-            isAdding={isAdding}
-            addedSuccess={addedSuccess}
-            onQuantityChange={(next) => setQuantity(clampQuantity(next))}
-            onAddClick={() => void handleAddClick()}
-          />
-        </div>
-      </div>
-
-      <ProductCooperativeCard cooperative={product.cooperative} />
+      <ProductOrderBox
+        quantity={quantity}
+        moq={moq}
+        maxStock={maxStock}
+        subtotal={subtotal}
+        isOutOfStock={product.availableStock < moq}
+        isAdding={isAdding}
+        addedSuccess={addedSuccess}
+        onQuantityChange={(next) => setQuantity(clampQuantity(next))}
+        onAddClick={() => void handleAddClick()}
+      />
     </div>
   )
 }

@@ -1,83 +1,63 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { ArrowLeftIcon } from 'lucide-react'
+import { Link } from 'react-router'
 
-import { useCartFlow } from '../../hooks/useCartFlow'
-import {
-  CartProgressHeader,
-  CartStepCheckout,
-  CartStepConfirmed,
-  CartStepItems,
-} from '../shared'
+import { useCartItems } from '../../hooks/useCartItems'
+import { CartStepItems } from '../shared'
 
-// Giao diện Giỏ hàng & Đặt hàng 3 bước dành riêng cho Laptop / Desktop
+// Trang Giỏ hàng (/cart): hiển thị sản phẩm hiện có trong giỏ hàng và chuyển sang /checkout khi đặt hàng
 export function CartDesktop() {
-  const reduce = !!useReducedMotion()
   const {
-    step,
     cart,
     selectedIds,
+    allSelected,
     selectedSummary,
-    receiverForm,
-    quote,
-    createdOrder,
-    setStep,
-    setReceiverForm,
+    toggleAll,
     toggleItem,
     toggleGroup,
     updateItemQuantity,
     removeItem,
+    removeSelected,
     proceedToCheckout,
-    submitOrder,
-  } = useCartFlow()
-
-  const transition = reduce
-    ? { duration: 0 }
-    : { duration: 0.35, ease: [0.16, 1, 0.3, 1] as const }
+  } = useCartItems()
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-6 py-8 lg:px-8">
-      <CartProgressHeader step={step} />
+    <div className="mx-auto max-w-[1440px] px-4 py-6 lg:px-5">
+      <div className="rounded-xl bg-card p-6 shadow-xs sm:p-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-baseline gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Giỏ hàng
+            </h1>
+            <span className="text-sm text-muted-foreground">
+              ({cart.totalItems})
+            </span>
+          </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={step}
-          initial={reduce ? false : { opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduce ? undefined : { opacity: 0, y: -12 }}
-          transition={transition}
-        >
-          {step === 1 && (
-            <CartStepItems
-              cart={cart}
-              selectedIds={selectedIds}
-              selectedCount={selectedSummary.count}
-              selectedSubtotal={selectedSummary.subtotal}
-              onToggleGroup={toggleGroup}
-              onToggleItem={toggleItem}
-              onUpdateQuantity={updateItemQuantity}
-              onRemoveItem={removeItem}
-              onProceedToCheckout={proceedToCheckout}
-            />
-          )}
+          <Link
+            to="/products"
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+          >
+            <ArrowLeftIcon className="size-4" />
+            <span>Tiếp tục mua sắm</span>
+          </Link>
+        </div>
 
-          {step === 2 && quote && (
-            <CartStepCheckout
-              quote={quote}
-              form={receiverForm}
-              onFormChange={setReceiverForm}
-              onBackToCart={() => setStep(1)}
-              onSubmitOrder={submitOrder}
-            />
-          )}
-
-          {step === 3 && createdOrder && (
-            <CartStepConfirmed
-              order={createdOrder}
-              onBackToCart={() => setStep(1)}
-            />
-          )}
-        </motion.div>
-      </AnimatePresence>
+        <CartStepItems
+          cart={cart}
+          selectedIds={selectedIds}
+          allSelected={allSelected}
+          selectedCount={selectedSummary.count}
+          selectedCoopCount={selectedSummary.coopCount}
+          selectedSubtotal={selectedSummary.subtotal}
+          onToggleAll={toggleAll}
+          onToggleGroup={toggleGroup}
+          onToggleItem={toggleItem}
+          onUpdateQuantity={updateItemQuantity}
+          onRemoveItem={removeItem}
+          onRemoveSelected={removeSelected}
+          onProceedToCheckout={proceedToCheckout}
+        />
+      </div>
     </div>
   )
 }
-

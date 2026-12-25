@@ -7,23 +7,26 @@ interface ProductCooperativeCardProps {
   cooperative: PublicProductCooperative
 }
 
-// Thẻ tóm tắt Hợp tác xã sản xuất kèm liên kết tới gian hàng
+// Dải thông tin Hợp tác xã chạy ngang toàn chiều rộng bên dưới cụm ảnh & đặt hàng
 export function ProductCooperativeCard({
   cooperative,
 }: ProductCooperativeCardProps) {
   return (
-    <Link to={`/cooperatives/${cooperative.id}`}>
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
+    <Link
+      to={`/cooperatives/${cooperative.id}`}
+      className="group block no-underline"
+    >
+      <div className="flex items-center justify-between gap-4 border-y border-border/70 py-5">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
             <Building2Icon className="size-5" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-foreground">
+            <p className="truncate text-base font-semibold text-foreground">
               {cooperative.cooperativeName}
             </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {cooperative.provinceCode} · {cooperative.address}
+            <p className="truncate text-sm text-muted-foreground">
+              {cooperative.provinceCode}
             </p>
           </div>
         </div>

@@ -7,7 +7,7 @@ export function ProductsCatalogDesktop() {
   const products = usePublicProductsCatalog()
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-3 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-4 py-4 lg:px-5">
       <ProductFiltersSidebar title="Sản phẩm OCOP" products={products} />
     </div>
   )

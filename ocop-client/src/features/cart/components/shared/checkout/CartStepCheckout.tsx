@@ -2,7 +2,7 @@ import { ArrowLeftIcon, ShieldCheckIcon } from 'lucide-react'
 
 import type { CheckoutQuote } from '@/features/orders/types/order.types'
 
-import type { CheckoutReceiverForm } from '../../../hooks/useCartFlow'
+import type { CheckoutReceiverForm } from '../../../hooks/useCheckoutFlow'
 
 interface CartStepCheckoutProps {
   quote: CheckoutQuote
@@ -36,7 +36,7 @@ export function CartStepCheckout({
   const subOrderRows = quote.subOrders.map((sub) => (
     <div
       key={sub.coopId}
-      className="space-y-1 rounded-xl border border-border bg-muted/30 p-3 text-xs"
+      className="space-y-1.5 rounded-xl bg-muted/60 p-3.5 text-xs"
     >
       <p className="font-semibold text-foreground">{sub.cooperativeName}</p>
       <div className="flex justify-between text-muted-foreground">
@@ -68,7 +68,7 @@ export function CartStepCheckout({
       </button>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_360px]">
-        <div className="space-y-5 rounded-2xl border border-border bg-card p-6">
+        <div className="space-y-5 rounded-xl bg-card p-6 shadow-xs">
           <h2 className="text-base font-semibold text-foreground">
             Thông tin nhận hàng
           </h2>
@@ -145,7 +145,7 @@ export function CartStepCheckout({
 
         <aside
           aria-label="Chi tiết báo giá tách đơn"
-          className="space-y-4 rounded-2xl border border-border bg-card p-5"
+          className="space-y-5 rounded-xl bg-card p-6 shadow-xs"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-foreground">
@@ -187,7 +187,7 @@ export function CartStepCheckout({
             onClick={onSubmitOrder}
             className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Xác nhận đặt hàng
+            Tiếp tục thanh toán
           </button>
 
           <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">

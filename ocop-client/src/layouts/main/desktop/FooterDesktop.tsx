@@ -6,7 +6,7 @@ import { BRAND } from '@/config/brand'
 // Chân trang dành riêng cho thiết bị Laptop / Desktop (4 cột)
 export function FooterDesktop() {
   return (
-    <div className="relative mx-auto max-w-7xl px-6 py-12 lg:px-8">
+    <div className="relative mx-auto max-w-[1440px] px-4 py-12 lg:px-5">
       <div className="grid grid-cols-4 gap-8">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2.5">

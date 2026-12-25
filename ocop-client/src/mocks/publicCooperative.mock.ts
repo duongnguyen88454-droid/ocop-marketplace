@@ -70,7 +70,9 @@ export function getMockCooperativeBestSellers(
       reviews: item.soldCount,
       image: item.thumbnailUrl ?? undefined,
       badge: `OCOP ${item.ocopStar} sao`,
-      metaText: `MOQ: ${item.moq} · Đã bán ${item.soldCount.toLocaleString('vi-VN')}`,
+      provinceCode: item.provinceCode,
+      moq: item.moq,
+      cooperativeName: item.cooperativeName,
       to: `/products/${item.id}`,
     }))
 }

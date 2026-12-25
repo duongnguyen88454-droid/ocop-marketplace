@@ -29,7 +29,7 @@ export function SubNavbar() {
           />
         </div>
       ) : (
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-2.5 lg:px-8">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-6 px-4 py-2.5 lg:px-5">
           <MainNavDesktop />
 
           <div className="min-w-0 flex-1 max-w-md">

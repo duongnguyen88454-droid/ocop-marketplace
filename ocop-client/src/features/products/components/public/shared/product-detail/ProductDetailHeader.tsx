@@ -1,5 +1,4 @@
 import { StarIcon } from 'lucide-react'
-import { Link } from 'react-router'
 
 interface ProductDetailHeaderProps {
   name: string
@@ -8,7 +7,7 @@ interface ProductDetailHeaderProps {
   weightKg: number
 }
 
-// Đường dẫn Breadcrumb, tiêu đề và chỉ số đánh giá / khối lượng sản phẩm
+// Tiêu đề sản phẩm và dòng chỉ số gọn bên dưới
 export function ProductDetailHeader({
   name,
   ratingAvg,
@@ -16,37 +15,21 @@ export function ProductDetailHeader({
   weightKg,
 }: ProductDetailHeaderProps) {
   return (
-    <>
-      <nav
-        aria-label="Đường dẫn"
-        className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <Link to="/" className="hover:text-primary">
-          Trang chủ
-        </Link>
-        <span>/</span>
-        <Link to="/products" className="hover:text-primary">
-          Sản phẩm
-        </Link>
-        <span>/</span>
-        <span className="truncate font-medium text-foreground">{name}</span>
-      </nav>
+    <div className="space-y-3 border-b border-border/70 pb-5">
+      <h1 className="text-2xl leading-snug font-bold tracking-tight text-foreground sm:text-3xl">
+        {name}
+      </h1>
 
-      <div>
-        <h1 className="text-2xl leading-snug font-bold tracking-tight text-foreground sm:text-3xl">
-          {name}
-        </h1>
-
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:text-sm">
-          <span className="inline-flex items-center gap-1 font-medium text-foreground">
-            <StarIcon className="size-4 fill-amber-400 text-amber-400" />
-            {ratingAvg.toFixed(1)}
-          </span>
-          <span>Đã bán {soldCount.toLocaleString('vi-VN')}</span>
-          <span>Khối lượng: {weightKg} kg/SP</span>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-1 font-medium text-foreground">
+          <StarIcon className="size-4 fill-amber-400 text-amber-400" />
+          {ratingAvg.toFixed(1)}
+        </span>
+        <span>-</span>
+        <span>Đã bán {soldCount.toLocaleString('vi-VN')}</span>
+        <span>-</span>
+        <span>{weightKg} kg/SP</span>
       </div>
-    </>
+    </div>
   )
 }
-

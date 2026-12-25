@@ -21,6 +21,11 @@ export const CartPage = lazy(() =>
     default: m.CartPage,
   })),
 )
+export const CheckoutPage = lazy(() =>
+  import('@/pages/common/CheckoutPage').then((m) => ({
+    default: m.CheckoutPage,
+  })),
+)
 export const StoriesPage = lazy(() =>
   import('@/pages/common/StoriesPage').then((m) => ({
     default: m.StoriesPage,

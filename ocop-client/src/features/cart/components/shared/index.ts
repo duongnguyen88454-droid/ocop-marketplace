@@ -1,5 +1,5 @@
 export { CartProgressHeader } from './CartProgressHeader'
-export { CartStepCheckout } from './checkout'
+export { CartStepCheckout, CartStepPayment } from './checkout'
 export { CartStepConfirmed } from './confirmed'
 export {
   CartGroupCard,

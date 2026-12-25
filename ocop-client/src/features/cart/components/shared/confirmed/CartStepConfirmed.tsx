@@ -40,7 +40,7 @@ export function CartStepConfirmed({
   ))
 
   return (
-    <div className="mx-auto max-w-xl rounded-2xl border border-border bg-card p-8 text-center">
+    <div className="mx-auto max-w-xl rounded-xl bg-card p-8 text-center shadow-xs">
       <svg
         width="76"
         height="76"
@@ -81,7 +81,7 @@ export function CartStepConfirmed({
         nhận xuất kho.
       </p>
 
-      <div className="mt-6 rounded-xl border border-border bg-muted/30 p-4">
+      <div className="mt-6 rounded-xl bg-muted/60 p-5">
         <p className="mb-2 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           Tóm tắt đơn hàng
         </p>
