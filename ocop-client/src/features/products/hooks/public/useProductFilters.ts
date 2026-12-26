@@ -2,16 +2,19 @@ import { useCallback, useMemo, useState } from 'react'
 
 import type {
   ActiveFilterChip,
-  ProductSortOption,
   PublicProductCard,
 } from '@/features/products/types/publicProduct.types'
+
+import { useProductFilterFacets } from './useProductFilterFacets'
+import { useProductFilterParams } from './useProductFilterParams'
 
 function formatPriceVnd(amount: number) {
   return `${amount.toLocaleString('vi-VN')}đ`
 }
 
-// Hook quản lý toàn bộ state lọc, khoảng giá, sắp xếp và danh sách chip đang lọc
+// Hook điều phối bộ lọc sản phẩm: ghép URL params + state khoảng giá/đánh giá + danh sách kết quả & chip đang bật
 export function useProductFilters(products: PublicProductCard[]) {
+  // Tính trần giá và bước nhảy cho thanh trượt khoảng giá
   const maxPrice = useMemo(() => {
     if (products.length === 0) return 500000
     const highest = Math.max(...products.map((item) => item.minUnitPrice))
@@ -20,103 +23,70 @@ export function useProductFilters(products: PublicProductCard[]) {
 
   const priceStep = Math.max(10000, Math.round(maxPrice / 40 / 10000) * 10000)
 
-  const [selectedRegions, setSelectedRegions] = useState<string[]>([])
-  const [selectedStars, setSelectedStars] = useState<number[]>([])
+  // Đọc/ghi các bộ lọc chính trên URL (?keyword, ?ocopStar, ?provinceCode, ?isPerishable, ?sortBy)
+  const {
+    keyword,
+    isPerishable,
+    sort,
+    selectedRegions,
+    selectedStars,
+    setKeyword,
+    setIsPerishable,
+    setSort,
+    toggleRegion,
+    toggleStar,
+    clearUrlFilters,
+  } = useProductFilterParams()
+
+  // State cục bộ cho khoảng giá & đánh giá tối thiểu (kéo mượt, không spam URL)
   const [priceRange, setPriceRange] = useState<[number, number]>([0, maxPrice])
   const [minRating, setMinRating] = useState(0)
-  const [sort, setSort] = useState<ProductSortOption>('newest')
 
-  const matchesFilter = useCallback(
-    (product: PublicProductCard, skip?: 'region' | 'star') =>
-      (skip === 'region' ||
-        selectedRegions.length === 0 ||
-        selectedRegions.includes(product.provinceCode)) &&
-      (skip === 'star' ||
-        selectedStars.length === 0 ||
-        selectedStars.includes(product.ocopStar)) &&
-      product.minUnitPrice >= priceRange[0] &&
-      product.minUnitPrice <= priceRange[1] &&
-      product.ratingAvg >= minRating,
-    [minRating, priceRange, selectedRegions, selectedStars],
-  )
+  // Lọc sản phẩm + tính số lượng từng mục trong sidebar
+  const {
+    filteredProducts,
+    regionOptions,
+    starOptions,
+    priceBuckets,
+    maxBucket,
+  } = useProductFilterFacets({
+    products,
+    keyword,
+    isPerishable,
+    selectedRegions,
+    selectedStars,
+    priceRange,
+    minRating,
+    sort,
+    maxPrice,
+  })
 
-  const filteredProducts = useMemo(() => {
-    const list = products.filter((item) => matchesFilter(item))
-    if (sort === 'best_selling') {
-      return [...list].sort((a, b) => b.soldCount - a.soldCount)
-    }
-    if (sort === 'price_asc') {
-      return [...list].sort((a, b) => a.minUnitPrice - b.minUnitPrice)
-    }
-    if (sort === 'price_desc') {
-      return [...list].sort((a, b) => b.minUnitPrice - a.minUnitPrice)
-    }
-    if (sort === 'rating') {
-      return [...list].sort((a, b) => b.ratingAvg - a.ratingAvg)
-    }
-    return list
-  }, [matchesFilter, products, sort])
-
-  const regionOptions = useMemo(() => {
-    const provinces = Array.from(
-      new Set(products.map((item) => item.provinceCode)),
-    )
-    return provinces.map((label) => ({
-      label,
-      count: products.filter(
-        (item) => item.provinceCode === label && matchesFilter(item, 'region'),
-      ).length,
-    }))
-  }, [matchesFilter, products])
-
-  const starOptions = useMemo(() => {
-    const stars = Array.from(
-      new Set(products.map((item) => item.ocopStar)),
-    ).sort((a, b) => b - a)
-
-    return stars.map((star) => ({
-      star,
-      count: products.filter(
-        (item) => item.ocopStar === star && matchesFilter(item, 'star'),
-      ).length,
-    }))
-  }, [matchesFilter, products])
-
-  const priceBuckets = useMemo(
-    () =>
-      Array.from({ length: 10 }, (_, index) => {
-        const start = (index * maxPrice) / 10
-        const end = ((index + 1) * maxPrice) / 10 + (index === 9 ? 1 : 0)
-        return products.filter(
-          (item) => item.minUnitPrice >= start && item.minUnitPrice < end,
-        ).length
-      }),
-    [maxPrice, products],
-  )
-  const maxBucket = Math.max(...priceBuckets, 1)
-
-  const clearAll = () => {
-    setSelectedRegions([])
-    setSelectedStars([])
+  const clearAll = useCallback(() => {
+    clearUrlFilters()
     setPriceRange([0, maxPrice])
     setMinRating(0)
-  }
+  }, [clearUrlFilters, maxPrice])
 
-  const toggleRegion = (region: string) =>
-    setSelectedRegions((prev) =>
-      prev.includes(region)
-        ? prev.filter((item) => item !== region)
-        : [...prev, region],
-    )
-
-  const toggleStar = (star: number) =>
-    setSelectedStars((prev) =>
-      prev.includes(star)
-        ? prev.filter((item) => item !== star)
-        : [...prev, star],
-    )
-
+  // Danh sách chip hiển thị các bộ lọc đang bật để người dùng bấm × gỡ nhanh
   const chips: ActiveFilterChip[] = [
+    ...(keyword
+      ? [
+          {
+            key: 'keyword',
+            label: `Từ khóa: "${keyword}"`,
+            onRemove: () => setKeyword(''),
+          },
+        ]
+      : []),
+    ...(isPerishable !== null
+      ? [
+          {
+            key: 'isPerishable',
+            label: isPerishable ? 'Hàng tươi sống' : 'Hàng khô / thường',
+            onRemove: () => setIsPerishable(null),
+          },
+        ]
+      : []),
     ...selectedRegions.map((region) => ({
       key: `region-${region}`,
       label: region,
@@ -148,6 +118,8 @@ export function useProductFilters(products: PublicProductCard[]) {
   ]
 
   return {
+    keyword,
+    isPerishable,
     maxPrice,
     priceStep,
     selectedRegions,
@@ -161,6 +133,8 @@ export function useProductFilters(products: PublicProductCard[]) {
     priceBuckets,
     maxBucket,
     chips,
+    setKeyword,
+    setIsPerishable,
     setPriceRange,
     setMinRating,
     setSort,

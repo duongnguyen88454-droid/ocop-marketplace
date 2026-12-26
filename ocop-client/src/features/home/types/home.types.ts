@@ -6,3 +6,9 @@ export interface HomeHeroSlide {
   to: string
 }
 
+export interface HomeQuickLink {
+  id: string
+  label: string
+  to: string
+}
+

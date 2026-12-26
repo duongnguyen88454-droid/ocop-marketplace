@@ -1,0 +1,120 @@
+import { AwardIcon, MapPinIcon } from 'lucide-react'
+
+import { useProductOrderSelection } from '../../../hooks/public/useProductOrderSelection'
+import { usePublicProductDetail } from '../../../hooks/public/usePublicProductDetail'
+import type { ProductDetailSpec } from '../../../types/publicProduct.types'
+import {
+  ProductCooperativeCard,
+  ProductDetailHeader,
+  ProductDetailTabs,
+  ProductPriceSummary,
+  ProductWholesaleTiers,
+} from '../shared/product-detail'
+import { ProductMobileGallery } from './ProductMobileGallery'
+import { ProductMobileStickyBar } from './ProductMobileStickyBar'
+
+interface ProductDetailMobileProps {
+  productId: string
+}
+
+// Giao diện trang Chi tiết sản phẩm OCOP dành riêng cho Mobile (/products/:productId)
+export function ProductDetailMobile({ productId }: ProductDetailMobileProps) {
+  const product = usePublicProductDetail(productId)
+  const {
+    sortedTiers,
+    moq,
+    maxStock,
+    quantity,
+    activeTier,
+    unitPrice,
+    subtotal,
+    isOutOfStock,
+    isAdding,
+    addedSuccess,
+    setSafeQuantity,
+    handleAddClick,
+  } = useProductOrderSelection(product)
+
+  const specs: ProductDetailSpec[] = [
+    { label: 'Phân hạng OCOP', value: `OCOP ${product.ocopStar} sao` },
+    { label: 'Tỉnh / Thành phố', value: product.cooperative.provinceCode },
+    {
+      label: 'Khối lượng đóng gói',
+      value: `${product.weightKg} kg / sản phẩm`,
+    },
+    {
+      label: 'Phân loại bảo quản',
+      value: product.isPerishable
+        ? 'Hàng tươi sống / cần bảo quản lạnh'
+        : 'Hàng thường (bảo quản khô ráo, thoáng mát)',
+    },
+    {
+      label: 'Tồn kho khả dụng',
+      value: `${product.availableStock.toLocaleString('vi-VN')} sản phẩm`,
+    },
+  ]
+
+  return (
+    <div className="mx-auto w-full max-w-lg space-y-3.5 px-3 pt-3 pb-32">
+      <ProductMobileGallery
+        images={product.images}
+        productName={product.name}
+      />
+
+      <section className="space-y-4 rounded-xl bg-card p-4 shadow-xs">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 text-muted-foreground">
+            <MapPinIcon className="size-3.5 shrink-0" />
+            <span>{product.cooperative.provinceCode}</span>
+          </span>
+          <span className="inline-flex items-center gap-0.5 font-semibold text-[#A6822A]">
+            <AwardIcon className="size-3.5 shrink-0" />
+            <span>OCOP {product.ocopStar}★</span>
+          </span>
+        </div>
+
+        <ProductDetailHeader
+          name={product.name}
+          ratingAvg={product.ratingAvg}
+          soldCount={product.soldCount}
+          weightKg={product.weightKg}
+        />
+
+        <ProductPriceSummary unitPrice={unitPrice} />
+
+        {sortedTiers.length > 0 && (
+          <ProductWholesaleTiers
+            tiers={sortedTiers}
+            activeMinQuantity={activeTier?.minQuantity ?? moq}
+            onSelectQuantity={setSafeQuantity}
+          />
+        )}
+      </section>
+
+      <section className="rounded-xl bg-card px-4 shadow-xs">
+        <ProductCooperativeCard cooperative={product.cooperative} />
+      </section>
+
+      <section className="rounded-xl bg-card p-4 shadow-xs">
+        <ProductDetailTabs
+          description={product.description}
+          specs={specs}
+          certificate={product.certificate}
+        />
+      </section>
+
+      <ProductMobileStickyBar
+        quantity={quantity}
+        moq={moq}
+        maxStock={maxStock}
+        subtotal={subtotal}
+        isOutOfStock={isOutOfStock}
+        isAdding={isAdding}
+        addedSuccess={addedSuccess}
+        onQuantityChange={setSafeQuantity}
+        onAddClick={() => void handleAddClick()}
+      />
+    </div>
+  )
+}
+

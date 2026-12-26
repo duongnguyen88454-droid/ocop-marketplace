@@ -1,5 +1,8 @@
+export { ProductCooperativeCard } from './ProductCooperativeCard'
 export { ProductDetailGallery } from './ProductDetailGallery'
+export { ProductDetailHeader } from './ProductDetailHeader'
 export { ProductDetailInfo } from './ProductDetailInfo'
 export { ProductDetailTabs } from './ProductDetailTabs'
 export { ProductDetailView } from './ProductDetailView'
+export { ProductPriceSummary } from './ProductPriceSummary'
 export { ProductWholesaleTiers } from './ProductWholesaleTiers'

@@ -8,6 +8,7 @@ export {
 export { MOCK_CATALOG_PRODUCTS } from './catalogProducts.mock'
 export { MOCK_HOME_HERO_SLIDES } from './homeHeroSlides.mock'
 export { MOCK_HOME_PRODUCT_TABS } from './homeProducts.mock'
+export { MOCK_HOME_QUICK_LINKS } from './homeQuickLinks.mock'
 export { getMockProductDetail } from './productDetail.mock'
 export {
   getMockCooperativeBestSellers,

@@ -70,7 +70,7 @@ export function ProductDetailTabs({
   const specRows = specs.map((spec) => (
     <div
       key={spec.label}
-      className="grid grid-cols-[180px_1fr] gap-4 py-2.5 text-sm"
+      className="grid grid-cols-[130px_1fr] gap-3 py-2.5 text-sm sm:grid-cols-[180px_1fr] sm:gap-4"
     >
       <span className="font-medium text-muted-foreground">{spec.label}</span>
       <span className="text-foreground">{spec.value}</span>
@@ -82,7 +82,7 @@ export function ProductDetailTabs({
       <div
         role="tablist"
         aria-label="Thông tin chi tiết sản phẩm"
-        className="flex flex-wrap gap-6"
+        className="flex gap-5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:gap-6"
       >
         {tabButtons}
       </div>
