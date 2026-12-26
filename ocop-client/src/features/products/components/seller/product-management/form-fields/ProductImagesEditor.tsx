@@ -84,9 +84,10 @@ export function ProductImagesEditor({
         <Base64ImageUpload
           key={uploadKey}
           id={`${idPrefix}-image-${uploadKey}`}
+          folder="products"
           value=""
           disabled={disabled}
-          placeholder="Thêm ảnh sản phẩm (PNG, JPG, WEBP — tối đa 2MB)"
+          placeholder="Thêm ảnh sản phẩm (PNG, JPG, WEBP — tối đa 5MB)"
           onChange={handleAddImage}
         />
       )}

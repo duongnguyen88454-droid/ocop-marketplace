@@ -9,6 +9,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { IMAGE_URL_OR_BASE64_REGEX } from '../../../common/constants/image-url.constant.js';
 
 export class RegisterHtxDto {
   @IsEmail()
@@ -54,8 +55,8 @@ export class RegisterHtxDto {
 
   @IsString()
   @IsNotEmpty()
-  @Matches(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i, {
-    message: 'businessLicenseUrl must be a valid base64 image data URL',
+  @Matches(IMAGE_URL_OR_BASE64_REGEX, {
+    message: 'businessLicenseUrl must be a valid image URL',
   })
   businessLicenseUrl: string;
 }

@@ -3,10 +3,11 @@ import type { HtxFormErrors, HtxFormValues } from '../types/auth.types'
 export const HTX_FIELD_CLASS =
   'h-12 rounded-xl border-border/70 bg-muted/60 px-4 text-sm text-foreground placeholder:text-muted-foreground'
 
-const BASE64_IMAGE_REGEX = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i
+const IMAGE_URL_OR_BASE64_REGEX =
+  /^(https?:\/\/[^\s]+|data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+)$/i
 
-// Kiểm tra chuỗi ảnh base64 có đúng định dạng được hỗ trợ hay không
-const isValidBase64Image = (value: string) => BASE64_IMAGE_REGEX.test(value)
+// Kiểm tra chuỗi ảnh URL (Cloudinary/Cloud) hoặc Base64 hợp lệ
+const isValidImageUrl = (value: string) => IMAGE_URL_OR_BASE64_REGEX.test(value)
 
 // Kiểm tra hợp lệ dữ liệu form đăng ký hợp tác xã
 export const validateHtxForm = (values: HtxFormValues): HtxFormErrors => {
@@ -36,7 +37,7 @@ export const validateHtxForm = (values: HtxFormValues): HtxFormErrors => {
   }
   if (!values.businessLicenseUrl.trim()) {
     errors.businessLicenseUrl = 'Vui lòng tải lên ảnh giấy phép kinh doanh.'
-  } else if (!isValidBase64Image(values.businessLicenseUrl.trim())) {
+  } else if (!isValidImageUrl(values.businessLicenseUrl.trim())) {
     errors.businessLicenseUrl = 'Ảnh giấy phép kinh doanh không hợp lệ (chỉ hỗ trợ PNG, JPG, WEBP, GIF).'
   }
   if (!values.address.trim()) {

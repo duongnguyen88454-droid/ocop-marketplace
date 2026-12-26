@@ -142,6 +142,7 @@ export function HtxResubmitForm({
         <Label htmlFor="resubmit-license">Ảnh giấy phép kinh doanh</Label>
         <Base64ImageUpload
           id="resubmit-license"
+          folder="licenses"
           value={businessLicenseUrl}
           onChange={setBusinessLicenseUrl}
           disabled={isSubmitting}

@@ -13,10 +13,8 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import { IMAGE_URL_OR_BASE64_REGEX } from '../../../common/constants/image-url.constant.js';
 import { WholesaleTierInputDto } from './wholesale-tier.dto.js';
-
-const BASE64_IMAGE_REGEX =
-  /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
 
 /**
  * DTO kiểm tra dữ liệu đầu vào khi HTX sửa thông tin, bảng giá sỉ hoặc ẩn/hiện sản phẩm
@@ -39,9 +37,9 @@ export class UpdateHtxProductDto {
   @ArrayMinSize(1, { message: 'Sản phẩm phải có ít nhất 1 ảnh' })
   @ArrayMaxSize(5, { message: 'Sản phẩm chỉ được tải tối đa 5 ảnh' })
   @IsString({ each: true })
-  @Matches(BASE64_IMAGE_REGEX, {
+  @Matches(IMAGE_URL_OR_BASE64_REGEX, {
     each: true,
-    message: 'Mỗi ảnh sản phẩm phải là Data URL ảnh Base64 hợp lệ',
+    message: 'Mỗi ảnh sản phẩm phải là URL ảnh hợp lệ',
   })
   images?: string[];
 

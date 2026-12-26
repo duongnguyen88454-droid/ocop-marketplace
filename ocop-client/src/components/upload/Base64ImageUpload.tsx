@@ -1,13 +1,21 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { ImagePlus, X } from 'lucide-react'
+import { ImagePlus, Loader2, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Field, FieldError } from '@/components/ui/field'
+import {
+  uploadImageToCloud,
+  type UploadImageFolder,
+} from '@/lib/uploadApi'
+import { getApiErrorMessage } from '@/utils/apiError'
 
-const DEFAULT_MAX_SIZE_BYTES = 2 * 1024 * 1024
-const DEFAULT_ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
-
-//Component dùng để upload ảnh
+const DEFAULT_MAX_SIZE_BYTES = 5 * 1024 * 1024
+const DEFAULT_ACCEPTED_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+]
 
 interface Base64ImageUploadProps {
   id: string
@@ -15,32 +23,34 @@ interface Base64ImageUploadProps {
   value: string
   error?: string
   disabled?: boolean
+  folder?: UploadImageFolder
   placeholder?: string
   previewAlt?: string
   maxSizeBytes?: number
   acceptedTypes?: string[]
-  onChange: (base64: string) => void
+  onChange: (imageUrl: string) => void
 }
 
-// Hiển thị vùng tải ảnh, kiểm tra hợp lệ và chuyển đổi sang chuỗi Base64
+// Component tải ảnh dùng chung: kiểm tra định dạng/dung lượng, upload lên Cloudinary qua BE và trả về URL ảnh
 export const Base64ImageUpload = ({
   id,
   name,
   value,
   error,
   disabled = false,
-  placeholder = 'Tải ảnh lên (PNG, JPG, WEBP — tối đa 2MB)',
+  folder = 'general',
+  placeholder = 'Tải ảnh lên (PNG, JPG, WEBP — tối đa 5MB)',
   previewAlt = 'Ảnh đã tải lên',
   maxSizeBytes = DEFAULT_MAX_SIZE_BYTES,
   acceptedTypes = DEFAULT_ACCEPTED_TYPES,
   onChange,
 }: Base64ImageUploadProps) => {
   const [fileName, setFileName] = useState('')
+  const [isUploading, setIsUploading] = useState(false)
   const [fileError, setFileError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Xử lý khi người dùng chọn file ảnh, kiểm tra định dạng/dung lượng và đọc Base64
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
 
@@ -58,20 +68,23 @@ export const Base64ImageUpload = ({
     }
 
     setFileError(null)
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setFileName(file.name)
-        onChange(reader.result)
+    setIsUploading(true)
+    try {
+      const uploaded = await uploadImageToCloud(file, folder)
+      setFileName(file.name)
+      onChange(uploaded.url)
+    } catch (err) {
+      setFileError(
+        getApiErrorMessage(err, 'Tải ảnh lên Cloudinary thất bại, vui lòng thử lại.'),
+      )
+    } finally {
+      setIsUploading(false)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
       }
     }
-    reader.onerror = () => {
-      setFileError('Không thể đọc file ảnh này vui lòng thử lại.')
-    }
-    reader.readAsDataURL(file)
   }
 
-  // Xóa ảnh đã chọn và đặt lại giá trị input file
   const handleRemove = () => {
     setFileName('')
     setFileError(null)
@@ -81,6 +94,7 @@ export const Base64ImageUpload = ({
     }
   }
 
+  const isBusy = disabled || isUploading
   const displayError = fileError ?? error
 
   return (
@@ -92,7 +106,7 @@ export const Base64ImageUpload = ({
         type="file"
         accept={acceptedTypes.join(',')}
         onChange={handleFileChange}
-        disabled={disabled}
+        disabled={isBusy}
         className="sr-only"
       />
 
@@ -101,15 +115,17 @@ export const Base64ImageUpload = ({
           <img
             src={value}
             alt={previewAlt}
+            loading="lazy"
+            decoding="async"
             className="h-16 w-16 shrink-0 rounded-lg border border-border/60 object-cover"
           />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-foreground">
-              {fileName || previewAlt}
+              {isUploading ? 'Đang tải ảnh lên Cloud...' : fileName || previewAlt}
             </p>
             <button
               type="button"
-              disabled={disabled}
+              disabled={isBusy}
               onClick={() => fileInputRef.current?.click()}
               className="mt-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
             >
@@ -120,7 +136,7 @@ export const Base64ImageUpload = ({
             type="button"
             variant="ghost"
             size="icon"
-            disabled={disabled}
+            disabled={isBusy}
             onClick={handleRemove}
             aria-label={`Xóa ${previewAlt.toLowerCase()}`}
             className="shrink-0 text-muted-foreground hover:text-destructive"
@@ -134,8 +150,17 @@ export const Base64ImageUpload = ({
           aria-invalid={!!displayError}
           className="flex cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-dashed border-border/80 bg-muted/60 px-4 py-3.5 text-sm text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground aria-invalid:border-destructive"
         >
-          <ImagePlus className="h-5 w-5 shrink-0 text-primary" />
-          <span>{placeholder}</span>
+          {isUploading ? (
+            <>
+              <Loader2 className="h-5 w-5 shrink-0 animate-spin text-primary" />
+              <span>Đang tải ảnh lên Cloud...</span>
+            </>
+          ) : (
+            <>
+              <ImagePlus className="h-5 w-5 shrink-0 text-primary" />
+              <span>{placeholder}</span>
+            </>
+          )}
         </label>
       )}
 
@@ -143,4 +168,3 @@ export const Base64ImageUpload = ({
     </Field>
   )
 }
-

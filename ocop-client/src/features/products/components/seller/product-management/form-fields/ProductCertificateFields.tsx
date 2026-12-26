@@ -101,9 +101,10 @@ export function ProductCertificateFields({
 
       <Base64ImageUpload
         id={`${idPrefix}-file`}
+        folder="certificates"
         value={certFileUrl}
         disabled={disabled}
-        placeholder="Tải ảnh giấy chứng nhận OCOP (PNG, JPG, WEBP — tối đa 2MB)"
+        placeholder="Tải ảnh giấy chứng nhận OCOP (PNG, JPG, WEBP — tối đa 5MB)"
         previewAlt="Ảnh giấy chứng nhận OCOP"
         onChange={onCertFileUrlChange}
       />

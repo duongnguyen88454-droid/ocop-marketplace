@@ -7,6 +7,7 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
+import { IMAGE_URL_OR_BASE64_REGEX } from '../../../common/constants/image-url.constant.js';
 
 /**
  * DTO kiểm tra dữ liệu đầu vào khi HTX nộp lại / gia hạn chứng nhận OCOP
@@ -38,11 +39,11 @@ export class SubmitOcopCertificateDto {
   @IsDateString({}, { message: 'expiryDate phải đúng định dạng YYYY-MM-DD' })
   expiryDate: string;
 
-  // Ảnh giấy chứng nhận dạng Base64 Data URL (giống quy tắc businessLicenseUrl khi đăng ký HTX)
+  // Ảnh giấy chứng nhận OCOP (URL Cloudinary hoặc Base64 Data URL)
   @IsString()
   @IsNotEmpty({ message: 'Vui lòng tải lên ảnh giấy chứng nhận OCOP' })
-  @Matches(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i, {
-    message: 'certFileUrl phải là Data URL ảnh Base64 hợp lệ',
+  @Matches(IMAGE_URL_OR_BASE64_REGEX, {
+    message: 'certFileUrl phải là URL ảnh hợp lệ',
   })
   certFileUrl: string;
 }

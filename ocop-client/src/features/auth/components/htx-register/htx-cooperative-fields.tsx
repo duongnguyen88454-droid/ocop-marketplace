@@ -102,6 +102,7 @@ export const HtxCooperativeFields = ({
 
       <Base64ImageUpload
         id="businessLicenseUrl"
+        folder="licenses"
         value={values.businessLicenseUrl}
         error={errors.businessLicenseUrl}
         disabled={disabled}
