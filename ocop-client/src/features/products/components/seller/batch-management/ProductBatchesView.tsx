@@ -25,9 +25,9 @@ interface ProductBatchesViewProps {
 export function ProductBatchesView({ productId }: ProductBatchesViewProps) {
   const location = useLocation()
   const navState = location.state as ProductBatchesLocationState | null
-  const [productName, setProductName] = useState(
-    navState?.productName ?? 'Đang tải thông tin sản phẩm...',
-  )
+  const [fetchedName, setFetchedName] = useState<string | null>(null)
+  const productName =
+    navState?.productName ?? fetchedName ?? 'Đang tải thông tin sản phẩm...'
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [editingBatch, setEditingBatch] = useState<ProductBatch | null>(null)
   const [qrBatch, setQrBatch] = useState<ProductBatch | null>(null)
@@ -52,17 +52,14 @@ export function ProductBatchesView({ productId }: ProductBatchesViewProps) {
 
   // Nếu người dùng mở trực tiếp URL hoặc F5 trang thì tải tên sản phẩm từ BE
   useEffect(() => {
-    if (navState?.productName) {
-      setProductName(navState.productName)
-      return
-    }
+    if (navState?.productName) return
     let active = true
     const loadProductName = async () => {
       try {
         const detail = await getHtxProductDetail(productId)
-        if (active) setProductName(detail.name)
+        if (active) setFetchedName(detail.name)
       } catch {
-        if (active) setProductName('Sản phẩm OCOP')
+        if (active) setFetchedName('Sản phẩm OCOP')
       }
     }
     void loadProductName()

@@ -1,14 +1,16 @@
 import toast from 'react-hot-toast'
 import { useLocation, useNavigate } from 'react-router'
 
-import { useAppSelector } from '@/app/store/hooks'
+import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
 import { selectIsAuthenticated } from '@/features/auth'
 import { addCartItem } from '@/features/cart/api/cartApi'
+import { setCartItemCount } from '@/features/cart/cartSlice'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 // Hook dùng chung xử lý thêm sản phẩm vào giỏ hàng; tự chuyển sang trang đăng nhập nếu chưa đăng nhập
 export function useAddProductToCart() {
   const isAuthenticated = useAppSelector(selectIsAuthenticated)
+  const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -20,7 +22,8 @@ export function useAddProductToCart() {
     }
 
     try {
-      await addCartItem({ productId: targetProductId, quantity })
+      const cart = await addCartItem({ productId: targetProductId, quantity })
+      dispatch(setCartItemCount(cart.totalItems))
       toast.success('Đã thêm sản phẩm vào giỏ hàng')
     } catch (err) {
       toast.error(

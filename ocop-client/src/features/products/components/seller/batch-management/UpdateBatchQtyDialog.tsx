@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import toast from 'react-hot-toast'
 
 import { Button } from '@/components/ui/button'
@@ -29,13 +29,13 @@ export function UpdateBatchQtyDialog({
   onClose,
   onSubmit,
 }: UpdateBatchQtyDialogProps) {
-  const [remainingQty, setRemainingQty] = useState('')
+  const [draftQty, setDraftQty] = useState<string | null>(null)
+  const remainingQty = draftQty ?? (batch ? String(batch.remainingQty) : '')
 
-  useEffect(() => {
-    if (batch) {
-      setRemainingQty(String(batch.remainingQty))
-    }
-  }, [batch])
+  const handleClose = () => {
+    setDraftQty(null)
+    onClose()
+  }
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -49,6 +49,7 @@ export function UpdateBatchQtyDialog({
 
     try {
       await onSubmit(batch.id, parsed)
+      setDraftQty(null)
       onClose()
     } catch {
       // Lỗi API đã được hiển thị toast từ hook
@@ -56,7 +57,7 @@ export function UpdateBatchQtyDialog({
   }
 
   return (
-    <Dialog open={Boolean(batch)} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={Boolean(batch)} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Điều chỉnh tồn kho lô hàng</DialogTitle>
@@ -77,7 +78,7 @@ export function UpdateBatchQtyDialog({
               max={batch?.initialQty}
               step={1}
               value={remainingQty}
-              onChange={(e) => setRemainingQty(e.target.value)}
+              onChange={(e) => setDraftQty(e.target.value)}
               required
             />
           </div>
@@ -87,7 +88,7 @@ export function UpdateBatchQtyDialog({
               type="button"
               variant="outline"
               disabled={isSubmitting}
-              onClick={onClose}
+              onClick={handleClose}
             >
               Hủy
             </Button>

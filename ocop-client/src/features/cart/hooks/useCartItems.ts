@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router'
 
+import { useAppDispatch } from '@/app/store/hooks'
+import { setCartItemCount } from '@/features/cart/cartSlice'
 import type { CartResponse } from '@/features/cart/types/cart.types'
 import { getApiErrorMessage } from '@/utils/apiError'
 
@@ -16,6 +18,7 @@ const EMPTY_CART: CartResponse = {
 // Hook quản lý trang Giỏ hàng (/cart) nối trực tiếp API BE (/api/v1/cart)
 export function useCartItems() {
   const navigate = useNavigate()
+  const dispatch = useAppDispatch()
   const [cart, setCart] = useState<CartResponse>(EMPTY_CART)
   const [isLoading, setIsLoading] = useState(true)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -26,6 +29,7 @@ export function useCartItems() {
       .then((data) => {
         if (!active) return
         setCart(data)
+        dispatch(setCartItemCount(data.totalItems))
         setSelectedIds(
           data.groups
             .flatMap((group) => group.items)
@@ -43,7 +47,7 @@ export function useCartItems() {
     return () => {
       active = false
     }
-  }, [])
+  }, [dispatch])
 
   const allAvailableIds = useMemo(
     () =>
@@ -130,6 +134,7 @@ export function useCartItems() {
     void updateCartItem(itemId, { quantity: safeQty })
       .then((updatedCart) => {
         setCart(updatedCart)
+        dispatch(setCartItemCount(updatedCart.totalItems))
       })
       .catch((err: unknown) => {
         toast.error(getApiErrorMessage(err, 'Không thể cập nhật số lượng'))
@@ -140,6 +145,7 @@ export function useCartItems() {
     void removeCartItem(itemId)
       .then((updatedCart) => {
         setCart(updatedCart)
+        dispatch(setCartItemCount(updatedCart.totalItems))
         setSelectedIds((prev) => prev.filter((id) => id !== itemId))
       })
       .catch((err: unknown) => {

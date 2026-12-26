@@ -13,6 +13,11 @@ export default registerAs('database', (): TypeOrmModuleOptions => {
     ssl: { rejectUnauthorized: false },
     autoLoadEntities: true,
     synchronize: process.env.DB_SYNCHRONIZE === 'true',
+    extra: {
+      max: 10,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
+    },
   };
 });
 

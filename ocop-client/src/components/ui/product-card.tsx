@@ -75,6 +75,8 @@ export function ProductCard({
           <img
             src={product.image}
             alt={product.title}
+            loading="lazy"
+            decoding="async"
             onError={() => setImageBroken(true)}
             className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />

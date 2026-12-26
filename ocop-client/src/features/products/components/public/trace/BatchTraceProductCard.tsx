@@ -23,6 +23,8 @@ export function BatchTraceProductCard({ trace }: BatchTraceProductCardProps) {
             <img
               src={trace.productImage}
               alt={trace.productName}
+              loading="lazy"
+              decoding="async"
               className="size-full object-cover"
             />
           ) : (

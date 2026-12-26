@@ -53,6 +53,8 @@ export function CartItemRow({
               <img
                 src={item.thumbnailUrl}
                 alt={item.productName}
+                loading="lazy"
+                decoding="async"
                 className="size-full object-cover"
               />
             )}

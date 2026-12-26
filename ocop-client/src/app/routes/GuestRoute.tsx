@@ -1,14 +1,22 @@
-import { Navigate, Outlet } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 
 import { useAppSelector } from '@/app/store/hooks'
 import { selectCurrentUser } from '@/features/auth'
 
-//Đây sẻ là cổng mà danh cho khách hàng chưa đăng nhập
+interface GuestLocationState {
+  from?: string
+}
+
+// Cổng dành cho khách chưa đăng nhập; sau khi đăng nhập sẽ ưu tiên quay lại trang trước đó (nếu có)
 export function GuestRoute() {
   const user = useAppSelector(selectCurrentUser)
+  const location = useLocation()
+  const fromPath = (location.state as GuestLocationState | null)?.from
 
-  //Kiểm tra xem khách hàng có đăng nhập không và nếu có thì kiểm tra quyền để điều hướng đến cổng tương
   if (user) {
+    if (user.role === 'BUYER' && fromPath && fromPath.startsWith('/')) {
+      return <Navigate to={fromPath} replace />
+    }
     const targetPath =
       user.role === 'ADMIN' ? '/admin' : user.role === 'HTX' ? '/seller' : '/'
     return <Navigate to={targetPath} replace />

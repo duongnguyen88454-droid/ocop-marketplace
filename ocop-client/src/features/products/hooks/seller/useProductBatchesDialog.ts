@@ -44,11 +44,7 @@ export function useProductBatchesDialog(
   }, [])
 
   useEffect(() => {
-    if (!productId) {
-      setBatches([])
-      setTotal(0)
-      return
-    }
+    if (!productId) return
 
     let active = true
 
@@ -153,8 +149,8 @@ export function useProductBatchesDialog(
   }
 
   return {
-    batches,
-    total,
+    batches: productId ? batches : [],
+    total: productId ? total : 0,
     page,
     limit: DEFAULT_LIMIT,
     isLoading,

@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 
 import { useAppSelector } from '@/app/store/hooks'
 import { selectAuthInitialized, selectCurrentUser, type UserRole } from '@/features/auth'
@@ -10,11 +10,18 @@ interface RoleRouteProps {
 // Bảo vệ route theo danh sách vai trò người dùng được phép truy cập
 export function RoleRoute({ allowedRoles }: RoleRouteProps) {
   const user = useAppSelector(selectCurrentUser)
-  const isInitialized = useAppSelector(selectAuthInitialized) // dùng để kiểm tra khi mà mới reset trang xem đã đăng nhập rồi hay chưa
+  const isInitialized = useAppSelector(selectAuthInitialized)
+  const location = useLocation()
 
   if (!user) {
     if (!isInitialized) return null
-    return <Navigate to="/login" replace />
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
+      />
+    )
   }
 
   //Kiểm tra quyền của người dùng và điều hướng đến cổng tương ứng

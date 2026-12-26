@@ -24,6 +24,7 @@ export class SubOrderItem {
   @Column({ name: 'sub_order_id', type: 'uuid' })
   subOrderId: string;
 
+  @Index('idx_sub_order_items_product_id')
   @Column({ name: 'product_id', type: 'uuid' })
   productId: string;
 
