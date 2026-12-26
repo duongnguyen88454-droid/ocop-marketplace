@@ -1,0 +1,70 @@
+import type { Order } from '../entities/order.entity.js';
+import type { SubOrderItem } from '../entities/sub-order-item.entity.js';
+import type { SubOrder } from '../entities/sub-order.entity.js';
+import type {
+  MasterOrderResponse,
+  SubOrderItemResponse,
+  SubOrderResponse,
+} from '../interfaces/order.interface.js';
+
+/**
+ * Nhóm hàm Mapper thuần túy chuyển đổi Entity (`Order`, `SubOrder`, `SubOrderItem`)
+ * sang DTO trả về cho Client, đồng thời bọc `Math.round(...)` toàn bộ trường tiền tệ về VNĐ nguyên.
+ */
+export function toSubOrderItemResponse(
+  item: SubOrderItem,
+): SubOrderItemResponse {
+  return {
+    productId: item.productId,
+    batchId: item.batchId,
+    batchCode: item.batch?.batchCode ?? '',
+    productName: item.productName,
+    quantity: item.quantity,
+    unitPrice: Math.round(Number(item.unitPrice)),
+    lineTotal: Math.round(Number(item.lineTotal)),
+  };
+}
+
+export function toSubOrderResponse(
+  subOrder: SubOrder,
+  orderCodeFallback = '',
+): SubOrderResponse {
+  const items = (subOrder.items ?? []).map(toSubOrderItemResponse);
+
+  return {
+    id: subOrder.id,
+    orderCode: subOrder.order?.orderCode ?? orderCodeFallback,
+    coopId: subOrder.coopId,
+    cooperativeName: subOrder.cooperative?.cooperativeName ?? '',
+    orderStatus: subOrder.orderStatus,
+    shippingMethod: subOrder.shippingMethod,
+    subTotal: Math.round(Number(subOrder.subTotal)),
+    shippingFee: Math.round(Number(subOrder.shippingFee)),
+    trackingCode: subOrder.trackingCode ?? null,
+    rejectReason: subOrder.rejectReason ?? null,
+    deliveredAt: subOrder.deliveredAt ?? null,
+    createdAt: subOrder.createdAt,
+    items,
+  };
+}
+
+export function toMasterOrderResponse(order: Order): MasterOrderResponse {
+  const subOrders = (order.subOrders ?? []).map((subOrder) =>
+    toSubOrderResponse(subOrder, order.orderCode),
+  );
+
+  return {
+    id: order.id,
+    orderCode: order.orderCode,
+    paymentStatus: order.paymentStatus,
+    subTotal: Math.round(Number(order.subTotal)),
+    shippingFee: Math.round(Number(order.shippingFee)),
+    totalAmount: Math.round(Number(order.totalAmount)),
+    receiverName: order.receiverName,
+    receiverPhone: order.receiverPhone,
+    shippingAddress: order.shippingAddress,
+    note: order.note ?? null,
+    createdAt: order.createdAt,
+    subOrders,
+  };
+}

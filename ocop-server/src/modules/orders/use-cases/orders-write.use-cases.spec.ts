@@ -1,0 +1,289 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Test, type TestingModule } from '@nestjs/testing';
+import type { DataSource } from 'typeorm';
+import {
+  ShippingMethod,
+  SubOrderStatus,
+} from '../../../common/enums/index.js';
+import { ProductBatch } from '../../batches/entities/product-batch.entity.js';
+import { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
+import { SubOrderItem } from '../entities/sub-order-item.entity.js';
+import { SubOrder } from '../entities/sub-order.entity.js';
+import { OrdersCommandRepository } from '../repositories/orders-command.repository.js';
+import type { OrdersQueryRepository } from '../repositories/orders-query.repository.js';
+import { ConfirmHtxSubOrderUseCase } from './confirm-htx-sub-order.use-case.js';
+import { RejectHtxSubOrderUseCase } from './reject-htx-sub-order.use-case.js';
+
+/**
+ * File Unit Test cho Cụm 4 — Ghi đơn con HTX (`#19` Confirm & `#20` Reject).
+ *
+ * Script này làm gì?
+ * - Kiểm tra Use Case `#19` & `#20`: tìm hồ sơ HTX từ `userId` (403 nếu thiếu), map `SubOrderResponse`.
+ * - Kiểm tra `OrdersCommandRepository.confirmSubOrderWithLock`:
+ *   + Khóa dòng `pessimistic_write`, trả 404 nếu không thấy, 403 nếu khác HTX, 409 nếu không còn `PENDING`.
+ *   + Chuyển `PENDING -> CONFIRMED` mà KHÔNG trừ kho thêm lần nữa.
+ * - Kiểm tra `OrdersCommandRepository.rejectSubOrderWithLock`:
+ *   + Chặn lý do chỉ toàn khoảng trắng (`400`), 404 / 403 / 409 theo đúng luật.
+ *   + Sắp xếp `batchIds` tăng dần trước khi khóa `ProductBatch`, hoàn trả chính xác số lượng
+ *     về từng lô đã trừ (bao gồm trường hợp 1 sản phẩm trừ qua nhiều lô FEFO).
+ *   + Đổi trạng thái sang `CANCELLED` và lưu `rejectReason`.
+ */
+function createBatchLockQb(batches: ProductBatch[]) {
+  const qb: Record<string, ReturnType<typeof vi.fn>> = {
+    where: vi.fn(),
+    orderBy: vi.fn(),
+    setLock: vi.fn(),
+    getMany: vi.fn().mockResolvedValueOnce(batches),
+  };
+  for (const fn of Object.values(qb)) {
+    if (fn !== qb.getMany) {
+      fn.mockReturnValue(qb);
+    }
+  }
+  return qb;
+}
+
+describe('Orders Write Module (Cụm 4 Ghi: #19–#20)', () => {
+  const sampleDate = new Date('2026-12-26T02:00:00.000Z');
+  const buildReloadedSubOrder = (
+    status: SubOrderStatus,
+    rejectReason: string | null = null,
+  ) =>
+    ({
+      id: 'sub-1',
+      coopId: 'coop-1',
+      orderStatus: status,
+      shippingMethod: ShippingMethod.CONSOLIDATED_ROUTE,
+      subTotal: 2500000,
+      shippingFee: 94000,
+      trackingCode: null,
+      rejectReason,
+      deliveredAt: null,
+      createdAt: sampleDate,
+      order: { orderCode: 'OCOP-20261226-0001' },
+      cooperative: { cooperativeName: 'HTX Đà Lạt' },
+      items: [
+        {
+          productId: 'prod-1',
+          batchId: 'batch-2',
+          batch: { batchCode: 'LOT-02' },
+          productName: 'Dâu tây sấy',
+          quantity: 10,
+          unitPrice: 50000,
+          lineTotal: 500000,
+        },
+        {
+          productId: 'prod-1',
+          batchId: 'batch-1',
+          batch: { batchCode: 'LOT-01' },
+          productName: 'Dâu tây sấy',
+          quantity: 40,
+          unitPrice: 50000,
+          lineTotal: 2000000,
+        },
+      ],
+    }) as unknown as SubOrder;
+
+  describe('UseCases (#19–#20)', () => {
+    const mockCoopRepo = { findByUserId: vi.fn() };
+    const mockOrdersCommandRepo = {
+      confirmSubOrderWithLock: vi.fn(),
+      rejectSubOrderWithLock: vi.fn(),
+    };
+
+    let confirmUseCase: ConfirmHtxSubOrderUseCase;
+    let rejectUseCase: RejectHtxSubOrderUseCase;
+
+    beforeEach(async () => {
+      vi.clearAllMocks();
+      const module: TestingModule = await Test.createTestingModule({
+        providers: [
+          ConfirmHtxSubOrderUseCase,
+          RejectHtxSubOrderUseCase,
+          { provide: CooperativesQueryRepository, useValue: mockCoopRepo },
+          { provide: OrdersCommandRepository, useValue: mockOrdersCommandRepo },
+        ],
+      }).compile();
+
+      confirmUseCase = module.get(ConfirmHtxSubOrderUseCase);
+      rejectUseCase = module.get(RejectHtxSubOrderUseCase);
+    });
+
+    it('ném 403 nếu tài khoản chưa có hồ sơ HTX', async () => {
+      mockCoopRepo.findByUserId.mockResolvedValueOnce(null);
+      await expect(confirmUseCase.execute('u-1', 'sub-1')).rejects.toThrow(
+        ForbiddenException,
+      );
+
+      mockCoopRepo.findByUserId.mockResolvedValueOnce(null);
+      await expect(
+        rejectUseCase.execute('u-1', 'sub-1', { reason: 'Hết hàng thực tế' }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('API #19 & #20: gọi repository đúng coopId và map sang SubOrderResponse', async () => {
+      mockCoopRepo.findByUserId.mockResolvedValueOnce({ id: 'coop-1' });
+      mockOrdersCommandRepo.confirmSubOrderWithLock.mockResolvedValueOnce(
+        buildReloadedSubOrder(SubOrderStatus.CONFIRMED),
+      );
+      const confirmed = await confirmUseCase.execute('u-1', 'sub-1');
+      expect(confirmed.orderStatus).toBe(SubOrderStatus.CONFIRMED);
+      expect(confirmed.items).toHaveLength(2);
+
+      mockCoopRepo.findByUserId.mockResolvedValueOnce({ id: 'coop-1' });
+      mockOrdersCommandRepo.rejectSubOrderWithLock.mockResolvedValueOnce(
+        buildReloadedSubOrder(SubOrderStatus.CANCELLED, 'Kho bị ngập'),
+      );
+      const rejected = await rejectUseCase.execute('u-1', 'sub-1', {
+        reason: 'Kho bị ngập',
+      });
+      expect(rejected.orderStatus).toBe(SubOrderStatus.CANCELLED);
+      expect(rejected.rejectReason).toBe('Kho bị ngập');
+    });
+  });
+
+  describe('OrdersCommandRepository (#19–#20)', () => {
+    function buildRepo(manager: Record<string, unknown>, reloaded: SubOrder) {
+      const mockQueryRepo = {
+        findSubOrderDetailById: vi.fn().mockResolvedValueOnce(reloaded),
+      };
+      const mockDataSource = {
+        transaction: vi.fn(
+          async (cb: (m: Record<string, unknown>) => Promise<unknown>) =>
+            cb(manager),
+        ),
+      };
+      return {
+        repo: new OrdersCommandRepository(
+          mockDataSource as unknown as DataSource,
+          mockQueryRepo as unknown as OrdersQueryRepository,
+        ),
+        mockQueryRepo,
+      };
+    }
+
+    it('API #19: ném 404 / 403 / 409 khi đơn không tồn tại, khác HTX hoặc đã xử lý', async () => {
+      const { repo: repoMissing } = buildRepo(
+        { findOne: vi.fn().mockResolvedValueOnce(null) },
+        buildReloadedSubOrder(SubOrderStatus.CONFIRMED),
+      );
+      await expect(
+        repoMissing.confirmSubOrderWithLock('coop-1', 'missing'),
+      ).rejects.toThrow(NotFoundException);
+
+      const { repo: repoWrongCoop } = buildRepo(
+        {
+          findOne: vi.fn().mockResolvedValueOnce({
+            id: 'sub-1',
+            coopId: 'other-coop',
+            orderStatus: SubOrderStatus.PENDING,
+          }),
+        },
+        buildReloadedSubOrder(SubOrderStatus.CONFIRMED),
+      );
+      await expect(
+        repoWrongCoop.confirmSubOrderWithLock('coop-1', 'sub-1'),
+      ).rejects.toThrow(ForbiddenException);
+
+      const { repo: repoConflict } = buildRepo(
+        {
+          findOne: vi.fn().mockResolvedValueOnce({
+            id: 'sub-1',
+            coopId: 'coop-1',
+            orderStatus: SubOrderStatus.CONFIRMED,
+          }),
+        },
+        buildReloadedSubOrder(SubOrderStatus.CONFIRMED),
+      );
+      await expect(
+        repoConflict.confirmSubOrderWithLock('coop-1', 'sub-1'),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('API #19: chuyển PENDING -> CONFIRMED với khóa pessimistic_write và không trừ kho thêm', async () => {
+      const subOrderEntity = {
+        id: 'sub-1',
+        coopId: 'coop-1',
+        orderStatus: SubOrderStatus.PENDING,
+      };
+      const saveMock = vi.fn().mockResolvedValueOnce(subOrderEntity);
+      const findOneMock = vi.fn().mockResolvedValueOnce(subOrderEntity);
+
+      const { repo } = buildRepo(
+        { findOne: findOneMock, save: saveMock },
+        buildReloadedSubOrder(SubOrderStatus.CONFIRMED),
+      );
+
+      const res = await repo.confirmSubOrderWithLock('coop-1', 'sub-1');
+
+      expect(findOneMock).toHaveBeenCalledWith(SubOrder, {
+        where: { id: 'sub-1' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      expect(subOrderEntity.orderStatus).toBe(SubOrderStatus.CONFIRMED);
+      expect(saveMock).toHaveBeenCalledWith(SubOrder, subOrderEntity);
+      expect(res.orderStatus).toBe(SubOrderStatus.CONFIRMED);
+    });
+
+    it('API #20: ném 400 nếu reason chỉ toàn khoảng trắng', async () => {
+      const { repo } = buildRepo(
+        {},
+        buildReloadedSubOrder(SubOrderStatus.CANCELLED, 'x'),
+      );
+      await expect(
+        repo.rejectSubOrderWithLock('coop-1', 'sub-1', '    '),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('API #20: hoàn trả đúng số lượng về từng lô FEFO (sắp batchId chống deadlock) và chuyển CANCELLED', async () => {
+      const subOrderEntity = {
+        id: 'sub-1',
+        coopId: 'coop-1',
+        orderStatus: SubOrderStatus.PENDING,
+        rejectReason: null as string | null,
+      };
+
+      const batchA = { id: 'batch-a', remainingQty: 5 } as ProductBatch;
+      const batchB = { id: 'batch-b', remainingQty: 0 } as ProductBatch;
+      const batchQb = createBatchLockQb([batchA, batchB]);
+
+      const saveMock = vi.fn(async (_entity: unknown, data: unknown) => data);
+      const findMock = vi.fn().mockResolvedValueOnce([
+        { subOrderId: 'sub-1', batchId: 'batch-b', quantity: 20 },
+        { subOrderId: 'sub-1', batchId: 'batch-a', quantity: 10 },
+      ] as SubOrderItem[]);
+
+      const { repo } = buildRepo(
+        {
+          findOne: vi.fn().mockResolvedValueOnce(subOrderEntity),
+          find: findMock,
+          createQueryBuilder: vi.fn().mockReturnValue(batchQb),
+          save: saveMock,
+        },
+        buildReloadedSubOrder(SubOrderStatus.CANCELLED, 'Hàng hư hỏng'),
+      );
+
+      const res = await repo.rejectSubOrderWithLock(
+        'coop-1',
+        'sub-1',
+        '  Hàng hư hỏng  ',
+      );
+
+      expect(batchQb.where).toHaveBeenCalledWith('pb.id IN (:...batchIds)', {
+        batchIds: ['batch-a', 'batch-b'],
+      });
+      expect(batchA.remainingQty).toBe(15);
+      expect(batchB.remainingQty).toBe(20);
+      expect(subOrderEntity.orderStatus).toBe(SubOrderStatus.CANCELLED);
+      expect(subOrderEntity.rejectReason).toBe('Hàng hư hỏng');
+      expect(saveMock).toHaveBeenCalledWith(ProductBatch, [batchA, batchB]);
+      expect(saveMock).toHaveBeenCalledWith(SubOrder, subOrderEntity);
+      expect(res.orderStatus).toBe(SubOrderStatus.CANCELLED);
+    });
+  });
+});
