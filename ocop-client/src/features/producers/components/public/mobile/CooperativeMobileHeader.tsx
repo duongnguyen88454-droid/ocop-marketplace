@@ -68,7 +68,11 @@ export function CooperativeMobileHeader({
           </div>
           <div>
             <p className="inline-flex items-center justify-center gap-0.5 text-sm font-bold text-foreground tabular-nums">
-              <span>{cooperative.avgRating.toFixed(1)}</span>
+              <span>
+                {cooperative.avgRating !== null
+                  ? cooperative.avgRating.toFixed(1)
+                  : '—'}
+              </span>
               <StarIcon className="size-3.5 fill-amber-400 text-amber-400" />
             </p>
             <p className="text-[11px] text-muted-foreground">Đánh giá</p>

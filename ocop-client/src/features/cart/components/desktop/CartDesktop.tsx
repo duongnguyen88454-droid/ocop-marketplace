@@ -1,6 +1,8 @@
 import { ArrowLeftIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { ListRowsSkeleton } from '@/components/skeletons'
+
 import { useCartItems } from '../../hooks/useCartItems'
 import { CartStepItems } from '../shared'
 
@@ -8,6 +10,7 @@ import { CartStepItems } from '../shared'
 export function CartDesktop() {
   const {
     cart,
+    isLoading,
     selectedIds,
     allSelected,
     selectedSummary,
@@ -42,21 +45,25 @@ export function CartDesktop() {
           </Link>
         </div>
 
-        <CartStepItems
-          cart={cart}
-          selectedIds={selectedIds}
-          allSelected={allSelected}
-          selectedCount={selectedSummary.count}
-          selectedCoopCount={selectedSummary.coopCount}
-          selectedSubtotal={selectedSummary.subtotal}
-          onToggleAll={toggleAll}
-          onToggleGroup={toggleGroup}
-          onToggleItem={toggleItem}
-          onUpdateQuantity={updateItemQuantity}
-          onRemoveItem={removeItem}
-          onRemoveSelected={removeSelected}
-          onProceedToCheckout={proceedToCheckout}
-        />
+        {isLoading ? (
+          <ListRowsSkeleton rows={3} showThumbnail showSidebar />
+        ) : (
+          <CartStepItems
+            cart={cart}
+            selectedIds={selectedIds}
+            allSelected={allSelected}
+            selectedCount={selectedSummary.count}
+            selectedCoopCount={selectedSummary.coopCount}
+            selectedSubtotal={selectedSummary.subtotal}
+            onToggleAll={toggleAll}
+            onToggleGroup={toggleGroup}
+            onToggleItem={toggleItem}
+            onUpdateQuantity={updateItemQuantity}
+            onRemoveItem={removeItem}
+            onRemoveSelected={removeSelected}
+            onProceedToCheckout={proceedToCheckout}
+          />
+        )}
       </div>
     </div>
   )

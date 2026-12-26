@@ -1,8 +1,15 @@
 import { AwardIcon, MapPinIcon } from 'lucide-react'
+import { Link } from 'react-router'
 
+import { ProductDetailSkeleton } from '@/components/skeletons'
+
+import { useAddProductToCart } from '../../../hooks/public/useAddProductToCart'
 import { useProductOrderSelection } from '../../../hooks/public/useProductOrderSelection'
 import { usePublicProductDetail } from '../../../hooks/public/usePublicProductDetail'
-import type { ProductDetailSpec } from '../../../types/publicProduct.types'
+import type {
+  ProductDetailSpec,
+  PublicProductDetail,
+} from '../../../types/publicProduct.types'
 import {
   ProductCooperativeCard,
   ProductDetailHeader,
@@ -13,13 +20,15 @@ import {
 import { ProductMobileGallery } from './ProductMobileGallery'
 import { ProductMobileStickyBar } from './ProductMobileStickyBar'
 
-interface ProductDetailMobileProps {
-  productId: string
+interface ProductDetailMobileContentProps {
+  product: PublicProductDetail
 }
 
-// Giao diện trang Chi tiết sản phẩm OCOP dành riêng cho Mobile (/products/:productId)
-export function ProductDetailMobile({ productId }: ProductDetailMobileProps) {
-  const product = usePublicProductDetail(productId)
+function ProductDetailMobileContent({
+  product,
+}: ProductDetailMobileContentProps) {
+  const handleAddToCart = useAddProductToCart()
+
   const {
     sortedTiers,
     moq,
@@ -33,7 +42,7 @@ export function ProductDetailMobile({ productId }: ProductDetailMobileProps) {
     addedSuccess,
     setSafeQuantity,
     handleAddClick,
-  } = useProductOrderSelection(product)
+  } = useProductOrderSelection(product, handleAddToCart)
 
   const specs: ProductDetailSpec[] = [
     { label: 'Phân hạng OCOP', value: `OCOP ${product.ocopStar} sao` },
@@ -118,3 +127,39 @@ export function ProductDetailMobile({ productId }: ProductDetailMobileProps) {
   )
 }
 
+interface ProductDetailMobileProps {
+  productId: string
+}
+
+// Giao diện trang Chi tiết sản phẩm OCOP dành riêng cho Mobile (/products/:productId)
+export function ProductDetailMobile({ productId }: ProductDetailMobileProps) {
+  const { product, isLoading, error } = usePublicProductDetail(productId)
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto w-full max-w-lg px-3 py-3">
+        <ProductDetailSkeleton />
+      </div>
+    )
+  }
+
+  if (!product) {
+    return (
+      <div className="mx-auto w-full max-w-lg px-3 py-8 text-center">
+        <div className="rounded-xl bg-card p-6 shadow-xs">
+          <p className="text-sm font-semibold text-foreground">
+            {error ?? 'Không tìm thấy sản phẩm'}
+          </p>
+          <Link
+            to="/products"
+            className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground"
+          >
+            Quay lại danh sách sản phẩm
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return <ProductDetailMobileContent product={product} />
+}

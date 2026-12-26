@@ -1,27 +1,54 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 
 import type { MasterOrder, SubOrder } from '@/features/orders/types/order.types'
-import { MOCK_BUYER_ORDERS } from '@/mocks'
 
-// Hook quản lý chi tiết 1 Đơn tổng (/orders/:orderId) và các thao tác trên từng Đơn con
+import { getBuyerOrderDetail } from '../api/ordersApi'
+
+// Hook quản lý chi tiết 1 Đơn tổng (/orders/:orderId) nối trực tiếp API #17 (GET /api/v1/orders/:orderId)
 export function useBuyerOrderDetail(orderId: string | undefined) {
-  const [order, setOrder] = useState<MasterOrder | null>(() => {
-    if (!orderId) return null
-    return MOCK_BUYER_ORDERS.find((item) => item.id === orderId) ?? null
+  const [state, setState] = useState<{
+    loadedId: string | undefined
+    order: MasterOrder | null
+  }>({
+    loadedId: undefined,
+    order: null,
   })
+
+  useEffect(() => {
+    if (!orderId) return
+    let active = true
+
+    void getBuyerOrderDetail(orderId)
+      .then((data) => {
+        if (active) setState({ loadedId: orderId, order: data })
+      })
+      .catch(() => {
+        if (active) setState({ loadedId: orderId, order: null })
+      })
+
+    return () => {
+      active = false
+    }
+  }, [orderId])
+
+  const isLoading = Boolean(orderId) && state.loadedId !== orderId
+  const order = isLoading ? null : state.order
 
   const updateSubOrder = (
     subOrderId: string,
     updater: (sub: SubOrder) => SubOrder,
   ) => {
-    setOrder((prev) => {
-      if (!prev) return prev
+    setState((prev) => {
+      if (!prev.order) return prev
       return {
         ...prev,
-        subOrders: (prev.subOrders ?? []).map((sub) =>
-          sub.id === subOrderId ? updater(sub) : sub,
-        ),
+        order: {
+          ...prev.order,
+          subOrders: (prev.order.subOrders ?? []).map((sub) =>
+            sub.id === subOrderId ? updater(sub) : sub,
+          ),
+        },
       }
     })
   }
@@ -50,8 +77,8 @@ export function useBuyerOrderDetail(orderId: string | undefined) {
 
   return {
     order,
+    isLoading,
     confirmReceived,
     cancelSubOrder,
   }
 }
-

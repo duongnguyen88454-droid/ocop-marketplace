@@ -41,6 +41,7 @@ interface RawPublicProductCardRow {
   ocopStar: number | null;
   ratingAvg: number;
   isPerishable: boolean;
+  weightKg: string | number;
   soldCount: string | number;
   minUnitPrice: string | number;
   moq: string | number;
@@ -186,6 +187,7 @@ export class PublicProductsQueryRepository {
       .addSelect('product.ocopStar', 'ocopStar')
       .addSelect('product.ratingAvg', 'ratingAvg')
       .addSelect('product.isPerishable', 'isPerishable')
+      .addSelect('product.weightKg', 'weightKg')
       .addSelect(soldCountExpr, 'soldCount')
       .addSelect(minUnitPriceExpr, 'minUnitPrice')
       .addSelect(moqExpr, 'moq')
@@ -238,6 +240,7 @@ export class PublicProductsQueryRepository {
       ratingAvg: Number(row.ratingAvg ?? 0),
       soldCount: Math.round(Number(row.soldCount ?? 0)),
       isPerishable: Boolean(row.isPerishable),
+      weightKg: Number(row.weightKg ?? 0),
       minUnitPrice: Math.round(Number(row.minUnitPrice ?? 0)),
       moq: Number(row.moq ?? 1),
       availableStock: Number(row.availableStock ?? 0),

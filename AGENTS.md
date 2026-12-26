@@ -21,12 +21,15 @@ description: Quy chuẩn kiến trúc, code, đồng bộ OpenAPI và phong các
   - **100% dữ liệu mock** phải đặt trong `src/mocks/` và export qua `src/mocks/index.ts`.
   - Không hardcode dữ liệu mẫu trực tiếp trong component để sau này gỡ mock chỉ cần xóa `src/mocks/`.
 
-## 2. Nguyên tắc viết code & Tách nhỏ Component
+## 2. Nguyên tắc viết code & Quy trình chọn / tái sử dụng Component
 - **Tách nhỏ ngay từ đầu:** Không viết component lớn gộp nhiều trách nhiệm. Chia sẵn thành các component nhỏ (~40–100 dòng), mỗi file đảm nhận một phần UI rõ ràng.
-- **Ưu tiên tái sử dụng & không tự chế lại bánh xe:**
-  - Trước khi viết mới, luôn kiểm tra xem dự án đã có component tái sử dụng được chưa.
-  - Ưu tiên dùng thư viện UI/headless uy tín (`shadcn/ui`, `@stepperize/react`, `@tanstack/react-table`, `lucide-react`, `leaflet`, `echarts`, ...) và tích hợp API bên thứ ba thay vì tự xây dựng từ đầu.
-  - Luôn kiểm tra tính tương thích với stack hiện tại (**React 19, Vite 8, TypeScript 7, Tailwind CSS v4**) trước khi tích hợp.
+- **Quy trình 3 bước bắt buộc khi chọn & tái sử dụng Component:**
+  1. **Quét & tái sử dụng trong dự án trước:** Luôn kiểm tra `src/components/` (`ui/`, `data-table/`, `skeletons/`, `feedback/`) và `shared/` của các feature khác. Nếu một mẫu UI lặp lại ở nhiều nơi, tách lên `src/components/` thành component dùng chung thay vì copy-paste.
+  2. **Tìm thư viện ngoài uy tín (nếu dự án chưa có):** Ưu tiên `shadcn/ui` hoặc thư viện cộng đồng uy tín, nhiều người đánh giá cao (`@stepperize/react`, `@tanstack/react-table`, `lucide-react`, `leaflet`, `echarts`, ...) và tích hợp API bên thứ ba thay vì tự chế lại bánh xe. **Bắt buộc kiểm tra tương thích** với stack hiện tại (**React 19, Vite 8, TypeScript 7, Tailwind CSS v4**) trước khi cài đặt.
+  3. **Tự code là phương án cuối cùng:** Chỉ tự viết mới khi cả dự án lẫn thư viện bên ngoài đều không đáp ứng được; vẫn tách nhỏ rõ trách nhiệm để tái sử dụng về sau.
+- **Trạng thái tải & hoàn thiện UI mặc định:**
+  - Mọi trang/khối gọi API phải tích hợp sẵn **Skeleton loading** (tái sử dụng `src/components/skeletons/` và `src/components/ui/skeleton.tsx`), không để hiện nháy trạng thái "Không có dữ liệu" trước khi API trả về.
+  - Không để sót khung wireframe nét đứt (`border-dashed`) hoặc nhãn kỹ thuật (`[ComponentName]`) trên giao diện hoàn chỉnh.
 - **Quy tắc React JSX:**
   - **Không viết `.map(...)` trực tiếp bên trong `return (...)` của JSX** — luôn gán mảng JSX ra biến trước `return`.
 - **Kiểm tra sau khi sửa:** Chạy `npm run lint` và `npm run build` trong `ocop-client` đảm bảo 0 lỗi trước khi báo hoàn tất.
@@ -42,7 +45,11 @@ description: Quy chuẩn kiến trúc, code, đồng bộ OpenAPI và phong các
   - Thống nhất độ bo góc khoảng **12–16px** (`rounded-xl`).
   - Giữ màu **xanh lá chủ đạo (`primary`)** cho giá tiền và nút hành động chính (Thêm vào giỏ, Đặt hàng, Xác nhận thanh toán); màu vàng đồng (`#A6822A`) cho huy hiệu sao OCOP.
 - **Tối giản nội dung:** Không nhồi nhét thông tin thừa lên thẻ sản phẩm hay dòng giỏ hàng.
-- **Quy trình cuốn chiếu:**
-  - Phân lớp bố cục (Header / Body / các khu vực chính) trước → thống nhất cấu trúc → rồi mới code chi tiết từng phần.
+- **Quy trình cuốn chiếu 5 bước khi dựng trang mới:**
+  1. Đối chiếu API (`openapi.yaml`) và quét danh sách component tái sử dụng / thư viện cần thiết.
+  2. Phân lớp bố cục (Header / Bộ lọc / Body / Modal thao tác) và thống nhất với người dùng trước khi code.
+  3. Code tách nhỏ Desktop / Mobile / Shared kèm sẵn Skeleton loading & Empty state.
+  4. Nối API thật, chạy `npm run lint` và `npm run build` đảm bảo 0 lỗi.
+  5. Người dùng nghiệm thu thực tế → tinh chỉnh nếu cần → chốt xong mới chuyển sang trang tiếp theo.
   - Không tự ý thiết kế lại ngoài phạm vi yêu cầu; bám sát ảnh mẫu và tinh chỉnh theo phản hồi thực tế của người dùng.
 

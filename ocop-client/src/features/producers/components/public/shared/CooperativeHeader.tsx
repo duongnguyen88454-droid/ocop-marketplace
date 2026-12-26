@@ -55,7 +55,9 @@ export function CooperativeHeader({
                 <span>
                   Đánh giá{' '}
                   <strong className="font-semibold">
-                    {cooperative.avgRating.toFixed(1)} ★
+                    {cooperative.avgRating !== null
+                      ? `${cooperative.avgRating.toFixed(1)} ★`
+                      : 'Chưa có'}
                   </strong>
                 </span>
                 <span>-</span>

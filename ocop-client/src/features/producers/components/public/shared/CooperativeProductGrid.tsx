@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { ProductCardSkeleton } from '@/components/skeletons'
 import { PaginationBar } from '@/components/ui/pagination-bar'
 import { ProductCard } from '@/components/ui/product-card'
 import type { PublicProductCard } from '@/features/products/types/publicProduct.types'
@@ -8,13 +9,30 @@ const PAGE_SIZE = 6
 
 interface CooperativeProductGridProps {
   products: PublicProductCard[]
+  isLoading?: boolean
 }
 
-// Lưới hiển thị sản phẩm của Hợp tác xã (giữ cứng khung ma trận 2x3 = 6 ô/trang để phân trang không bị nhảy layout)
+// Lưới hiển thị sản phẩm của Hợp tác xã (hỗ trợ Skeleton + giữ cứng khung ma trận 2x3 = 6 ô/trang)
 export function CooperativeProductGrid({
   products,
+  isLoading = false,
 }: CooperativeProductGridProps) {
   const [page, setPage] = useState(1)
+
+  if (isLoading) {
+    const skeletons = Array.from({ length: PAGE_SIZE }, (_, idx) => (
+      <ProductCardSkeleton key={`coop-grid-sk-${idx}`} />
+    ))
+
+    return (
+      <ul
+        aria-busy="true"
+        className="grid list-none grid-cols-3 gap-x-4 gap-y-6"
+      >
+        {skeletons}
+      </ul>
+    )
+  }
   const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
 

@@ -1,17 +1,41 @@
+import { ChevronRightIcon, HomeIcon } from 'lucide-react'
+import { Link } from 'react-router'
+
 interface CooperativeBreadcrumbProps {
   cooperativeName: string
 }
 
-// Lớp Breadcrumb điều hướng đầu trang gian hàng HTX
+// Thanh điều hướng Breadcrumb đầu trang gian hàng HTX
 export function CooperativeBreadcrumb({
   cooperativeName,
 }: CooperativeBreadcrumbProps) {
   return (
-    <div className="rounded-lg border border-dashed border-border bg-card/60 px-4 py-2.5 text-xs text-muted-foreground">
-      <span className="font-semibold text-foreground">
-        [CooperativeBreadcrumb]
-      </span>{' '}
-      Trang chủ / Hợp tác xã / {cooperativeName}
-    </div>
+    <nav
+      aria-label="Breadcrumb"
+      className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground"
+    >
+      <Link
+        to="/"
+        className="inline-flex items-center gap-1 transition-colors hover:text-primary"
+      >
+        <HomeIcon className="size-3.5" />
+        <span>Trang chủ</span>
+      </Link>
+
+      <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground/60" />
+
+      <Link
+        to="/products"
+        className="transition-colors hover:text-primary"
+      >
+        Sản phẩm OCOP
+      </Link>
+
+      <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground/60" />
+
+      <span className="truncate font-medium text-foreground">
+        {cooperativeName}
+      </span>
+    </nav>
   )
 }

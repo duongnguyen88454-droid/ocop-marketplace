@@ -103,3 +103,16 @@ export interface PaginatedBatchesResponse {
   total: number
 }
 
+// Bộ lọc UI cho bảng tổng quan tồn kho HTX
+export interface SellerInventoryFilter {
+  keyword: string
+  inventoryStatus: ProductInventoryStatus | 'ALL'
+  hasExpiringSoon: boolean
+}
+
+// Bộ lọc UI cho danh sách lô hàng của 1 sản phẩm
+export interface ProductBatchesFilter {
+  keyword: string
+  stockStatus: BatchStockStatus | 'ALL'
+}
+

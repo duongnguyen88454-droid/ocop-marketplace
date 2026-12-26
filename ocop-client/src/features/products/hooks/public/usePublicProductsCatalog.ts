@@ -1,9 +1,35 @@
-import { useMemo } from 'react'
+import { useEffect, useState } from 'react'
 
+import { getPublicProducts } from '../../api/publicProductsApi'
 import type { PublicProductCard } from '../../types/publicProduct.types'
-import { MOCK_CATALOG_PRODUCTS } from '@/mocks'
 
-// Hook cung cấp danh sách sản phẩm OCOP công khai (sau này nối API GET /api/v1/products)
-export function usePublicProductsCatalog(): PublicProductCard[] {
-  return useMemo(() => MOCK_CATALOG_PRODUCTS, [])
+interface UsePublicProductsCatalogResult {
+  products: PublicProductCard[]
+  isLoading: boolean
+}
+
+// Hook lấy danh sách sản phẩm OCOP công khai từ API GET /api/v1/products (kèm trạng thái isLoading thật)
+export function usePublicProductsCatalog(): UsePublicProductsCatalogResult {
+  const [products, setProducts] = useState<PublicProductCard[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    void getPublicProducts({ page: 1, limit: 20 })
+      .then((res) => {
+        if (active) setProducts(res.items)
+      })
+      .catch(() => {
+        if (active) setProducts([])
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  return { products, isLoading }
 }

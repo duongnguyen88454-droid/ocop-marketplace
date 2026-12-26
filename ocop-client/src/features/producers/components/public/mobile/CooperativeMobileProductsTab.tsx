@@ -16,8 +16,10 @@ interface CooperativeMobileProductsTabProps {
 export function CooperativeMobileProductsTab({
   coopId,
 }: CooperativeMobileProductsTabProps) {
-  const bestSellers = useCooperativeBestSellers(coopId)
-  const products = useCooperativeProducts(coopId)
+  const { products: bestSellers, isLoading: isLoadingBestSellers } =
+    useCooperativeBestSellers(coopId)
+  const { products, isLoading: isLoadingProducts } =
+    useCooperativeProducts(coopId)
 
   const [keyword, setKeyword] = useState('')
   const [selectedStar, setSelectedStar] = useState<number | null>(null)
@@ -41,7 +43,10 @@ export function CooperativeMobileProductsTab({
 
   return (
     <div className="space-y-5">
-      <CooperativeMobileBestSellers products={bestSellers} />
+      <CooperativeMobileBestSellers
+        products={bestSellers}
+        isLoading={isLoadingBestSellers}
+      />
 
       <div className="space-y-3">
         <CooperativeMobileProductFilters
@@ -60,6 +65,7 @@ export function CooperativeMobileProductsTab({
 
         <CooperativeMobileProductGrid
           products={visibleProducts}
+          isLoading={isLoadingProducts}
           currentPage={currentPage}
           totalPages={totalPages}
           onPageChange={setPage}

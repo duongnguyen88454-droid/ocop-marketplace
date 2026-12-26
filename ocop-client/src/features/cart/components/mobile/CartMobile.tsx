@@ -1,6 +1,8 @@
 import { ShoppingBagIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { ListRowsSkeleton } from '@/components/skeletons'
+
 import { useCartItems } from '../../hooks/useCartItems'
 import { CartCircleCheckbox } from '../shared/items/CartCircleCheckbox'
 import { CartGroupCard } from '../shared/items/CartGroupCard'
@@ -10,6 +12,7 @@ import { CartMobileStickyBar } from './CartMobileStickyBar'
 export function CartMobile() {
   const {
     cart,
+    isLoading,
     selectedIds,
     allSelected,
     selectedSummary,
@@ -21,6 +24,14 @@ export function CartMobile() {
     removeSelected,
     proceedToCheckout,
   } = useCartItems()
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto w-full max-w-lg px-3 py-3">
+        <ListRowsSkeleton rows={3} showThumbnail />
+      </div>
+    )
+  }
 
   if (cart.groups.length === 0) {
     return (

@@ -1,5 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
+import { ListRowsSkeleton } from '@/components/skeletons'
+
 import { useCheckoutFlow } from '../../hooks/useCheckoutFlow'
 import {
   CartProgressHeader,
@@ -8,12 +10,14 @@ import {
   CartStepPayment,
 } from '../shared'
 
-// Trang Thanh toán (/checkout): thể hiện từng bước thanh toán bằng @stepperize/react
+// Trang Thanh toán (/checkout): thể hiện từng bước thanh toán bằng @stepperize/react (nối API #14 & #15)
 export function CheckoutDesktop() {
   const reduce = !!useReducedMotion()
   const {
     stepper,
     quote,
+    isLoadingQuote,
+    quoteError,
     receiverForm,
     paymentMethod,
     createdOrder,
@@ -30,6 +34,33 @@ export function CheckoutDesktop() {
   const transition = reduce
     ? { duration: 0 }
     : { duration: 0.35, ease: [0.16, 1, 0.3, 1] as const }
+
+  if (isLoadingQuote) {
+    return (
+      <div className="mx-auto max-w-[1440px] px-4 py-6 lg:px-5">
+        <ListRowsSkeleton rows={3} showSidebar />
+      </div>
+    )
+  }
+
+  if (!quote) {
+    return (
+      <div className="mx-auto max-w-[1440px] px-4 py-12 text-center lg:px-5">
+        <div className="rounded-xl bg-card p-8 shadow-xs">
+          <p className="text-base font-semibold text-foreground">
+            {quoteError ?? 'Không có báo giá đơn hàng'}
+          </p>
+          <button
+            type="button"
+            onClick={goBackToCart}
+            className="mt-4 inline-flex h-10 cursor-pointer items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground"
+          >
+            Quay lại giỏ hàng
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 lg:px-5">
@@ -75,4 +106,3 @@ export function CheckoutDesktop() {
     </div>
   )
 }
-

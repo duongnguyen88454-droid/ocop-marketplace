@@ -46,6 +46,11 @@ export const ArticlesPage = lazy(() =>
     default: m.ArticlesPage,
   })),
 )
+export const BatchTracePage = lazy(() =>
+  import('@/pages/common/BatchTracePage').then((m) => ({
+    default: m.BatchTracePage,
+  })),
+)
 
 // Lazy-load các Layout & trang Auth (chỉ tải khi truy cập đăng nhập / đăng ký)
 export const AuthLayout = lazy(() =>
@@ -94,6 +99,11 @@ export const SellerProductsPage = lazy(() =>
 export const SellerBatchesPage = lazy(() =>
   import('@/features/products/pages/SellerBatchesPage').then((m) => ({
     default: m.SellerBatchesPage,
+  })),
+)
+export const SellerProductBatchesPage = lazy(() =>
+  import('@/features/products/pages/SellerProductBatchesPage').then((m) => ({
+    default: m.SellerProductBatchesPage,
   })),
 )
 export const SellerOrdersPage = lazy(() =>

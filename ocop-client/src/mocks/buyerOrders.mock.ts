@@ -4,12 +4,20 @@ import type { MasterOrder } from '@/features/orders/types/order.types'
 export const MOCK_BUYER_ORDERS: MasterOrder[] = [
   {
     id: 'ORD-261225-01',
+    orderCode: 'ORD-261225-01',
     paymentStatus: 'PAID',
+    subTotal: 6320000,
+    shippingFee: 90000,
     totalAmount: 6410000,
+    receiverName: 'Nguyễn Minh Tuấn',
+    receiverPhone: '0912345678',
+    shippingAddress: '128 Nguyễn Thị Minh Khai, Quận 3, TP. Hồ Chí Minh',
+    note: null,
     createdAt: '2026-12-25T08:15:00+07:00',
     subOrders: [
       {
         id: 'SUB-261225-01A',
+        orderCode: 'ORD-261225-01',
         coopId: 'coop-1',
         cooperativeName: 'HTX Chè Tân Cương Thái Nguyên',
         orderStatus: 'SHIPPING',
@@ -19,6 +27,7 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
         trackingCode: 'GHN-TN-884210',
         rejectReason: null,
         deliveredAt: null,
+        createdAt: '2026-12-25T08:15:00+07:00',
         items: [
           {
             productId: 'cat-1',
@@ -42,6 +51,7 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
       },
       {
         id: 'SUB-261225-01B',
+        orderCode: 'ORD-261225-01',
         coopId: 'coop-7',
         cooperativeName: 'HTX Nước Mắm Khải Hoàn Phú Quốc',
         orderStatus: 'PENDING',
@@ -51,6 +61,7 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
         trackingCode: null,
         rejectReason: null,
         deliveredAt: null,
+        createdAt: '2026-12-25T08:15:00+07:00',
         items: [
           {
             productId: 'cat-7',
@@ -67,12 +78,20 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
   },
   {
     id: 'ORD-261222-02',
+    orderCode: 'ORD-261222-02',
     paymentStatus: 'PAID',
+    subTotal: 3600000,
+    shippingFee: 85000,
     totalAmount: 3685000,
+    receiverName: 'Nguyễn Minh Tuấn',
+    receiverPhone: '0912345678',
+    shippingAddress: '128 Nguyễn Thị Minh Khai, Quận 3, TP. Hồ Chí Minh',
+    note: null,
     createdAt: '2026-12-22T14:40:00+07:00',
     subOrders: [
       {
         id: 'SUB-261222-02A',
+        orderCode: 'ORD-261222-02',
         coopId: 'coop-3',
         cooperativeName: 'HTX Nông Sản Sạch Đà Lạt',
         orderStatus: 'CONFIRMED',
@@ -82,6 +101,7 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
         trackingCode: 'COLD-LD-HCM-1227',
         rejectReason: null,
         deliveredAt: null,
+        createdAt: '2026-12-22T14:40:00+07:00',
         items: [
           {
             productId: 'cat-3',
@@ -98,12 +118,20 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
   },
   {
     id: 'ORD-261218-03',
+    orderCode: 'ORD-261218-03',
     paymentStatus: 'PAID',
+    subTotal: 2400000,
+    shippingFee: 35000,
     totalAmount: 2435000,
+    receiverName: 'Nguyễn Minh Tuấn',
+    receiverPhone: '0912345678',
+    shippingAddress: '128 Nguyễn Thị Minh Khai, Quận 3, TP. Hồ Chí Minh',
+    note: null,
     createdAt: '2026-12-18T10:05:00+07:00',
     subOrders: [
       {
         id: 'SUB-261218-03A',
+        orderCode: 'ORD-261218-03',
         coopId: 'coop-4',
         cooperativeName: 'HTX Cà Phê Cầu Đất Lâm Đồng',
         orderStatus: 'DELIVERED',
@@ -113,6 +141,7 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
         trackingCode: 'EXP-LD-449012',
         rejectReason: null,
         deliveredAt: '2026-12-20T16:20:00+07:00',
+        createdAt: '2026-12-18T10:05:00+07:00',
         items: [
           {
             productId: 'cat-4',
@@ -129,12 +158,20 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
   },
   {
     id: 'ORD-261214-04',
+    orderCode: 'ORD-261214-04',
     paymentStatus: 'REFUNDED',
+    subTotal: 1500000,
+    shippingFee: 45000,
     totalAmount: 1545000,
+    receiverName: 'Nguyễn Minh Tuấn',
+    receiverPhone: '0912345678',
+    shippingAddress: '128 Nguyễn Thị Minh Khai, Quận 3, TP. Hồ Chí Minh',
+    note: null,
     createdAt: '2026-12-14T19:30:00+07:00',
     subOrders: [
       {
         id: 'SUB-261214-04A',
+        orderCode: 'ORD-261214-04',
         coopId: 'coop-5',
         cooperativeName: 'HTX Đặc Sản Hạt Điều Bình Phước',
         orderStatus: 'CANCELLED',
@@ -144,6 +181,7 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
         trackingCode: null,
         rejectReason: 'Người mua thay đổi số lượng đặt sỉ sang lô mới',
         deliveredAt: null,
+        createdAt: '2026-12-14T19:30:00+07:00',
         items: [
           {
             productId: 'cat-5',

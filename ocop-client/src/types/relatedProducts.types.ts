@@ -24,6 +24,7 @@ export interface RelatedProductTab {
 export interface RelatedProductsBlockProps {
   title: string
   tabs: RelatedProductTab[]
+  isLoading?: boolean
   viewMoreTo?: string
   viewMoreLabel?: string
   onAddToCart?: (product: RelatedProduct) => void | Promise<void>

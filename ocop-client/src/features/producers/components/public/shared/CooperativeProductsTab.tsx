@@ -16,8 +16,10 @@ interface CooperativeProductsTabProps {
 export function CooperativeProductsTab({
   coopId,
 }: CooperativeProductsTabProps) {
-  const bestSellers = useCooperativeBestSellers(coopId) // mocks
-  const products = useCooperativeProducts(coopId) // mocks
+  const { products: bestSellers, isLoading: isLoadingBestSellers } =
+    useCooperativeBestSellers(coopId)
+  const { products, isLoading: isLoadingProducts } =
+    useCooperativeProducts(coopId)
   const bestSellerTabs = useMemo<RelatedProductTab[]>(
     () => [
       {
@@ -31,10 +33,11 @@ export function CooperativeProductsTab({
 
   return (
     <div className="space-y-10">
-      {bestSellers.length > 0 && (
+      {(isLoadingBestSellers || bestSellers.length > 0) && (
         <RelatedProductsBlock
           title="Sản phẩm bán chạy của HTX"
           tabs={bestSellerTabs}
+          isLoading={isLoadingBestSellers}
         />
       )}
 
@@ -44,7 +47,10 @@ export function CooperativeProductsTab({
         </aside>
 
         <div className="min-w-0">
-          <CooperativeProductGrid products={products} />
+          <CooperativeProductGrid
+            products={products}
+            isLoading={isLoadingProducts}
+          />
         </div>
       </div>
     </div>

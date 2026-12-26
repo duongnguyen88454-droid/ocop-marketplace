@@ -94,7 +94,7 @@ export function ResponsiveDataTable<TData, TValue = unknown>({
           {isPrimary ? (
             renderedCell
           ) : (
-            <div className="min-w-0 text-right @[48rem]:text-inherit">
+            <div className="min-w-0 text-right @[48rem]:[text-align:inherit]">
               {renderedCell}
             </div>
           )}

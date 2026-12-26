@@ -16,7 +16,7 @@ const PRODUCTS_PER_PAGE = 20
 export function ProductsCatalogDesktop() {
   const uid = useId()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const products = usePublicProductsCatalog()
+  const { products, isLoading: isFetchingCatalog } = usePublicProductsCatalog()
 
   const {
     maxPrice,
@@ -85,7 +85,7 @@ export function ProductsCatalogDesktop() {
           <div className="min-w-0">
             <CatalogProductGrid
               products={paginatedItems}
-              isLoading={isLoading}
+              isLoading={isFetchingCatalog || isLoading}
               currentPage={currentPage}
               totalPages={totalPages}
               onPageChange={onPageChange}

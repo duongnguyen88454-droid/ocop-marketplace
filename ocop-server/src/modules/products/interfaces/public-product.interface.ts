@@ -18,6 +18,7 @@ export interface PublicProductCard {
   ratingAvg: number;
   soldCount: number;
   isPerishable: boolean;
+  weightKg: number;
   minUnitPrice: number;
   moq: number;
   availableStock: number;

@@ -18,6 +18,7 @@ import {
   AdminUsersPage,
   ArticlesPage,
   AuthLayout,
+  BatchTracePage,
   BuyerOrderDetailPage,
   BuyerOrdersPage,
   CartPage,
@@ -35,6 +36,7 @@ import {
   SellerLayout,
   SellerOrdersPage,
   SellerPage,
+  SellerProductBatchesPage,
   SellerProductsPage,
   SellerWalletPage,
   StoriesPage,
@@ -63,12 +65,19 @@ export function AppRouter() {
               path="/cooperatives/:coopId"
               element={<CooperativeDetailPage />}
             />
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/orders" element={<BuyerOrdersPage />} />
-            <Route path="/orders/:orderId" element={<BuyerOrderDetailPage />} />
             <Route path="/stories" element={<StoriesPage />} />
             <Route path="/articles" element={<ArticlesPage />} />
+            <Route path="/trace/:batchCode" element={<BatchTracePage />} />
+
+            <Route element={<RoleRoute allowedRoles={['BUYER']} />}>
+              <Route path="/cart" element={<CartPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/orders" element={<BuyerOrdersPage />} />
+              <Route
+                path="/orders/:orderId"
+                element={<BuyerOrderDetailPage />}
+              />
+            </Route>
           </Route>
 
           <Route element={<RoleRoute allowedRoles={['HTX']} />}>
@@ -81,6 +90,10 @@ export function AppRouter() {
               <Route path="dashboard" element={<SellerDashboardPage />} />
               <Route path="products" element={<SellerProductsPage />} />
               <Route path="batches" element={<SellerBatchesPage />} />
+              <Route
+                path="batches/:productId"
+                element={<SellerProductBatchesPage />}
+              />
               <Route path="orders" element={<SellerOrdersPage />} />
               <Route path="wallet" element={<SellerWalletPage />} />
               <Route path="disputes" element={<SellerDisputesPage />} />

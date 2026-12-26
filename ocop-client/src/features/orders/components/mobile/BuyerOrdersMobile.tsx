@@ -10,6 +10,7 @@ import { PackageSearchIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { DataTable } from '@/components/data-table'
+import { ListRowsSkeleton } from '@/components/skeletons'
 
 import { useBuyerOrders } from '../../hooks/useBuyerOrders'
 import { buyerOrderColumns, OrderStatusFilterBar } from '../shared/buyer-orders'
@@ -19,6 +20,7 @@ export function BuyerOrdersMobile() {
   const {
     filteredOrders,
     totalFilteredOrders,
+    isLoading,
     statusFilter,
     statusCounts,
     keyword,
@@ -42,37 +44,41 @@ export function BuyerOrdersMobile() {
 
   return (
     <div className="px-3 py-4">
-      <DataTable
-        table={table}
-        showTotalCount={false}
-        showPageSizeSelector={false}
-        toolbar={
-          <OrderStatusFilterBar
-            totalOrders={totalFilteredOrders}
-            statusFilter={statusFilter}
-            statusCounts={statusCounts}
-            keyword={keyword}
-            onStatusChange={setStatusFilter}
-            onKeywordChange={setKeyword}
-          />
-        }
-        emptyState={
-          <div className="flex flex-col items-center justify-center rounded-xl bg-card px-4 py-12 text-center shadow-xs">
-            <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-primary-light text-primary">
-              <PackageSearchIcon className="size-6" />
-            </span>
-            <h2 className="text-sm font-semibold text-foreground">
-              Không tìm thấy đơn hàng nào
-            </h2>
-            <Link
-              to="/products"
-              className="mt-3 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground"
-            >
-              Khám phá sản phẩm
-            </Link>
-          </div>
-        }
-      />
+      {isLoading ? (
+        <ListRowsSkeleton rows={5} />
+      ) : (
+        <DataTable
+          table={table}
+          showTotalCount={false}
+          showPageSizeSelector={false}
+          toolbar={
+            <OrderStatusFilterBar
+              totalOrders={totalFilteredOrders}
+              statusFilter={statusFilter}
+              statusCounts={statusCounts}
+              keyword={keyword}
+              onStatusChange={setStatusFilter}
+              onKeywordChange={setKeyword}
+            />
+          }
+          emptyState={
+            <div className="flex flex-col items-center justify-center rounded-xl bg-card px-4 py-12 text-center shadow-xs">
+              <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-primary-light text-primary">
+                <PackageSearchIcon className="size-6" />
+              </span>
+              <h2 className="text-sm font-semibold text-foreground">
+                Không tìm thấy đơn hàng nào
+              </h2>
+              <Link
+                to="/products"
+                className="mt-3 inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground"
+              >
+                Khám phá sản phẩm
+              </Link>
+            </div>
+          }
+        />
+      )}
     </div>
   )
 }

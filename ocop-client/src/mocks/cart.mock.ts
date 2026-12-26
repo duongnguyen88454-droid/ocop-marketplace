@@ -111,6 +111,15 @@ export function buildMockCheckoutQuote(
         subTotal,
         shippingFee,
         totalAmount: subTotal + shippingFee,
+        shippingMethod: 'STANDARD_3PL' as const,
+        distanceKm: 120,
+        totalWeightKg: picked.reduce((sum, item) => sum + item.quantity * 0.5, 0),
+        estimatedDays: 2,
+        isHighShippingRatio: false,
+        distanceSource: 'HAVERSINE_ESTIMATED' as const,
+        feeSource: 'ESTIMATED_SIMULATION' as const,
+        isFallback: false,
+        shippingNote: 'Giao tiêu chuẩn 3PL (ước tính theo khoảng cách & khối lượng)',
       }
     })
     .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
@@ -124,6 +133,10 @@ export function buildMockCheckoutQuote(
     shippingFee,
     totalAmount: subTotal + shippingFee,
     expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    shippingAddress: '128 Nguyễn Thị Minh Khai, Quận 3',
+    provinceCode: 'TP. Hồ Chí Minh',
+    destLat: 10.7769,
+    destLng: 106.7009,
     subOrders,
   }
 }

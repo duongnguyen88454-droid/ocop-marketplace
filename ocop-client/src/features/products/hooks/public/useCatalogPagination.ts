@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 const DEFAULT_PAGE_SIZE = 20 // Tối đa 20 sản phẩm / trang (5 dòng x 4 cột trên desktop)
-const SIMULATED_FETCH_DELAY_MS = 350
 
-// Hook phân trang số (tối đa 20 SP/trang) kèm trạng thái Skeleton khi đổi trang hoặc bộ lọc
+// Hook phân trang số (tối đa 20 SP/trang) — phản hồi tức thì không tạo độ trễ giả
 export function useCatalogPagination<T extends { id: string }>(
   items: T[],
   pageSize = DEFAULT_PAGE_SIZE,
@@ -12,7 +11,6 @@ export function useCatalogPagination<T extends { id: string }>(
     signature: string
     page: number
   }>({ signature: '', page: 1 })
-  const [loadedKey, setLoadedKey] = useState<string | null>(null)
 
   const itemsSignature = useMemo(
     () => items.map((item) => item.id).join('|'),
@@ -23,16 +21,6 @@ export function useCatalogPagination<T extends { id: string }>(
   const rawPage =
     pageState.signature === itemsSignature ? pageState.page : 1
   const currentPage = Math.min(rawPage, totalPages)
-  const requestKey = `${itemsSignature}::${currentPage}`
-  const isLoading = loadedKey !== requestKey
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setLoadedKey(requestKey)
-    }, SIMULATED_FETCH_DELAY_MS)
-
-    return () => window.clearTimeout(timer)
-  }, [requestKey])
 
   const paginatedItems = useMemo(() => {
     const start = (currentPage - 1) * pageSize
@@ -49,8 +37,7 @@ export function useCatalogPagination<T extends { id: string }>(
     paginatedItems,
     currentPage,
     totalPages,
-    isLoading,
+    isLoading: false,
     onPageChange: handlePageChange,
   }
 }
-

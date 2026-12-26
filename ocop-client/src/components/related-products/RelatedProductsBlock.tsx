@@ -2,6 +2,7 @@ import * as React from 'react'
 import { animate, motion, useReducedMotion } from 'motion/react'
 
 import { ProductCard } from '@/components/ui/product-card'
+import { ProductCardSkeleton } from '@/components/ui/product-card-skeleton'
 import { cn } from '@/lib/utils'
 import type { RelatedProductsBlockProps } from '@/types'
 
@@ -11,6 +12,7 @@ import { RelatedProductsHeader } from './RelatedProductsHeader'
 export function RelatedProductsBlock({
   title,
   tabs,
+  isLoading = false,
   viewMoreTo,
   viewMoreLabel,
   className,
@@ -84,14 +86,26 @@ export function RelatedProductsBlock({
     }
   }
 
+  const cardWidthClass =
+    'w-[72%] shrink-0 snap-start @[480px]:w-[45%] @[760px]:w-[calc((100%-3rem)/4)]'
+
+  const skeletonCards = Array.from({ length: 4 }, (_, idx) => (
+    <ProductCardSkeleton
+      key={`related-skeleton-${idx}`}
+      className={cardWidthClass}
+    />
+  ))
+
   const productCards = products.map((product, index) => (
     <ProductCard
       key={`${activeTabId}-${product.id}`}
       product={product}
       index={index}
-      className="w-[72%] shrink-0 snap-start @[480px]:w-[45%] @[760px]:w-[calc((100%-3rem)/4)]"
+      className={cardWidthClass}
     />
   ))
+
+  const rowContent = isLoading ? skeletonCards : productCards
 
   return (
     <section
@@ -115,10 +129,11 @@ export function RelatedProductsBlock({
       <ul
         ref={rowRef}
         onScroll={measure}
+        aria-busy={isLoading || undefined}
         aria-label={currentTab?.label}
         className="mt-5 flex snap-x snap-mandatory list-none gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {productCards}
+        {rowContent}
       </ul>
 
       <div

@@ -16,7 +16,7 @@ const PRODUCTS_PER_PAGE = 20
 export function ProductsCatalogMobile() {
   const uid = useId()
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false)
-  const products = usePublicProductsCatalog()
+  const { products, isLoading: isFetchingCatalog } = usePublicProductsCatalog()
 
   const {
     keyword,
@@ -65,7 +65,7 @@ export function ProductsCatalogMobile() {
 
         <CatalogProductGrid
           products={paginatedItems}
-          isLoading={isLoading}
+          isLoading={isFetchingCatalog || isLoading}
           currentPage={currentPage}
           totalPages={totalPages}
           onPageChange={onPageChange}

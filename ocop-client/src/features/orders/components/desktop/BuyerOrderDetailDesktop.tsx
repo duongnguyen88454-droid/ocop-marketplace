@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeftIcon, CalendarIcon, PackageIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { ListRowsSkeleton } from '@/components/skeletons'
 import type { SubOrder } from '@/features/orders/types/order.types'
 import { cn } from '@/lib/utils'
 
@@ -21,13 +22,21 @@ interface BuyerOrderDetailDesktopProps {
 export function BuyerOrderDetailDesktop({
   orderId,
 }: BuyerOrderDetailDesktopProps) {
-  const { order, confirmReceived, cancelSubOrder } =
+  const { order, isLoading, confirmReceived, cancelSubOrder } =
     useBuyerOrderDetail(orderId)
 
   const [cancelTarget, setCancelTarget] = useState<{
     orderId: string
     subOrder: SubOrder
   } | null>(null)
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-5">
+        <ListRowsSkeleton rows={3} />
+      </div>
+    )
+  }
 
   if (!order) {
     return (

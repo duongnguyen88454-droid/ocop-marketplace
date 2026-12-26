@@ -1,45 +1,49 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router'
 
 import type { CartResponse } from '@/features/cart/types/cart.types'
-import { MOCK_CART_RESPONSE } from '@/mocks'
+import { getApiErrorMessage } from '@/utils/apiError'
 
-function recalculateCart(groups: CartResponse['groups']): CartResponse {
-  const nonEmptyGroups = groups
-    .filter((group) => group.items.length > 0)
-    .map((group) => ({
-      ...group,
-      subtotal: group.items
-        .filter((item) => item.isAvailable)
-        .reduce((sum, item) => sum + item.lineTotal, 0),
-    }))
+import { getCart, removeCartItem, updateCartItem } from '../api/cartApi'
 
-  const totalItems = nonEmptyGroups.reduce(
-    (sum, group) => sum + group.items.length,
-    0,
-  )
-  const estimatedSubtotal = nonEmptyGroups.reduce(
-    (sum, group) => sum + group.subtotal,
-    0,
-  )
-
-  return {
-    groups: nonEmptyGroups,
-    totalItems,
-    estimatedSubtotal,
-  }
+const EMPTY_CART: CartResponse = {
+  groups: [],
+  totalItems: 0,
+  estimatedSubtotal: 0,
 }
 
-// Hook quản lý riêng trang Giỏ hàng (/cart): chọn sản phẩm, đổi số lượng, xóa và chuyển sang /checkout
+// Hook quản lý trang Giỏ hàng (/cart) nối trực tiếp API BE (/api/v1/cart)
 export function useCartItems() {
   const navigate = useNavigate()
-  const [cart, setCart] = useState<CartResponse>(MOCK_CART_RESPONSE)
-  const [selectedIds, setSelectedIds] = useState<string[]>(() =>
-    MOCK_CART_RESPONSE.groups
-      .flatMap((group) => group.items)
-      .filter((item) => item.isAvailable)
-      .map((item) => item.itemId),
-  )
+  const [cart, setCart] = useState<CartResponse>(EMPTY_CART)
+  const [isLoading, setIsLoading] = useState(true)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+
+  useEffect(() => {
+    let active = true
+    void getCart()
+      .then((data) => {
+        if (!active) return
+        setCart(data)
+        setSelectedIds(
+          data.groups
+            .flatMap((group) => group.items)
+            .filter((item) => item.isAvailable)
+            .map((item) => item.itemId),
+        )
+      })
+      .catch(() => {
+        if (active) setCart(EMPTY_CART)
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   const allAvailableIds = useMemo(
     () =>
@@ -81,15 +85,17 @@ export function useCartItems() {
 
   const removeSelected = () => {
     if (selectedIds.length === 0) return
-    const selectedSet = new Set(selectedIds)
-    setCart((prev) => {
-      const nextGroups = prev.groups.map((group) => ({
-        ...group,
-        items: group.items.filter((item) => !selectedSet.has(item.itemId)),
-      }))
-      return recalculateCart(nextGroups)
-    })
-    setSelectedIds([])
+    const toRemove = [...selectedIds]
+    void Promise.all(toRemove.map((id) => removeCartItem(id)))
+      .then(() => getCart())
+      .then((freshCart) => {
+        setCart(freshCart)
+        setSelectedIds([])
+        toast.success('Đã xóa các sản phẩm đã chọn')
+      })
+      .catch((err: unknown) => {
+        toast.error(getApiErrorMessage(err, 'Không thể xóa sản phẩm đã chọn'))
+      })
   }
 
   const toggleItem = (itemId: string) => {
@@ -120,35 +126,25 @@ export function useCartItems() {
   }
 
   const updateItemQuantity = (itemId: string, nextQuantity: number) => {
-    setCart((prev) => {
-      const nextGroups = prev.groups.map((group) => ({
-        ...group,
-        items: group.items.map((item) => {
-          if (item.itemId !== itemId) return item
-          const clamped = Math.min(
-            item.availableStock,
-            Math.max(item.moq, Math.floor(nextQuantity) || item.moq),
-          )
-          return {
-            ...item,
-            quantity: clamped,
-            lineTotal: item.unitPrice * clamped,
-          }
-        }),
-      }))
-      return recalculateCart(nextGroups)
-    })
+    const safeQty = Math.max(1, Math.floor(nextQuantity) || 1)
+    void updateCartItem(itemId, { quantity: safeQty })
+      .then((updatedCart) => {
+        setCart(updatedCart)
+      })
+      .catch((err: unknown) => {
+        toast.error(getApiErrorMessage(err, 'Không thể cập nhật số lượng'))
+      })
   }
 
   const removeItem = (itemId: string) => {
-    setCart((prev) => {
-      const nextGroups = prev.groups.map((group) => ({
-        ...group,
-        items: group.items.filter((item) => item.itemId !== itemId),
-      }))
-      return recalculateCart(nextGroups)
-    })
-    setSelectedIds((prev) => prev.filter((id) => id !== itemId))
+    void removeCartItem(itemId)
+      .then((updatedCart) => {
+        setCart(updatedCart)
+        setSelectedIds((prev) => prev.filter((id) => id !== itemId))
+      })
+      .catch((err: unknown) => {
+        toast.error(getApiErrorMessage(err, 'Không thể xóa sản phẩm'))
+      })
   }
 
   const proceedToCheckout = () => {
@@ -160,6 +156,7 @@ export function useCartItems() {
 
   return {
     cart,
+    isLoading,
     selectedIds,
     allSelected,
     selectedSummary,
@@ -172,4 +169,3 @@ export function useCartItems() {
     proceedToCheckout,
   }
 }
-

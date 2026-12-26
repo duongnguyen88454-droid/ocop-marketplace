@@ -5,7 +5,7 @@ export interface PublicCooperativeProfile {
   provinceCode: string
   address: string
   totalProducts: number
-  avgRating: number
+  avgRating: number | null
   totalSoldCount: number
   storySlug: string | null
   createdAt: string

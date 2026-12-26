@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 
 import type {
@@ -6,19 +6,39 @@ import type {
   SubOrder,
   SubOrderStatus,
 } from '@/features/orders/types/order.types'
-import { MOCK_BUYER_ORDERS } from '@/mocks'
+
+import { getBuyerOrders } from '../api/ordersApi'
 
 export type BuyerOrderStatusFilter = 'ALL' | SubOrderStatus
 
 const ORDERS_PER_PAGE = 5
 
-// Hook quản lý danh sách đơn hàng tổng & đơn con của Buyer (lọc trạng thái, tìm kiếm, xác nhận nhận hàng, hủy đơn)
+// Hook quản lý danh sách đơn hàng tổng & đơn con của Buyer (nối API #16: GET /api/v1/orders)
 export function useBuyerOrders() {
-  const [orders, setOrders] = useState<MasterOrder[]>(MOCK_BUYER_ORDERS)
+  const [orders, setOrders] = useState<MasterOrder[]>([])
+  const [isLoading, setIsLoading] = useState(true)
   const [statusFilter, setStatusFilter] =
     useState<BuyerOrderStatusFilter>('ALL')
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
+
+  useEffect(() => {
+    let active = true
+    void getBuyerOrders({ page: 1, limit: 50 })
+      .then((res) => {
+        if (active) setOrders(res.items)
+      })
+      .catch(() => {
+        if (active) setOrders([])
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   const statusCounts = useMemo(() => {
     const counts: Record<BuyerOrderStatusFilter, number> = {
@@ -53,7 +73,9 @@ export function useBuyerOrders() {
 
           if (!normalizedQuery) return true
 
-          const inOrderId = order.id.toLowerCase().includes(normalizedQuery)
+          const inOrderCode = (order.orderCode ?? order.id)
+            .toLowerCase()
+            .includes(normalizedQuery)
           const inSubId = sub.id.toLowerCase().includes(normalizedQuery)
           const inCoop = sub.cooperativeName
             .toLowerCase()
@@ -64,7 +86,7 @@ export function useBuyerOrders() {
               item.batchCode.toLowerCase().includes(normalizedQuery),
           )
 
-          return inOrderId || inSubId || inCoop || inItems
+          return inOrderCode || inSubId || inCoop || inItems
         })
 
         if (matchedSubs.length === 0) return null
@@ -138,6 +160,7 @@ export function useBuyerOrders() {
     orders: paginatedOrders,
     filteredOrders,
     totalFilteredOrders: filteredOrders.length,
+    isLoading,
     statusFilter,
     statusCounts,
     keyword,

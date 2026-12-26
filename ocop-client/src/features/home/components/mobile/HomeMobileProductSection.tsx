@@ -7,31 +7,40 @@ import {
   CarouselItem,
 } from '@/components/ui/carousel'
 import { ProductCard } from '@/components/ui/product-card'
+import { ProductCardSkeleton } from '@/components/ui/product-card-skeleton'
 import type { RelatedProduct } from '@/types'
-
-import { useHomeProductTabs } from '../../hooks/useHomeProductTabs'
 
 interface HomeMobileProductSectionProps {
   title: string
   viewMoreTo: string
   layout?: 'carousel' | 'grid'
   maxItems?: number
-  products?: RelatedProduct[]
+  products: RelatedProduct[]
+  isLoading?: boolean
 }
 
-// Khối danh sách sản phẩm cho Trang chủ Mobile:
-// - layout="carousel": tái sử dụng shadcn Carousel (embla-carousel-react) với dragFree mượt trên cảm ứng
-// - layout="grid": lưới 2 cột gọn gàng với ProductCard dùng chung
+// Khối danh sách sản phẩm cho Trang chủ Mobile (nhận dữ liệu từ HomeMobile để không gọi trùng API)
 export function HomeMobileProductSection({
   title,
   viewMoreTo,
   layout = 'carousel',
   maxItems = 6,
   products,
+  isLoading = false,
 }: HomeMobileProductSectionProps) {
-  const defaultTabs = useHomeProductTabs()
-  const sourceProducts = products ?? defaultTabs[0]?.products ?? []
-  const visibleProducts = sourceProducts.slice(0, maxItems)
+  const visibleProducts = products.slice(0, maxItems)
+
+  const skeletonSlides = Array.from({ length: 4 }, (_, idx) => (
+    <CarouselItem key={`mob-sk-slide-${idx}`} className="basis-[48%] pl-2.5">
+      <ul className="m-0 list-none p-0">
+        <ProductCardSkeleton className="w-full" />
+      </ul>
+    </CarouselItem>
+  ))
+
+  const skeletonGridCards = Array.from({ length: 4 }, (_, idx) => (
+    <ProductCardSkeleton key={`mob-sk-grid-${idx}`} className="w-full" />
+  ))
 
   const carouselSlides = visibleProducts.map((product, index) => (
     <CarouselItem key={product.id} className="basis-[48%] pl-2.5">
@@ -72,13 +81,17 @@ export function HomeMobileProductSection({
           className="w-full"
         >
           <CarouselContent className="-ml-2.5 pb-1">
-            {carouselSlides}
+            {isLoading ? skeletonSlides : carouselSlides}
           </CarouselContent>
         </Carousel>
       ) : (
-        <ul className="grid list-none grid-cols-2 gap-2.5">{gridCards}</ul>
+        <ul
+          aria-busy={isLoading || undefined}
+          className="grid list-none grid-cols-2 gap-2.5"
+        >
+          {isLoading ? skeletonGridCards : gridCards}
+        </ul>
       )}
     </section>
   )
 }
-
