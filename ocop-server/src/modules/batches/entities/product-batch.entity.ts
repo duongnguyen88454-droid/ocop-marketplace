@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -12,11 +13,13 @@ import {
 import { Product } from '../../products/entities/product.entity.js';
 
 /**
- * Entity ánh xạ bảng `product_batches` đã có sẵn trên Neon PostgreSQL.
- * Không sửa đổi cấu trúc bảng, chỉ dùng để đọc tồn kho khả dụng (`remainingQty`)
- * ở Cụm 1/2 và trừ/hoàn kho FEFO ở Cụm 3/4.
+ * Entity ánh xạ bảng `product_batches` trên Neon PostgreSQL:
+ * dùng cho quản lý kho lô hàng FEFO, đọc tồn kho khả dụng (`remainingQty`)
+ * và trừ/hoàn kho FEFO khi đặt/hủy đơn.
  */
 @Entity('product_batches')
+@Check('product_batches_initial_qty_check', '"initial_qty" >= 1')
+@Check('product_batches_remaining_qty_check', '"remaining_qty" >= 0')
 export class ProductBatch {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -25,7 +28,7 @@ export class ProductBatch {
   @Column({ name: 'product_id', type: 'uuid' })
   productId: string;
 
-  @Column({ name: 'batch_code', type: 'varchar', unique: true })
+  @Column({ name: 'batch_code', type: 'varchar', length: 64, unique: true })
   batchCode: string;
 
   @Column({ name: 'origin_date', type: 'date' })
