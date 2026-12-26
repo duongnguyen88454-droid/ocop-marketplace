@@ -3,6 +3,8 @@ import type { ProductBatch } from '../entities/product-batch.entity.js';
 import type {
   BatchResponse,
   BatchStockStatus,
+  BatchTraceDetail,
+  BatchTraceRawRow,
   HtxInventorySummaryRow,
   InventoryStatus,
   ProductInventorySummary,
@@ -119,5 +121,39 @@ export function toProductInventorySummary(
       totalRemainingQty,
       lowStockThreshold,
     ),
+  };
+}
+
+export function toBatchTraceDetail(row: BatchTraceRawRow): BatchTraceDetail {
+  const originDate = normalizeNullableIsoDate(row.originDate) ?? '';
+  const expiryDate = normalizeNullableIsoDate(row.expiryDate) ?? '';
+  const today = getTodayIsoDate();
+
+  const hasCertificate =
+    row.certStarRating !== null &&
+    row.certDecisionNumber !== null &&
+    row.certIssueDate !== null &&
+    row.certExpiryDate !== null;
+
+  return {
+    batchCode: row.batchCode,
+    originDate,
+    expiryDate,
+    isExpired: expiryDate < today,
+    productId: row.productId,
+    productName: row.productName,
+    productImage: row.productImage ?? null,
+    ocopStar: row.ocopStar === null ? null : Number(row.ocopStar),
+    cooperativeName: row.cooperativeName,
+    cooperativeAddress: row.cooperativeAddress,
+    provinceCode: row.provinceCode,
+    certificate: hasCertificate
+      ? {
+          starRating: String(row.certStarRating) as '3' | '4' | '5',
+          decisionNumber: row.certDecisionNumber as string,
+          issueDate: normalizeNullableIsoDate(row.certIssueDate) ?? '',
+          expiryDate: normalizeNullableIsoDate(row.certExpiryDate) ?? '',
+        }
+      : null,
   };
 }

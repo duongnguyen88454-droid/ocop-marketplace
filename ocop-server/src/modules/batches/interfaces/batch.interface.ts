@@ -72,3 +72,48 @@ export interface HtxInventorySummaryRow {
   nearestExpiryDate: Date | string | null;
 }
 
+export interface DeletedBatchResult {
+  id: string;
+  batchCode: string;
+}
+
+export interface BatchTraceCertificate {
+  starRating: '3' | '4' | '5';
+  decisionNumber: string;
+  issueDate: string;
+  expiryDate: string;
+}
+
+// Schema `BatchTraceDetail` trong openapi.yaml
+export interface BatchTraceDetail {
+  batchCode: string;
+  originDate: string;
+  expiryDate: string;
+  isExpired: boolean;
+  productId: string;
+  productName: string;
+  productImage: string | null;
+  ocopStar: number | null;
+  cooperativeName: string;
+  cooperativeAddress: string;
+  provinceCode: string;
+  certificate: BatchTraceCertificate | null;
+}
+
+export interface BatchTraceRawRow {
+  batchCode: string;
+  originDate: Date | string;
+  expiryDate: Date | string;
+  productId: string;
+  productName: string;
+  productImage: string | null;
+  ocopStar: number | null;
+  cooperativeName: string;
+  cooperativeAddress: string;
+  provinceCode: string;
+  certStarRating: number | string | null;
+  certDecisionNumber: string | null;
+  certIssueDate: Date | string | null;
+  certExpiryDate: Date | string | null;
+}
+

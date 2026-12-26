@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ProductBatch } from '../entities/product-batch.entity.js';
 import type {
+  BatchTraceRawRow,
   FindHtxInventoryParams,
   FindProductBatchesParams,
   HtxInventorySummaryRow,
@@ -187,6 +188,55 @@ export class BatchesQueryRepository {
     )) as HtxInventorySummaryRow[];
 
     return { rows: rawRows, total };
+  }
+
+  // Truy xuất nguồn gốc công khai theo mã lô (JOIN sản phẩm, HTX, ảnh bìa đầu tiên và chứng nhận OCOP APPROVED mới nhất)
+  async findTraceByBatchCode(
+    batchCode: string,
+  ): Promise<BatchTraceRawRow | null> {
+    const rows = (await this.batchRepo.manager.query(
+      `SELECT
+         b.batch_code AS "batchCode",
+         b.origin_date AS "originDate",
+         b.expiry_date AS "expiryDate",
+         p.id AS "productId",
+         p.name AS "productName",
+         p.ocop_star AS "ocopStar",
+         img.image_url AS "productImage",
+         c.cooperative_name AS "cooperativeName",
+         c.address AS "cooperativeAddress",
+         c.province_code AS "provinceCode",
+         cert.star_rating AS "certStarRating",
+         cert.decision_number AS "certDecisionNumber",
+         cert.issue_date AS "certIssueDate",
+         cert.expiry_date AS "certExpiryDate"
+       FROM product_batches b
+       INNER JOIN products p ON p.id = b.product_id
+       INNER JOIN cooperatives c ON c.id = p.coop_id
+       LEFT JOIN LATERAL (
+         SELECT pi.image_url
+         FROM product_images pi
+         WHERE pi.product_id = p.id
+         ORDER BY pi.sort_order ASC, pi.created_at ASC
+         LIMIT 1
+       ) img ON true
+       LEFT JOIN LATERAL (
+         SELECT
+           oc.star_rating,
+           oc.decision_number,
+           oc.issue_date,
+           oc.expiry_date
+         FROM ocop_certificates oc
+         WHERE oc.product_id = p.id AND oc.status = 'APPROVED'
+         ORDER BY oc.reviewed_at DESC NULLS LAST, oc.created_at DESC
+         LIMIT 1
+       ) cert ON true
+       WHERE b.batch_code = $1
+       LIMIT 1`,
+      [batchCode],
+    )) as BatchTraceRawRow[];
+
+    return rows[0] ?? null;
   }
 }
 
