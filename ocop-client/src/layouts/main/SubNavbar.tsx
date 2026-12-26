@@ -1,30 +1,42 @@
-import { PackageIcon, SearchIcon, ShoppingCartIcon } from 'lucide-react'
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { PackageIcon, ShoppingCartIcon } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
 
-import { Input } from '@/components/ui/input'
+import { SearchBar } from '@/components/ui/search-bar'
+import { useIsMobileDevice } from '@/hooks'
 
-// Thanh điều hướng phụ chứa ô tìm kiếm và liên kết đơn hàng, giỏ hàng
+import { MainNavDesktop } from './desktop'
+
+// Thanh điều hướng phụ (chỉ hiển thị trên Desktop; Mobile ẩn hoàn toàn để mỗi trang tự đặt thanh tìm kiếm phù hợp)
 export function SubNavbar() {
+  const navigate = useNavigate()
+  const isMobile = useIsMobileDevice()
+  const [keyword, setKeyword] = useState('')
+
+  if (isMobile) return null
+
+  const handleSearch = (nextKeyword: string) => {
+    navigate(nextKeyword ? `/?keyword=${encodeURIComponent(nextKeyword)}` : '/')
+  }
+
   return (
     <div className="border-b border-border bg-card">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-3 px-4 py-2.5 sm:px-6 md:grid-cols-[1fr_minmax(0,36rem)_1fr] lg:px-8">
-        <div className="hidden md:block" aria-hidden="true" />
+      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-6 px-4 py-2.5 lg:px-5">
+        <MainNavDesktop />
 
-        <div className="w-full">
-          <div className="relative flex items-center">
-            <SearchIcon className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />
-            <Input
-              type="search"
-              placeholder="Tìm kiếm sản phẩm, hợp tác xã..."
-              className="h-9 w-full bg-background pl-9 text-foreground placeholder:text-muted-foreground"
-            />
-          </div>
+        <div className="min-w-0 flex-1 max-w-md">
+          <SearchBar
+            value={keyword}
+            onValueChange={setKeyword}
+            onSearch={handleSearch}
+            placeholder="Tìm kiếm sản phẩm, hợp tác xã..."
+          />
         </div>
 
-        <div className="flex items-center justify-end gap-5 text-sm font-medium text-foreground">
+        <div className="flex shrink-0 items-center justify-end gap-5 text-sm font-medium text-foreground">
           <Link
             to="/orders"
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:text-primary"
           >
             <PackageIcon className="size-4 text-primary" />
             <span>Đơn hàng</span>
@@ -32,7 +44,7 @@ export function SubNavbar() {
 
           <Link
             to="/cart"
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-primary"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:text-primary"
           >
             <ShoppingCartIcon className="size-4 text-primary" />
             <span>Giỏ hàng</span>

@@ -20,7 +20,7 @@ const PAGE_LIMIT = 8
 
 const INITIAL_FILTER: AdminCooperativesFilter = {
   keyword: '',
-  status: 'ALL',
+  status: 'PENDING',
 }
 
 // Hook quản lý state và kết nối API thật cho trang Duyệt hồ sơ HTX

@@ -1,15 +1,13 @@
+import { useMemo } from 'react'
+import type { ColumnDef } from '@tanstack/react-table'
 import { UsersIcon } from 'lucide-react'
 
-import { DataTableShell } from '@/components/data-table'
-import { Button } from '@/components/ui/button'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+  DataTableShell,
+  ResponsiveDataTable,
+  type ResponsiveColumnMeta,
+} from '@/components/data-table'
+import { Button } from '@/components/ui/button'
 import { formatDate } from '@/utils'
 
 import type { AdminUserSummary } from '../../../types/user.types'
@@ -26,7 +24,7 @@ interface UserTableProps {
   onToggleStatus: (user: AdminUserSummary) => void
 }
 
-// Bảng danh sách người dùng kèm thao tác cấm/mở khóa và phân trang
+// Bảng danh sách người dùng (tự chuyển thành thẻ trên điện thoại)
 export function UserTable({
   users,
   isLoading,
@@ -37,75 +35,116 @@ export function UserTable({
   onPageChange,
   onToggleStatus,
 }: UserTableProps) {
-  const tableRows = users.map((user) => {
-    const isActive = user.accountStatus === 'ACTIVE'
-    const isSuspended = user.accountStatus === 'SUSPENDED'
-    const isUpdating = updatingUserIds.includes(user.id)
+  const columns = useMemo<ColumnDef<AdminUserSummary>[]>(
+    () => [
+      {
+        id: 'user',
+        header: 'Người dùng',
+        meta: {
+          headerClassName: 'w-[28%]',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => {
+          const user = row.original
+          return (
+            <div className="flex flex-col overflow-hidden">
+              <span className="truncate font-medium text-foreground">
+                {user.fullName}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {user.email}
+              </span>
+            </div>
+          )
+        },
+      },
+      {
+        accessorKey: 'phone',
+        header: 'Số điện thoại',
+        meta: {
+          headerClassName: 'w-[15%]',
+          cellClassName: 'text-sm text-foreground',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) =>
+          row.original.phone ?? <span className="text-muted-foreground">—</span>,
+      },
+      {
+        accessorKey: 'role',
+        header: 'Vai trò',
+        meta: {
+          headerClassName: 'w-[14%]',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => <UserRoleBadge role={row.original.role} />,
+      },
+      {
+        accessorKey: 'accountStatus',
+        header: 'Trạng thái',
+        meta: {
+          headerClassName: 'w-[15%]',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => <UserStatusBadge status={row.original.accountStatus} />,
+      },
+      {
+        accessorKey: 'createdAt',
+        header: 'Ngày tạo',
+        meta: {
+          headerClassName: 'w-[13%]',
+          cellClassName: 'text-sm text-muted-foreground',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => formatDate(row.original.createdAt),
+      },
+      {
+        id: 'actions',
+        header: 'Thao tác',
+        meta: {
+          headerClassName: 'w-[15%] text-center',
+          cellClassName: '@[48rem]:text-center',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => {
+          const user = row.original
+          const isActive = user.accountStatus === 'ACTIVE'
+          const isSuspended = user.accountStatus === 'SUSPENDED'
+          const isUpdating = updatingUserIds.includes(user.id)
 
-    return (
-      <TableRow
-        key={user.id}
-        className="odd:bg-background even:bg-muted/30"
-      >
-        <TableCell className="px-5 py-3.5">
-          <div className="flex flex-col overflow-hidden">
-            <span className="truncate font-medium text-foreground">{user.fullName}</span>
-            <span className="truncate text-xs text-muted-foreground">{user.email}</span>
-          </div>
-        </TableCell>
+          if (isActive) {
+            return (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isUpdating}
+                onClick={() => onToggleStatus(user)}
+                className="w-20 justify-center gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              >
+                <span>Cấm</span>
+              </Button>
+            )
+          }
 
-        <TableCell className="px-5 py-3.5 text-sm text-foreground">
-          {user.phone ?? <span className="text-muted-foreground">—</span>}
-        </TableCell>
+          if (isSuspended) {
+            return (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isUpdating}
+                onClick={() => onToggleStatus(user)}
+                className="w-20 justify-center gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:text-primary"
+              >
+                <span>Mở khóa</span>
+              </Button>
+            )
+          }
 
-        <TableCell className="px-5 py-3.5">
-          <UserRoleBadge role={user.role} />
-        </TableCell>
-
-        <TableCell className="px-5 py-3.5">
-          <UserStatusBadge status={user.accountStatus} />
-        </TableCell>
-
-        <TableCell className="px-5 py-3.5 text-sm text-muted-foreground">
-          {formatDate(user.createdAt)}
-        </TableCell>
-
-        <TableCell className="px-5 py-3.5 text-center">
-          {isActive && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isUpdating}
-              onClick={() => onToggleStatus(user)}
-              className="w-20 justify-center gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
-            >
-              <span>Cấm</span>
-            </Button>
-          )}
-
-          {isSuspended && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isUpdating}
-              onClick={() => onToggleStatus(user)}
-              className="w-20 justify-center gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:text-primary"
-            >
-              <span>Mở khóa</span>
-            </Button>
-          )}
-
-          {!isActive && !isSuspended && (
+          return (
             <span className="text-xs text-muted-foreground">
               Duyệt tại hồ sơ HTX
             </span>
-          )}
-        </TableCell>
-      </TableRow>
-    )
-  })
+          )
+        },
+      },
+    ],
+    [onToggleStatus, updatingUserIds],
+  )
 
   return (
     <DataTableShell
@@ -120,20 +159,11 @@ export function UserTable({
       itemLabel="người dùng"
       onPageChange={onPageChange}
     >
-      <Table className="table-fixed">
-        <TableHeader className="sticky top-0 z-10 bg-muted">
-          <TableRow>
-            <TableHead className="w-[28%] px-5 py-4 font-medium">Người dùng</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 font-medium">Số điện thoại</TableHead>
-            <TableHead className="w-[14%] px-5 py-4 font-medium">Vai trò</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 font-medium">Trạng thái</TableHead>
-            <TableHead className="w-[13%] px-5 py-4 font-medium">Ngày tạo</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Thao tác</TableHead>
-          </TableRow>
-        </TableHeader>
-
-        <TableBody>{tableRows}</TableBody>
-      </Table>
+      <ResponsiveDataTable
+        columns={columns}
+        data={users}
+        getRowId={(user) => user.id}
+      />
     </DataTableShell>
   )
 }

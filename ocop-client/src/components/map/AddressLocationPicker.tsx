@@ -1,4 +1,4 @@
-import type { Coordinates } from './geoapify'
+import type { Coordinates } from '@/types/geo.types'
 import { MiniMapCanvas } from './MiniMapCanvas'
 
 interface AddressLocationPickerProps {

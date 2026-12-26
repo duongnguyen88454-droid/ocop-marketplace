@@ -21,7 +21,7 @@ const PAGE_LIMIT = 8
 
 const INITIAL_FILTER: AdminCertificatesFilter = {
   keyword: '',
-  status: 'ALL',
+  status: 'PENDING',
   starRating: 'ALL',
 }
 

@@ -19,7 +19,7 @@ interface AdminSidebarNavProps {
 // Tạo lớp CSS cho liên kết điều hướng dựa trên trạng thái đang chọn
 const getNavLinkClassName = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+    'flex items-center gap-3 rounded-sm px-3 py-2.5 text-sm font-medium transition-colors',
     isActive
       ? 'bg-primary text-primary-foreground shadow-xs'
       : 'text-muted-foreground hover:bg-muted hover:text-foreground',

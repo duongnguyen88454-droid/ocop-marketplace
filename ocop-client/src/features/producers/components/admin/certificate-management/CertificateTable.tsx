@@ -1,16 +1,14 @@
+import { useMemo } from 'react'
+import type { ColumnDef } from '@tanstack/react-table'
 import { AwardIcon } from 'lucide-react'
 
 import { ApprovalStatusIcon } from '@/components/approval'
-import { DataTableShell } from '@/components/data-table'
-import { Button } from '@/components/ui/button'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+  DataTableShell,
+  ResponsiveDataTable,
+  type ResponsiveColumnMeta,
+} from '@/components/data-table'
+import { Button } from '@/components/ui/button'
 import { formatDate } from '@/utils'
 
 import type { OcopCertificateSummary } from '../../../types/producer.types'
@@ -25,7 +23,7 @@ interface CertificateTableProps {
   onViewDetail: (certificateId: string) => void
 }
 
-// Bảng danh sách chứng nhận OCOP kèm nút xem chi tiết và phân trang
+// Bảng danh sách chứng nhận OCOP (tự chuyển thành thẻ trên điện thoại)
 export function CertificateTable({
   certificates,
   isLoading,
@@ -35,48 +33,81 @@ export function CertificateTable({
   onPageChange,
   onViewDetail,
 }: CertificateTableProps) {
-  const tableRows = certificates.map((cert) => (
-    <TableRow
-      key={cert.id}
-      className="h-[65px] odd:bg-background even:bg-muted/30"
-    >
-      <TableCell className="px-5 py-3.5">
-        <span className="block truncate font-medium text-foreground">
-          {cert.productName}
-        </span>
-      </TableCell>
-
-      <TableCell className="px-5 py-3.5">
-        <span className="block truncate text-sm text-muted-foreground">
-          {cert.cooperativeName}
-        </span>
-      </TableCell>
-
-      <TableCell className="px-5 py-3.5 text-center text-sm font-medium text-foreground">
-        {cert.starRating}/5
-      </TableCell>
-
-      <TableCell className="px-5 py-3.5 text-center">
-        <ApprovalStatusIcon status={cert.status} />
-      </TableCell>
-
-      <TableCell className="px-5 py-3.5 text-sm text-muted-foreground">
-        {formatDate(cert.createdAt)}
-      </TableCell>
-
-      <TableCell className="px-5 py-3.5 text-center">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onViewDetail(cert.id)}
-          className="w-28 justify-center"
-        >
-          Xem chi tiết
-        </Button>
-      </TableCell>
-    </TableRow>
-  ))
+  const columns = useMemo<ColumnDef<OcopCertificateSummary>[]>(
+    () => [
+      {
+        accessorKey: 'productName',
+        header: 'Sản phẩm',
+        meta: {
+          headerClassName: 'w-[25%]',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => (
+          <span className="block truncate font-medium text-foreground">
+            {row.original.productName}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'cooperativeName',
+        header: 'Hợp tác xã',
+        meta: {
+          headerClassName: 'w-[22%]',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => (
+          <span className="block truncate text-sm text-muted-foreground">
+            {row.original.cooperativeName}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'starRating',
+        header: 'Hạng sao',
+        meta: {
+          headerClassName: 'w-[10%] text-center',
+          cellClassName: 'text-sm font-medium text-foreground @[48rem]:text-center',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => `${row.original.starRating}/5`,
+      },
+      {
+        accessorKey: 'status',
+        header: 'Trạng thái',
+        meta: {
+          headerClassName: 'w-[15%] text-center',
+          cellClassName: '@[48rem]:text-center',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => <ApprovalStatusIcon status={row.original.status} />,
+      },
+      {
+        accessorKey: 'createdAt',
+        header: 'Ngày gửi',
+        meta: {
+          headerClassName: 'w-[13%]',
+          cellClassName: 'text-sm text-muted-foreground',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => formatDate(row.original.createdAt),
+      },
+      {
+        id: 'actions',
+        header: 'Thao tác',
+        meta: {
+          headerClassName: 'w-[15%] text-center',
+          cellClassName: '@[48rem]:text-center',
+        } satisfies ResponsiveColumnMeta,
+        cell: ({ row }) => (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onViewDetail(row.original.id)}
+            className="w-28 justify-center"
+          >
+            Xem chi tiết
+          </Button>
+        ),
+      },
+    ],
+    [onViewDetail],
+  )
 
   return (
     <DataTableShell
@@ -91,20 +122,11 @@ export function CertificateTable({
       itemLabel="chứng nhận OCOP"
       onPageChange={onPageChange}
     >
-      <Table className="table-fixed">
-        <TableHeader className="sticky top-0 z-10 bg-muted">
-          <TableRow>
-            <TableHead className="w-[25%] px-5 py-4 font-medium">Sản phẩm</TableHead>
-            <TableHead className="w-[22%] px-5 py-4 font-medium">Hợp tác xã</TableHead>
-            <TableHead className="w-[10%] px-5 py-4 text-center font-medium">Hạng sao</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Trạng thái</TableHead>
-            <TableHead className="w-[13%] px-5 py-4 font-medium">Ngày gửi</TableHead>
-            <TableHead className="w-[15%] px-5 py-4 text-center font-medium">Thao tác</TableHead>
-          </TableRow>
-        </TableHeader>
-
-        <TableBody>{tableRows}</TableBody>
-      </Table>
+      <ResponsiveDataTable
+        columns={columns}
+        data={certificates}
+        getRowId={(cert) => cert.id}
+      />
     </DataTableShell>
   )
 }
