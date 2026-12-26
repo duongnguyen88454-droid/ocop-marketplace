@@ -6,8 +6,10 @@ import { AppService } from './app.service.js';
 import databaseConfig from './config/database.config.js';
 import jwtConfig from './config/jwt.config.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CartModule } from './modules/cart/cart.module.js';
 import { CertificatesModule } from './modules/certificates/certificates.module.js';
 import { CooperativesModule } from './modules/cooperatives/cooperatives.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -26,6 +28,8 @@ import { UsersModule } from './modules/users/users.module.js';
     CooperativesModule,
     ProductsModule,
     CertificatesModule,
+    CartModule,
+    OrdersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
