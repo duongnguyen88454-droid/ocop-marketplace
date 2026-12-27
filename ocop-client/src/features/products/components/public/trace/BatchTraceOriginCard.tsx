@@ -5,6 +5,8 @@ import {
   MapPinIcon,
 } from 'lucide-react'
 
+import { getProvinceDisplayName } from '@/constants/vietnamProvinces'
+
 import type { BatchTraceDetail } from '../../../types/batch.types'
 import { formatVnDate } from '../../../utils/batchStatus'
 
@@ -39,7 +41,8 @@ export function BatchTraceOriginCard({ trace }: BatchTraceOriginCardProps) {
             <div>
               <p className="text-xs text-muted-foreground">Địa chỉ xuất xứ</p>
               <p className="text-foreground">
-                {trace.cooperativeAddress} ({trace.provinceCode})
+                {trace.cooperativeAddress} (
+                {getProvinceDisplayName(trace.provinceCode, false)})
               </p>
             </div>
           </div>

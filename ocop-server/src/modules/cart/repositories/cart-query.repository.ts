@@ -189,6 +189,10 @@ export class CartQueryRepository {
         lineTotal,
         isAvailable,
         unavailableReason,
+        tiers: productTiers.map((tier) => ({
+          minQuantity: tier.minQuantity,
+          unitPrice: Math.round(Number(tier.unitPrice)),
+        })),
       };
 
       let group = groupsMap.get(coop.id);

@@ -1,7 +1,18 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 
+import type { VietnamRegion } from '@/constants/vietnamProvinces'
 import type { ProductSortOption } from '@/features/products/types/publicProduct.types'
+
+const VALID_MACRO_REGIONS: VietnamRegion[] = ['NORTH', 'CENTRAL', 'SOUTH']
+
+function parseMacroRegionParam(raw: string | null): VietnamRegion | null {
+  if (!raw) return null
+  const upper = raw.trim().toUpperCase()
+  return VALID_MACRO_REGIONS.includes(upper as VietnamRegion)
+    ? (upper as VietnamRegion)
+    : null
+}
 
 // Danh sách giá trị hợp lệ của query `sortBy` khớp 100% với GET /api/v1/products
 const VALID_SORT_OPTIONS: ProductSortOption[] = [
@@ -31,6 +42,7 @@ export function useProductFilterParams() {
 
   const keyword = (searchParams.get('keyword') ?? '').trim()
   const isPerishable = parseIsPerishableParam(searchParams.get('isPerishable'))
+  const macroRegion = parseMacroRegionParam(searchParams.get('region'))
   const sort = parseSortParam(searchParams.get('sortBy'))
 
   const selectedRegions = useMemo(
@@ -107,10 +119,23 @@ export function useProductFilterParams() {
     [searchParams, setSearchParams],
   )
 
+  const setMacroRegion = useCallback(
+    (next: VietnamRegion | null) => {
+      const nextParams = new URLSearchParams(searchParams)
+      if (!next) nextParams.delete('region')
+      else nextParams.set('region', next)
+      // Khi đổi miền, xóa các tỉnh cụ thể đang tick để tránh xung đột chéo miền
+      nextParams.delete('provinceCode')
+      setSearchParams(nextParams, { replace: true })
+    },
+    [searchParams, setSearchParams],
+  )
+
   const clearUrlFilters = useCallback(() => {
     const nextParams = new URLSearchParams(searchParams)
     nextParams.delete('keyword')
     nextParams.delete('isPerishable')
+    nextParams.delete('region')
     nextParams.delete('provinceCode')
     nextParams.delete('ocopStar')
     setSearchParams(nextParams, { replace: true })
@@ -119,11 +144,13 @@ export function useProductFilterParams() {
   return {
     keyword,
     isPerishable,
+    macroRegion,
     sort,
     selectedRegions,
     selectedStars,
     setKeyword,
     setIsPerishable,
+    setMacroRegion,
     setSort,
     toggleRegion,
     toggleStar,

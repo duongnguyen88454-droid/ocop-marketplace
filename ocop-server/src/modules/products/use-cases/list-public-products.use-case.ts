@@ -29,10 +29,11 @@ export class ListPublicProductsUseCase {
       });
     }
 
-    // Bước 2: Gán giá trị mặc định theo openapi.yaml nếu client không truyền trên query string
+    // Bước 2: Gán giá trị mặc định (nếu có từ khóa mà chưa chọn sortBy thì mặc định xếp theo độ liên quan 3 tầng)
     const page = query.page ?? 1;
     const limit = query.limit ?? 12;
-    const sortBy = query.sortBy ?? 'newest';
+    const sortBy =
+      query.sortBy ?? (query.keyword?.trim() ? 'relevance' : 'newest');
 
     // Bước 3: Giao cho PublicProductsQueryRepository truy vấn DB kèm lọc, sắp xếp và phân trang
     const { items, total } =
@@ -41,6 +42,7 @@ export class ListPublicProductsUseCase {
         // DTO nhận ocopStar dạng chuỗi '3'|'4'|'5', ép về number để khớp cột integer trong bảng products
         ocopStar: query.ocopStar ? Number(query.ocopStar) : undefined,
         provinceCode: query.provinceCode,
+        region: query.region,
         coopId: query.coopId,
         isPerishable: query.isPerishable,
         minPrice: query.minPrice,

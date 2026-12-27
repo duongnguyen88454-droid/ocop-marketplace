@@ -1,6 +1,7 @@
 import { BanknoteIcon, LandmarkIcon, WalletIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { getProvinceDisplayName } from '@/constants/vietnamProvinces'
 import { MOCK_PAYMENT_METHODS } from '@/mocks'
 
 import type { CheckoutReceiverForm } from '../../../hooks/useCheckoutFlow'
@@ -78,7 +79,10 @@ export function PaymentMethodSelector({
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Giao đến: {form.receiverName} ({form.receiverPhone}) —{' '}
-          {form.shippingAddress}, {form.provinceCode}
+          {form.shippingAddress}
+          {form.provinceCode
+            ? `, ${getProvinceDisplayName(form.provinceCode, false)}`
+            : ''}
         </p>
       </div>
 

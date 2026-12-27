@@ -6,6 +6,11 @@ export type CartItemUnavailableReason =
   | 'OUT_OF_STOCK'
   | 'BELOW_MOQ'
 
+export interface CartWholesaleTier {
+  minQuantity: number
+  unitPrice: number
+}
+
 // Schema `CartItem`
 export interface CartItem {
   itemId: string
@@ -19,6 +24,7 @@ export interface CartItem {
   lineTotal: number
   isAvailable: boolean
   unavailableReason: CartItemUnavailableReason | null
+  tiers?: CartWholesaleTier[]
 }
 
 // Schema `CartGroup` (nhóm sản phẩm trong giỏ theo từng Hợp tác xã)

@@ -1,5 +1,7 @@
+import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsString,
@@ -10,6 +12,10 @@ import {
   MinLength,
 } from 'class-validator';
 import { IMAGE_URL_OR_BASE64_REGEX } from '../../../common/constants/image-url.constant.js';
+import {
+  normalizeProvinceCodeV2,
+  VALID_PROVINCE_CODES_V2,
+} from '../../../common/constants/vietnam-provinces.constant.js';
 
 export class RegisterHtxDto {
   @IsEmail()
@@ -34,9 +40,12 @@ export class RegisterHtxDto {
   @MaxLength(255)
   cooperativeName: string;
 
+  @Transform(({ value }) => normalizeProvinceCodeV2(value))
   @IsString()
-  @IsNotEmpty()
-  @MaxLength(20)
+  @IsNotEmpty({ message: 'Vui lòng chọn tỉnh/thành phố' })
+  @IsIn(VALID_PROVINCE_CODES_V2, {
+    message: 'Mã tỉnh/thành phố không hợp lệ theo danh mục hành chính v2',
+  })
   provinceCode: string;
 
   @IsString()

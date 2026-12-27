@@ -19,6 +19,7 @@ export function ProductsCatalogDesktop() {
   const { products, isLoading: isFetchingCatalog } = usePublicProductsCatalog()
 
   const {
+    macroRegion,
     maxPrice,
     priceStep,
     selectedRegions,
@@ -27,11 +28,13 @@ export function ProductsCatalogDesktop() {
     minRating,
     sort,
     filteredProducts,
+    macroRegionOptions,
     regionOptions,
     starOptions,
     priceBuckets,
     maxBucket,
     chips,
+    setMacroRegion,
     setPriceRange,
     setMinRating,
     setSort,
@@ -66,6 +69,9 @@ export function ProductsCatalogDesktop() {
           <ProductFiltersSidebar
             uid={uid}
             mobileOpen={mobileOpen}
+            macroRegion={macroRegion}
+            macroRegionOptions={macroRegionOptions}
+            onSelectMacroRegion={setMacroRegion}
             regionOptions={regionOptions}
             selectedRegions={selectedRegions}
             onToggleRegion={toggleRegion}

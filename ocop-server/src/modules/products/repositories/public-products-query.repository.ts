@@ -10,8 +10,13 @@ import { getTodayVnDateString } from '../../../common/utils/vn-date.util.js';
 import { ProductBatch } from '../../batches/entities/product-batch.entity.js';
 import { OcopCertificate } from '../../certificates/entities/ocop-certificate.entity.js';
 import { SubOrderItem } from '../../orders/entities/sub-order-item.entity.js';
+import { escapeSqlLike } from '../../search/repositories/search-query.repository.js';
 import type { PublicProductSortBy } from '../dto/list-public-products.query.dto.js';
 import { ProductImage } from '../entities/product-image.entity.js';
+import {
+  PROVINCE_CODES_BY_REGION_V2,
+  type VietnamRegion,
+} from '../../../common/constants/vietnam-provinces.constant.js';
 import { Product } from '../entities/product.entity.js';
 import { WholesaleTier } from '../entities/wholesale-tier.entity.js';
 import type {
@@ -23,6 +28,7 @@ export interface FindPublicProductsParams {
   keyword?: string;
   ocopStar?: number;
   provinceCode?: string;
+  region?: VietnamRegion;
   coopId?: string;
   isPerishable?: boolean;
   minPrice?: number;
@@ -129,10 +135,28 @@ export class PublicProductsQueryRepository {
         },
       );
 
-    // Bước 3: Áp dụng các bộ lọc tùy chọn từ query string (từ khóa, sao OCOP, tỉnh, HTX, hàng tươi/khô, khoảng giá)
+    // Bước 3: Áp dụng các bộ lọc tùy chọn từ query string (từ khóa không dấu theo 3 tầng, sao OCOP, tỉnh, vùng miền, HTX, hàng tươi/khô, khoảng giá)
     const trimmedKeyword = params.keyword?.trim();
+    let relevanceScoreExpr: string | null = null;
     if (trimmedKeyword) {
-      baseQb.andWhere('product.name ILIKE :kw', { kw: `%${trimmedKeyword}%` });
+      const escaped = escapeSqlLike(trimmedKeyword);
+      const prefixKw = `${escaped}%`;
+      const containsKw = `%${escaped}%`;
+
+      relevanceScoreExpr = `CASE
+        WHEN public.immutable_unaccent(product.name) LIKE public.immutable_unaccent(:prefixKw) ESCAPE '\\' THEN 100
+        WHEN public.immutable_unaccent(product.name) LIKE public.immutable_unaccent(:containsKw) ESCAPE '\\' THEN 60
+        WHEN public.immutable_unaccent(coop.cooperative_name) LIKE public.immutable_unaccent(:containsKw) ESCAPE '\\' THEN 40
+        ELSE 0
+      END`;
+
+      baseQb.andWhere(
+        `(
+          public.immutable_unaccent(product.name) LIKE public.immutable_unaccent(:containsKw) ESCAPE '\\'
+          OR public.immutable_unaccent(coop.cooperative_name) LIKE public.immutable_unaccent(:containsKw) ESCAPE '\\'
+        )`,
+        { prefixKw, containsKw },
+      );
     }
 
     if (params.ocopStar !== undefined) {
@@ -145,6 +169,13 @@ export class PublicProductsQueryRepository {
     if (trimmedProvince) {
       baseQb.andWhere('coop.provinceCode = :provinceCode', {
         provinceCode: trimmedProvince,
+      });
+    }
+
+    if (params.region) {
+      const regionCodes = PROVINCE_CODES_BY_REGION_V2[params.region];
+      baseQb.andWhere('coop.provinceCode IN (:...regionCodes)', {
+        regionCodes,
       });
     }
 
@@ -194,6 +225,17 @@ export class PublicProductsQueryRepository {
       .addSelect(availableStockExpr, 'availableStock');
 
     switch (params.sortBy) {
+      case 'relevance':
+        if (relevanceScoreExpr) {
+          dataQb
+            .orderBy(relevanceScoreExpr, 'DESC')
+            .addOrderBy('product.ocopStar', 'DESC')
+            .addOrderBy(soldCountExpr, 'DESC')
+            .addOrderBy('product.createdAt', 'DESC');
+        } else {
+          dataQb.orderBy('product.createdAt', 'DESC');
+        }
+        break;
       case 'best_selling':
         dataQb
           .orderBy(soldCountExpr, 'DESC')

@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 
 import { PageLoader } from '@/components/feedback'
+import { usePageTracking } from '@/features/analytics'
 import { MainLayout } from '@/layouts/main'
 import { HomePage, NotFoundPage } from '@/pages/common'
 
@@ -43,10 +44,16 @@ import {
 } from './lazyPages'
 import { RoleRoute } from './RoleRoute'
 
+function AnalyticsPageTracker() {
+  usePageTracking()
+  return null
+}
+
 // Cấu hình hệ thống định tuyến và phân quyền truy cập các trang
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <AnalyticsPageTracker />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route element={<GuestRoute />}>

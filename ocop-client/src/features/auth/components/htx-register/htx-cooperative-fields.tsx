@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { AddressLocationPicker, geocodeVietnamAddress, type Coordinates } from '@/components/map'
 import { Field, FieldError, FieldGroup } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { ProvinceSelect } from '@/components/ui/province-select'
 import { Spinner } from '@/components/ui/spinner'
 import { Base64ImageUpload } from '@/components/upload'
 
@@ -16,6 +17,7 @@ interface HtxCooperativeFieldsProps {
   coordsError?: string
   disabled: boolean
   onChange: (event: ChangeEvent<HTMLInputElement>) => void
+  onProvinceChange: (provinceCode: string) => void
   onCoordsChange: (coords: Coordinates) => void
   onLicenseChange: (base64: string) => void
 }
@@ -28,6 +30,7 @@ export const HtxCooperativeFields = ({
   coordsError,
   disabled,
   onChange,
+  onProvinceChange,
   onCoordsChange,
   onLicenseChange,
 }: HtxCooperativeFieldsProps) => {
@@ -86,14 +89,12 @@ export const HtxCooperativeFields = ({
       </Field>
 
       <Field data-invalid={!!errors.provinceCode}>
-        <Input
+        <ProvinceSelect
           id="provinceCode"
-          name="provinceCode"
-          type="text"
           value={values.provinceCode}
-          onChange={onChange}
-          aria-invalid={!!errors.provinceCode}
-          placeholder="Mã tỉnh/thành phố"
+          onChange={onProvinceChange}
+          invalid={!!errors.provinceCode}
+          placeholder="Chọn tỉnh / thành phố"
           className={HTX_FIELD_CLASS}
           disabled={disabled}
         />

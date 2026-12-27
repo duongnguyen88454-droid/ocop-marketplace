@@ -1,5 +1,6 @@
 import { ArrowLeftIcon, ShieldCheckIcon } from 'lucide-react'
 
+import { ProvinceSelect } from '@/components/ui/province-select'
 import type { CheckoutQuote } from '@/features/orders/types/order.types'
 
 import type { CheckoutReceiverForm } from '../../../hooks/useCheckoutFlow'
@@ -102,18 +103,17 @@ export function CartStepCheckout({
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="block space-y-1.5">
+            <div className="block space-y-1.5">
               <span className="text-xs font-medium text-muted-foreground">
                 Tỉnh / Thành phố *
               </span>
-              <input
-                type="text"
+              <ProvinceSelect
                 value={form.provinceCode}
-                onChange={(e) => setField('provinceCode')(e.target.value)}
-                placeholder="TP. Hồ Chí Minh"
-                className="h-10 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                onChange={setField('provinceCode')}
+                placeholder="Chọn tỉnh / thành phố"
+                className="h-10 rounded-xl bg-background"
               />
-            </label>
+            </div>
 
             <label className="block space-y-1.5">
               <span className="text-xs font-medium text-muted-foreground">

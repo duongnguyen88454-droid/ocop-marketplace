@@ -1,7 +1,8 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
@@ -10,6 +11,10 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import {
+  normalizeProvinceCodeV2,
+  VALID_PROVINCE_CODES_V2,
+} from '../../../common/constants/vietnam-provinces.constant.js';
 
 /**
  * DTO cho API #14: Xem trước báo giá & phí vận chuyển (`POST /api/v1/checkout/preview`).
@@ -30,8 +35,11 @@ export class CheckoutPreviewDto {
   shippingAddress?: string;
 
   @IsOptional()
+  @Transform(({ value }) => normalizeProvinceCodeV2(value))
   @IsString()
-  @MaxLength(20)
+  @IsIn(VALID_PROVINCE_CODES_V2, {
+    message: 'Mã tỉnh/thành phố không hợp lệ theo danh mục hành chính v2',
+  })
   provinceCode?: string;
 
   @IsOptional()

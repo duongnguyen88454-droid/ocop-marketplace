@@ -2,6 +2,7 @@ import { Building2Icon } from 'lucide-react'
 
 import backgroundWebsite from '@/assets/images/background_website.jpeg'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { getProvinceDisplayName } from '@/constants/vietnamProvinces'
 
 import type { PublicCooperativeProfile } from '../../../types/publicCooperative.types'
 
@@ -69,7 +70,7 @@ export function CooperativeHeader({
                 </span>
                 <span>-</span>
                 <span className="font-semibold">
-                  {cooperative.provinceCode}
+                  {getProvinceDisplayName(cooperative.provinceCode)}
                 </span>
               </p>
             </div>

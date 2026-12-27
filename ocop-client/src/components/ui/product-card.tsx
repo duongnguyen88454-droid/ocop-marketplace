@@ -3,6 +3,7 @@ import { AwardIcon, MapPinIcon, StoreIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Link } from 'react-router'
 
+import { getProvinceDisplayName } from '@/constants/vietnamProvinces'
 import { cn } from '@/lib/utils'
 
 export interface ProductCardData {
@@ -93,7 +94,9 @@ export function ProductCard({
             {product.provinceCode ? (
               <span className="inline-flex min-w-0 items-center gap-1 truncate">
                 <MapPinIcon className="size-3.5 shrink-0 text-neutral-500" />
-                <span className="truncate">{product.provinceCode}</span>
+                <span className="truncate">
+                  {getProvinceDisplayName(product.provinceCode)}
+                </span>
               </span>
             ) : (
               <span />

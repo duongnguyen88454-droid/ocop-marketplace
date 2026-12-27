@@ -5,6 +5,8 @@ import {
   PackageIcon,
 } from 'lucide-react'
 
+import { getProvinceDisplayName } from '@/constants/vietnamProvinces'
+
 import type { PublicCooperativeProfile } from '../../../types/publicCooperative.types'
 
 interface CooperativeBasicInfoProps {
@@ -40,7 +42,7 @@ export function CooperativeBasicInfo({
               {cooperative.address}
             </p>
             <p className="text-xs text-muted-foreground">
-              Khu vực: {cooperative.provinceCode}
+              Khu vực: {getProvinceDisplayName(cooperative.provinceCode, false)}
             </p>
           </div>
         </div>

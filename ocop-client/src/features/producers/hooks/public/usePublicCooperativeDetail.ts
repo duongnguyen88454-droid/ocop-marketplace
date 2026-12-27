@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { trackEvent } from '@/features/analytics'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 import { getPublicCooperativeProfile } from '../../api/publicCooperativesApi'
@@ -32,6 +33,11 @@ export function usePublicCooperativeDetail(
       .then((data) => {
         if (active) {
           setState({ loadedId: coopId, cooperative: data, error: null })
+          trackEvent({
+            eventType: 'COOP_VIEW',
+            coopId: data.id,
+            provinceCode: data.provinceCode,
+          })
         }
       })
       .catch((err: unknown) => {

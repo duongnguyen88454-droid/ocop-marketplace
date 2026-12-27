@@ -61,7 +61,15 @@ export const HtxRegisterForm = ({ className, ...props }: React.ComponentProps<'d
     if (coordsError) setCoordsError(undefined)
   }
 
-  // Lưu ảnh giấy phép kinh doanh dạng base64 và xóa lỗi nếu có
+  // Lưu mã tỉnh/thành phố đã chọn và xóa lỗi nếu có
+  const handleProvinceChange = (provinceCode: string) => {
+    setValues((prev) => ({ ...prev, provinceCode }))
+    if (fieldErrors.provinceCode) {
+      setFieldErrors((prev) => ({ ...prev, provinceCode: undefined }))
+    }
+  }
+
+  // Lưu ảnh giấy phép kinh doanh dạng URL Cloud và xóa lỗi nếu có
   const handleLicenseChange = (base64: string) => {
     setValues((prev) => ({ ...prev, businessLicenseUrl: base64 }))
     if (fieldErrors.businessLicenseUrl) {
@@ -106,6 +114,7 @@ export const HtxRegisterForm = ({ className, ...props }: React.ComponentProps<'d
               coordsError={coordsError}
               disabled={isPending}
               onChange={handleChange}
+              onProvinceChange={handleProvinceChange}
               onCoordsChange={handleCoordsChange}
               onLicenseChange={handleLicenseChange}
             />

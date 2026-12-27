@@ -3,9 +3,13 @@ import { ConfigModule, type ConfigType } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import analyticsDatabaseConfig, {
+  ANALYTICS_DB_CONNECTION,
+} from './config/analytics-database.config.js';
 import cloudinaryConfig from './config/cloudinary.config.js';
 import databaseConfig from './config/database.config.js';
 import jwtConfig from './config/jwt.config.js';
+import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BatchesModule } from './modules/batches/batches.module.js';
 import { CartModule } from './modules/cart/cart.module.js';
@@ -13,6 +17,7 @@ import { CertificatesModule } from './modules/certificates/certificates.module.j
 import { CooperativesModule } from './modules/cooperatives/cooperatives.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
+import { SearchModule } from './modules/search/search.module.js';
 import { UploadsModule } from './modules/uploads/uploads.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -20,11 +25,23 @@ import { UsersModule } from './modules/users/users.module.js';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [databaseConfig, jwtConfig, cloudinaryConfig],
+      load: [
+        databaseConfig,
+        analyticsDatabaseConfig,
+        jwtConfig,
+        cloudinaryConfig,
+      ],
     }),
     TypeOrmModule.forRootAsync({
       inject: [databaseConfig.KEY],
       useFactory: (dbConfig: ConfigType<typeof databaseConfig>) => dbConfig,
+    }),
+    TypeOrmModule.forRootAsync({
+      name: ANALYTICS_DB_CONNECTION,
+      inject: [analyticsDatabaseConfig.KEY],
+      useFactory: (
+        analyticsConfig: ConfigType<typeof analyticsDatabaseConfig>,
+      ) => analyticsConfig,
     }),
     UsersModule,
     AuthModule,
@@ -35,6 +52,8 @@ import { UsersModule } from './modules/users/users.module.js';
     CartModule,
     OrdersModule,
     UploadsModule,
+    AnalyticsModule,
+    SearchModule,
   ],
   controllers: [AppController],
   providers: [AppService],

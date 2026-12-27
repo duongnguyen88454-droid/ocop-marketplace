@@ -1,3 +1,5 @@
+import { isValidProvinceCodeV2 } from '@/constants/vietnamProvinces'
+
 import type { HtxFormErrors, HtxFormValues } from '../types/auth.types'
 
 export const HTX_FIELD_CLASS =
@@ -33,7 +35,9 @@ export const validateHtxForm = (values: HtxFormValues): HtxFormErrors => {
     errors.cooperativeName = 'Vui lòng nhập tên hợp tác xã.'
   }
   if (!values.provinceCode.trim()) {
-    errors.provinceCode = 'Vui lòng nhập mã tỉnh/thành phố.'
+    errors.provinceCode = 'Vui lòng chọn tỉnh/thành phố.'
+  } else if (!isValidProvinceCodeV2(values.provinceCode)) {
+    errors.provinceCode = 'Tỉnh/thành phố không hợp lệ.'
   }
   if (!values.businessLicenseUrl.trim()) {
     errors.businessLicenseUrl = 'Vui lòng tải lên ảnh giấy phép kinh doanh.'

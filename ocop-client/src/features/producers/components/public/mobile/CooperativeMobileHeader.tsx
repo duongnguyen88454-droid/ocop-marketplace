@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 
 import backgroundWebsite from '@/assets/images/background_website.jpeg'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { getProvinceDisplayName } from '@/constants/vietnamProvinces'
 
 import type { PublicCooperativeProfile } from '../../../types/publicCooperative.types'
 
@@ -54,7 +55,9 @@ export function CooperativeMobileHeader({
             </h1>
             <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground">
               <MapPinIcon className="size-3.5 shrink-0" />
-              <span className="truncate">{cooperative.provinceCode}</span>
+              <span className="truncate">
+                {getProvinceDisplayName(cooperative.provinceCode)}
+              </span>
             </p>
           </div>
         </div>

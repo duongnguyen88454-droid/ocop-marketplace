@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { PackageIcon, ShoppingCartIcon } from 'lucide-react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
-import { SearchBar } from '@/components/ui/search-bar'
 import { selectCurrentUser } from '@/features/auth'
 import { getCart } from '@/features/cart/api/cartApi'
 import {
@@ -11,18 +10,17 @@ import {
   selectCartItemCount,
   setCartItemCount,
 } from '@/features/cart/cartSlice'
+import { GlobalSearchBar } from '@/features/search'
 import { useIsMobileDevice } from '@/hooks'
 
 import { MainNavDesktop } from './desktop'
 
 // Thanh điều hướng phụ (chỉ hiển thị trên Desktop; Mobile ẩn hoàn toàn để mỗi trang tự đặt thanh tìm kiếm phù hợp)
 export function SubNavbar() {
-  const navigate = useNavigate()
   const dispatch = useAppDispatch()
   const isMobile = useIsMobileDevice()
   const user = useAppSelector(selectCurrentUser)
   const cartItemCount = useAppSelector(selectCartItemCount)
-  const [keyword, setKeyword] = useState('')
 
   useEffect(() => {
     if (!user || user.role !== 'BUYER') {
@@ -47,22 +45,13 @@ export function SubNavbar() {
 
   if (isMobile) return null
 
-  const handleSearch = (nextKeyword: string) => {
-    navigate(nextKeyword ? `/?keyword=${encodeURIComponent(nextKeyword)}` : '/')
-  }
-
   return (
     <div className="border-b border-border bg-card">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-6 px-4 py-2.5 lg:px-5">
         <MainNavDesktop />
 
         <div className="min-w-0 flex-1 max-w-md">
-          <SearchBar
-            value={keyword}
-            onValueChange={setKeyword}
-            onSearch={handleSearch}
-            placeholder="Tìm kiếm sản phẩm, hợp tác xã..."
-          />
+          <GlobalSearchBar placeholder="Tìm kiếm sản phẩm, hợp tác xã..." />
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-5 text-sm font-medium text-foreground">

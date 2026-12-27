@@ -20,6 +20,7 @@ export function ProductsCatalogMobile() {
 
   const {
     keyword,
+    macroRegion,
     maxPrice,
     priceStep,
     selectedRegions,
@@ -28,12 +29,14 @@ export function ProductsCatalogMobile() {
     minRating,
     sort,
     filteredProducts,
+    macroRegionOptions,
     regionOptions,
     starOptions,
     priceBuckets,
     maxBucket,
     chips,
     setKeyword,
+    setMacroRegion,
     setPriceRange,
     setMinRating,
     setSort,
@@ -79,6 +82,9 @@ export function ProductsCatalogMobile() {
         filteredCount={filteredProducts.length}
         onClearAll={clearAll}
         uid={uid}
+        macroRegion={macroRegion}
+        macroRegionOptions={macroRegionOptions}
+        onSelectMacroRegion={setMacroRegion}
         regionOptions={regionOptions}
         selectedRegions={selectedRegions}
         onToggleRegion={toggleRegion}

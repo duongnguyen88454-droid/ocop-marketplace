@@ -84,7 +84,7 @@ describe('Cooperatives UseCases', () => {
       id: 'coop-1',
       userId: 'user-htx-1',
       cooperativeName: 'HTX Tra Tan Cuong',
-      provinceCode: 'VN-69',
+      provinceCode: '19',
       address: 'Thai Nguyen',
       businessLicenseUrl: 'data:image/png;base64,AAA',
       approvalStatus: ApprovalStatus.PENDING,

@@ -25,9 +25,6 @@ export function ProductCooperativeCard({
             <p className="truncate text-base font-semibold text-foreground">
               {cooperative.cooperativeName}
             </p>
-            <p className="truncate text-sm text-muted-foreground">
-              {cooperative.provinceCode}
-            </p>
           </div>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import type { VietnamRegion } from '@/constants/vietnamProvinces'
 import { customizeAxios } from '@/lib/axios'
 import { fetchWithCache } from '@/lib/queryCache'
 import type { PaginatedResult } from '@/utils'
@@ -12,6 +13,7 @@ export interface ListPublicProductsParams {
   keyword?: string
   ocopStar?: '3' | '4' | '5'
   provinceCode?: string
+  region?: VietnamRegion
   coopId?: string
   isPerishable?: boolean
   minPrice?: number

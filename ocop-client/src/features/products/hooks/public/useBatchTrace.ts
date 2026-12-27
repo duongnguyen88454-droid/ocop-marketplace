@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { trackEvent } from '@/features/analytics'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 import { getPublicBatchTrace } from '../../api/batchesApi'
@@ -23,6 +24,15 @@ export function useBatchTrace(batchCode: string | undefined) {
         const data = await getPublicBatchTrace(batchCode)
         if (!active) return
         setTrace(data)
+        trackEvent({
+          eventType: 'QR_SCAN',
+          productId: data.productId,
+          provinceCode: data.provinceCode,
+          metadata: {
+            batchCode: data.batchCode,
+            isExpired: data.isExpired,
+          },
+        })
       } catch (err) {
         if (!active) return
         setTrace(null)

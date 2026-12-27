@@ -26,6 +26,7 @@ export const buyerOrderColumns: ColumnDef<MasterOrder>[] = [
     ),
     meta: {
       headerClassName: 'w-[26%]',
+      cellClassName: '@[48rem]:whitespace-normal',
       mobileLabel: 'Mã đơn hàng',
     } satisfies ResponsiveColumnMeta,
     cell: ({ row }) => {
@@ -33,15 +34,15 @@ export const buyerOrderColumns: ColumnDef<MasterOrder>[] = [
       const coopCount = order.subOrders?.length ?? 0
 
       return (
-        <div className="flex items-center gap-2">
+        <div className="flex max-w-[200px] flex-col gap-0.5">
           <Link
             to={`/orders/${order.id}`}
-            className="font-bold text-foreground tabular-nums transition-colors hover:text-primary"
+            className="break-words font-semibold leading-snug text-foreground tabular-nums transition-colors hover:text-primary"
           >
             #{order.id}
           </Link>
           <span className="text-xs text-muted-foreground">
-            · {coopCount} HTX
+            {coopCount} HTX
           </span>
         </div>
       )

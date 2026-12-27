@@ -1,19 +1,10 @@
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
-import { SearchBar } from '@/components/ui/search-bar'
+import { GlobalSearchBar } from '@/features/search'
 import { MOCK_HOME_QUICK_LINKS } from '@/mocks'
 
-// Thanh tìm kiếm nhanh (tái sử dụng SearchBar) + hàng lối tắt lọc nhanh cho Trang chủ Mobile
+// Thanh tìm kiếm nhanh (tái sử dụng GlobalSearchBar có gợi ý tối đa 5 SP) + hàng lối tắt lọc nhanh cho Trang chủ Mobile
 export function HomeMobileQuickBar() {
-  const navigate = useNavigate()
-
-  const handleSearch = (keyword: string) => {
-    const target = keyword
-      ? `/products?keyword=${encodeURIComponent(keyword)}`
-      : '/products'
-    navigate(target)
-  }
-
   const quickLinkChips = MOCK_HOME_QUICK_LINKS.map((item) => (
     <Link
       key={item.id}
@@ -26,8 +17,7 @@ export function HomeMobileQuickBar() {
 
   return (
     <section aria-label="Tìm kiếm và lọc nhanh" className="space-y-2.5">
-      <SearchBar
-        onSearch={handleSearch}
+      <GlobalSearchBar
         placeholder="Tìm đặc sản OCOP, hợp tác xã..."
         enableShortcut={false}
         shortcut=""

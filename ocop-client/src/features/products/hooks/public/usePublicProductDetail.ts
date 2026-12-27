@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { trackEvent } from '@/features/analytics'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 import { getPublicProductDetail } from '../../api/publicProductsApi'
@@ -31,6 +32,12 @@ export function usePublicProductDetail(
       .then((data) => {
         if (active) {
           setState({ loadedId: productId, product: data, error: null })
+          trackEvent({
+            eventType: 'PRODUCT_VIEW',
+            productId: data.id,
+            coopId: data.cooperative.id,
+            provinceCode: data.cooperative.provinceCode,
+          })
         }
       })
       .catch((err: unknown) => {

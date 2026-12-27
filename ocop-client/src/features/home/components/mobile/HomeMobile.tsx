@@ -1,10 +1,10 @@
 import { useHomeProductTabs } from '../../hooks/useHomeProductTabs'
+import { HomeRegionShowcase } from '../shared/HomeRegionShowcase'
 import { HomeMobileHero } from './HomeMobileHero'
 import { HomeMobileProductSection } from './HomeMobileProductSection'
 import { HomeMobileQuickBar } from './HomeMobileQuickBar'
 
 // Giao diện Trang chủ dành riêng cho thiết bị Điện thoại (Mobile)
-// Gọi useHomeProductTabs() 1 lần duy nhất rồi truyền xuống 3 khối (tránh bắn trùng 3 API)
 export function HomeMobile() {
   const { tabs, isLoading } = useHomeProductTabs()
   const products = tabs[0]?.products ?? []
@@ -13,6 +13,7 @@ export function HomeMobile() {
     <div className="mx-auto w-full max-w-lg space-y-5 px-3 py-3">
       <HomeMobileQuickBar />
       <HomeMobileHero />
+      <HomeRegionShowcase />
 
       <HomeMobileProductSection
         title="Sản phẩm đang hot"

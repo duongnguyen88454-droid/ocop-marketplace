@@ -12,6 +12,7 @@ import type {
   CheckoutQuote,
   MasterOrder,
 } from '@/features/orders/types/order.types'
+import { trackEvent } from '@/features/analytics'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 import { getCart } from '../api/cartApi'
@@ -94,6 +95,13 @@ export function useCheckoutFlow() {
         if (!active) return
 
         setQuote(preview)
+        trackEvent({
+          eventType: 'CHECKOUT_START',
+          metadata: {
+            itemCount: itemIds.length,
+            totalAmount: preview.totalAmount,
+          },
+        })
         setReceiverForm((prev) => ({
           ...prev,
           shippingAddress: prev.shippingAddress || preview.shippingAddress,
@@ -152,6 +160,17 @@ export function useCheckoutFlow() {
     )
       .then((order) => {
         setCreatedOrder(order)
+        trackEvent(
+          {
+            eventType: 'ORDER_COMPLETE',
+            orderId: order.id,
+            metadata: {
+              orderCode: order.orderCode,
+              totalAmount: order.totalAmount,
+            },
+          },
+          { immediate: true },
+        )
         toast.success(`Đặt hàng thành công (${order.orderCode})`)
         void stepper.next()
       })

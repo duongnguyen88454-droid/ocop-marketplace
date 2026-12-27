@@ -7,6 +7,7 @@ import { Base64ImageUpload } from '@/components/upload/Base64ImageUpload'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ProvinceSelect } from '@/components/ui/province-select'
 import { Spinner } from '@/components/ui/spinner'
 import { useLogout } from '@/features/auth'
 
@@ -113,11 +114,11 @@ export function HtxResubmitForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="resubmit-province">Mã tỉnh / thành</Label>
-          <Input
+          <Label htmlFor="resubmit-province">Tỉnh / Thành phố</Label>
+          <ProvinceSelect
             id="resubmit-province"
             value={provinceCode}
-            onChange={(event) => setProvinceCode(event.target.value)}
+            onChange={setProvinceCode}
             disabled={isSubmitting}
           />
         </div>

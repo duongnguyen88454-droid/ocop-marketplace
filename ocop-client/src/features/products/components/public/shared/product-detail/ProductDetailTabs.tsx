@@ -19,7 +19,6 @@ const TAB_ITEMS: { id: DetailTabKey; label: string }[] = [
   { id: 'description', label: 'Mô tả sản phẩm' },
   { id: 'specs', label: 'Thông số' },
   { id: 'certificate', label: 'Chứng nhận OCOP' },
-  { id: 'trace', label: 'Truy xuất nguồn gốc' },
   { id: 'reviews', label: 'Đánh giá' },
 ]
 
@@ -142,21 +141,6 @@ export function ProductDetailTabs({
                   {certificate.issueDate} – {certificate.expiryDate}
                 </span>
               </p>
-            </motion.div>
-          )}
-
-          {activeTab === 'trace' && (
-            <motion.div
-              key="tab-trace"
-              initial={reduce ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduce ? undefined : { opacity: 0, y: -6 }}
-              transition={{ duration: 0.16 }}
-              className="max-w-2xl text-sm leading-relaxed text-muted-foreground"
-            >
-              Sản phẩm được quản lý theo từng lô hàng (FEFO) và gắn tem mã QR
-              truy xuất ngày sản xuất, hạn sử dụng và hồ sơ Hợp tác xã trực tiếp
-              trên từng thùng hàng khi xuất kho.
             </motion.div>
           )}
 

@@ -8,6 +8,11 @@ export type CartUnavailableReason =
   | 'OUT_OF_STOCK'
   | 'BELOW_MOQ';
 
+export interface CartWholesaleTierView {
+  minQuantity: number;
+  unitPrice: number;
+}
+
 export interface CartItemView {
   itemId: string;
   productId: string;
@@ -20,6 +25,7 @@ export interface CartItemView {
   lineTotal: number;
   isAvailable: boolean;
   unavailableReason: CartUnavailableReason | null;
+  tiers: CartWholesaleTierView[];
 }
 
 export interface CartGroupView {

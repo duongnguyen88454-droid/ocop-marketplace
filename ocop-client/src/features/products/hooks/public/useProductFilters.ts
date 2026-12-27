@@ -1,5 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 
+import {
+  getProvinceDisplayName,
+  getRegionLabel,
+} from '@/constants/vietnamProvinces'
 import type {
   ActiveFilterChip,
   PublicProductCard,
@@ -27,11 +31,13 @@ export function useProductFilters(products: PublicProductCard[]) {
   const {
     keyword,
     isPerishable,
+    macroRegion,
     sort,
     selectedRegions,
     selectedStars,
     setKeyword,
     setIsPerishable,
+    setMacroRegion,
     setSort,
     toggleRegion,
     toggleStar,
@@ -45,6 +51,7 @@ export function useProductFilters(products: PublicProductCard[]) {
   // Lọc sản phẩm + tính số lượng từng mục trong sidebar
   const {
     filteredProducts,
+    macroRegionOptions,
     regionOptions,
     starOptions,
     priceBuckets,
@@ -53,6 +60,7 @@ export function useProductFilters(products: PublicProductCard[]) {
     products,
     keyword,
     isPerishable,
+    macroRegion,
     selectedRegions,
     selectedStars,
     priceRange,
@@ -87,10 +95,19 @@ export function useProductFilters(products: PublicProductCard[]) {
           },
         ]
       : []),
-    ...selectedRegions.map((region) => ({
-      key: `region-${region}`,
-      label: region,
-      onRemove: () => toggleRegion(region),
+    ...(macroRegion
+      ? [
+          {
+            key: `macro-region-${macroRegion}`,
+            label: getRegionLabel(macroRegion),
+            onRemove: () => setMacroRegion(null),
+          },
+        ]
+      : []),
+    ...selectedRegions.map((provinceCode) => ({
+      key: `region-${provinceCode}`,
+      label: getProvinceDisplayName(provinceCode),
+      onRemove: () => toggleRegion(provinceCode),
     })),
     ...selectedStars.map((star) => ({
       key: `star-${star}`,
@@ -120,6 +137,7 @@ export function useProductFilters(products: PublicProductCard[]) {
   return {
     keyword,
     isPerishable,
+    macroRegion,
     maxPrice,
     priceStep,
     selectedRegions,
@@ -128,6 +146,7 @@ export function useProductFilters(products: PublicProductCard[]) {
     minRating,
     sort,
     filteredProducts,
+    macroRegionOptions,
     regionOptions,
     starOptions,
     priceBuckets,
@@ -135,6 +154,7 @@ export function useProductFilters(products: PublicProductCard[]) {
     chips,
     setKeyword,
     setIsPerishable,
+    setMacroRegion,
     setPriceRange,
     setMinRating,
     setSort,

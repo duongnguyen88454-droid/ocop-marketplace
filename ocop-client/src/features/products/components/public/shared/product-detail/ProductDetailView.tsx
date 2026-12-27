@@ -1,3 +1,4 @@
+import { getProvinceDisplayName } from '@/constants/vietnamProvinces'
 import { cn } from '@/lib/utils'
 
 import { ProductCooperativeCard } from './ProductCooperativeCard'
@@ -17,7 +18,10 @@ export function ProductDetailView({
 }: ProductDetailProps) {
   const specs: ProductDetailSpec[] = [
     { label: 'Phân hạng OCOP', value: `OCOP ${product.ocopStar} sao` },
-    { label: 'Tỉnh / Thành phố', value: product.cooperative.provinceCode },
+    {
+      label: 'Tỉnh / Thành phố',
+      value: getProvinceDisplayName(product.cooperative.provinceCode, false),
+    },
     {
       label: 'Khối lượng đóng gói',
       value: `${product.weightKg} kg / sản phẩm`,

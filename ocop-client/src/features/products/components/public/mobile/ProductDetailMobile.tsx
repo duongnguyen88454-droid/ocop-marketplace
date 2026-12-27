@@ -2,6 +2,7 @@ import { AwardIcon, MapPinIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { ProductDetailSkeleton } from '@/components/skeletons'
+import { getProvinceDisplayName } from '@/constants/vietnamProvinces'
 
 import { useAddProductToCart } from '../../../hooks/public/useAddProductToCart'
 import { useProductOrderSelection } from '../../../hooks/public/useProductOrderSelection'
@@ -46,7 +47,10 @@ function ProductDetailMobileContent({
 
   const specs: ProductDetailSpec[] = [
     { label: 'Phân hạng OCOP', value: `OCOP ${product.ocopStar} sao` },
-    { label: 'Tỉnh / Thành phố', value: product.cooperative.provinceCode },
+    {
+      label: 'Tỉnh / Thành phố',
+      value: getProvinceDisplayName(product.cooperative.provinceCode, false),
+    },
     {
       label: 'Khối lượng đóng gói',
       value: `${product.weightKg} kg / sản phẩm`,
@@ -74,7 +78,9 @@ function ProductDetailMobileContent({
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-1 text-muted-foreground">
             <MapPinIcon className="size-3.5 shrink-0" />
-            <span>{product.cooperative.provinceCode}</span>
+            <span>
+              {getProvinceDisplayName(product.cooperative.provinceCode)}
+            </span>
           </span>
           <span className="inline-flex items-center gap-0.5 font-semibold text-[#A6822A]">
             <AwardIcon className="size-3.5 shrink-0" />

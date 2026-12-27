@@ -12,6 +12,7 @@ export interface SearchBarProps {
   placeholder?: string
   suggestions?: string[]
   maxSuggestions?: number
+  renderDropdown?: (ctx: { close: () => void }) => React.ReactNode
   shortcut?: string
   enableShortcut?: boolean
   loading?: boolean
@@ -46,6 +47,7 @@ export function SearchBar({
   placeholder = 'Tìm kiếm sản phẩm...',
   suggestions = [],
   maxSuggestions = 6,
+  renderDropdown,
   shortcut = 'Ctrl K',
   enableShortcut = true,
   loading = false,
@@ -75,7 +77,20 @@ export function SearchBar({
     return list.slice(0, maxSuggestions)
   }, [text, suggestions, maxSuggestions])
 
-  const showMenu = menuOpen && focused && matches.length > 0
+  const customDropdownContent =
+    renderDropdown && menuOpen && focused
+      ? renderDropdown({
+          close: () => {
+            setMenuOpen(false)
+            setActiveIndex(-1)
+          },
+        })
+      : null
+
+  const showMenu =
+    menuOpen &&
+    focused &&
+    (renderDropdown ? Boolean(customDropdownContent) : matches.length > 0)
   const showKbd = Boolean(shortcut) && !focused && !text && !loading
 
   const setText = (next: string) => {
@@ -248,20 +263,34 @@ export function SearchBar({
       </div>
 
       <AnimatePresence>
-        {showMenu && (
-          <motion.ul
-            id={listId}
-            role="listbox"
-            className="absolute top-[calc(100%+6px)] left-0 z-50 w-full list-none rounded-xl border border-border bg-card p-1.5 shadow-lg"
-            style={{ transformOrigin: 'top center' }}
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {suggestionItems}
-          </motion.ul>
-        )}
+        {showMenu &&
+          (renderDropdown ? (
+            <motion.div
+              id={listId}
+              className="absolute top-[calc(100%+6px)] left-0 z-50 w-full overflow-hidden rounded-xl border border-border bg-card shadow-lg"
+              style={{ transformOrigin: 'top center' }}
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              {customDropdownContent}
+            </motion.div>
+          ) : (
+            <motion.ul
+              id={listId}
+              role="listbox"
+              className="absolute top-[calc(100%+6px)] left-0 z-50 w-full list-none rounded-xl border border-border bg-card p-1.5 shadow-lg"
+              style={{ transformOrigin: 'top center' }}
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {suggestionItems}
+            </motion.ul>
+          ))}
       </AnimatePresence>
     </div>
   )

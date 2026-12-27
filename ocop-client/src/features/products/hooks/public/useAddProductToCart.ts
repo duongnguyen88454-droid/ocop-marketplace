@@ -2,6 +2,7 @@ import toast from 'react-hot-toast'
 import { useLocation, useNavigate } from 'react-router'
 
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
+import { trackEvent } from '@/features/analytics'
 import { selectIsAuthenticated } from '@/features/auth'
 import { addCartItem } from '@/features/cart/api/cartApi'
 import { setCartItemCount } from '@/features/cart/cartSlice'
@@ -24,6 +25,11 @@ export function useAddProductToCart() {
     try {
       const cart = await addCartItem({ productId: targetProductId, quantity })
       dispatch(setCartItemCount(cart.totalItems))
+      trackEvent({
+        eventType: 'ADD_TO_CART',
+        productId: targetProductId,
+        metadata: { quantity },
+      })
       toast.success('Đã thêm sản phẩm vào giỏ hàng')
     } catch (err) {
       toast.error(

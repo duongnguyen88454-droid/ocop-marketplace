@@ -12,7 +12,15 @@ import {
   Min,
 } from 'class-validator';
 
+import {
+  normalizeProvinceCodeV2,
+  VALID_PROVINCE_CODES_V2,
+  VIETNAM_REGIONS,
+  type VietnamRegion,
+} from '../../../common/constants/vietnam-provinces.constant.js';
+
 export const PUBLIC_PRODUCT_SORT_OPTIONS = [
+  'relevance',
   'newest',
   'best_selling',
   'rating',
@@ -44,9 +52,23 @@ export class ListPublicProductsQueryDto {
   ocopStar?: '3' | '4' | '5';
 
   @IsOptional()
+  @Transform(({ value }) => normalizeProvinceCodeV2(value))
   @IsString()
-  @MaxLength(20)
+  @IsIn(VALID_PROVINCE_CODES_V2, {
+    message: 'provinceCode không thuộc danh mục 34 tỉnh/thành phố hợp lệ',
+  })
   provinceCode?: string;
+
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim()
+      ? value.trim().toUpperCase()
+      : undefined,
+  )
+  @IsIn(VIETNAM_REGIONS, {
+    message: 'region chỉ chấp nhận NORTH, CENTRAL hoặc SOUTH',
+  })
+  region?: VietnamRegion;
 
   @IsOptional()
   @IsUUID('4', { message: 'coopId phải là UUID hợp lệ' })
@@ -83,9 +105,9 @@ export class ListPublicProductsQueryDto {
   @IsOptional()
   @IsIn(PUBLIC_PRODUCT_SORT_OPTIONS, {
     message:
-      'sortBy chỉ chấp nhận newest, best_selling, rating, price_asc hoặc price_desc',
+      'sortBy chỉ chấp nhận relevance, newest, best_selling, rating, price_asc hoặc price_desc',
   })
-  sortBy?: PublicProductSortBy = 'newest';
+  sortBy?: PublicProductSortBy;
 
   @IsOptional()
   @Type(() => Number)
