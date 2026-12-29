@@ -20,35 +20,37 @@ export interface AdminStoriesStats {
   rejectedOrArchived: number
 }
 
+// Cache nhẹ Stale-While-Revalidate trong RAM cho trang kiểm duyệt Admin
+let adminStoriesCache: ManageStoryItem[] | null = null
+
 interface AdminStoriesState {
-  resolved: boolean
+  hasLoadedOnce: boolean
   stories: ManageStoryItem[]
 }
 
 // Hook tải danh sách & thống kê Câu chuyện HTX cho trang Kiểm duyệt Admin (/admin/stories)
 export function useAdminStories() {
   const [tabFilter, setTabFilter] = useState<AdminStoryTabFilter>('ALL')
-  const [state, setState] = useState<AdminStoriesState>({
-    resolved: false,
-    stories: [],
-  })
+  const [state, setState] = useState<AdminStoriesState>(() =>
+    adminStoriesCache
+      ? { hasLoadedOnce: true, stories: adminStoriesCache }
+      : { hasLoadedOnce: false, stories: [] },
+  )
 
   useEffect(() => {
     let active = true
     void getManageStories({ page: 1, limit: 50 })
       .then((res) => {
         if (!active) return
-        setState({ resolved: true, stories: res.items })
+        adminStoriesCache = res.items
+        setState({ hasLoadedOnce: true, stories: res.items })
       })
       .catch(() => {
         if (!active) return
-        // Tạm fallback dữ liệu mock trong src/mocks khi BE /api/v1/stories/manage chưa triển khai
-        setState({
-          resolved: true,
-          stories: MOCK_SELLER_STORIES_RESPONSE.items.filter(
-            (s) => s.status !== 'DRAFT',
-          ),
-        })
+        const fallback =
+          adminStoriesCache ??
+          MOCK_SELLER_STORIES_RESPONSE.items.filter((s) => s.status !== 'DRAFT')
+        setState({ hasLoadedOnce: true, stories: fallback })
       })
 
     return () => {
@@ -56,7 +58,7 @@ export function useAdminStories() {
     }
   }, [])
 
-  const isLoading = !state.resolved
+  const isLoading = !state.hasLoadedOnce
   const allStories = useMemo(
     () => (isLoading ? [] : state.stories),
     [isLoading, state.stories],

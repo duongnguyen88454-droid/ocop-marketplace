@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
 import { Base64ImageUpload } from '@/components/upload/Base64ImageUpload'
 
 import { MAX_STORY_IMAGES } from '../../../types/story.types'
@@ -75,10 +75,11 @@ export function AdminStoryContentSection({
 
         <Suspense
           fallback={
-            <div className="space-y-3 rounded-xl border border-border/70 p-4">
-              <Skeleton className="h-9 w-full rounded-lg" />
-              <Skeleton className="h-6 w-2/3" />
-              <Skeleton className="h-36 w-full rounded-xl" />
+            <div className="flex min-h-[340px] flex-col items-center justify-center gap-2.5 rounded-xl border border-border/70 bg-card p-4">
+              <Spinner className="size-6 text-primary" />
+              <p className="text-xs text-muted-foreground">
+                Đang tải trình soạn thảo...
+              </p>
             </div>
           }
         >

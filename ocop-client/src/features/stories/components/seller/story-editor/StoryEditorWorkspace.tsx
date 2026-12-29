@@ -13,11 +13,14 @@ import { StoryEditorFormPane } from './StoryEditorFormPane'
 import { StoryEditorTopBar } from './StoryEditorTopBar'
 
 interface StoryEditorWorkspaceProps {
+  editorKey: string
   status: StoryStatus
   title: string
   coverImage: string
   content: string
   initialContent?: string
+  rejectReason?: string | null
+  hasPendingEdit?: boolean
   imageCount: number
   cooperativeName: string
   provinceCode?: string | null
@@ -35,11 +38,14 @@ interface StoryEditorWorkspaceProps {
 
 // Khung làm việc soạn thảo Câu chuyện: tự chọn bố cục Desktop (chia đôi) hoặc Mobile (2 tab)
 export function StoryEditorWorkspace({
+  editorKey,
   status,
   title,
   coverImage,
   content,
   initialContent,
+  rejectReason,
+  hasPendingEdit,
   imageCount,
   cooperativeName,
   provinceCode,
@@ -63,9 +69,13 @@ export function StoryEditorWorkspace({
 
   const editorPane = (
     <StoryEditorFormPane
+      editorKey={editorKey}
+      status={status}
       title={title}
       coverImage={coverImage}
       initialContent={initialContent}
+      rejectReason={rejectReason}
+      hasPendingEdit={hasPendingEdit}
       imageCount={imageCount}
       availableProducts={availableProducts}
       selectedProductIds={selectedProductIds}

@@ -2,6 +2,7 @@ import { useHomeProductTabs } from '../../hooks/useHomeProductTabs'
 import { HomeHeroCarousel } from '../shared/HomeHeroCarousel'
 import { HomeRegionShowcase } from '../shared/HomeRegionShowcase'
 import { HomeRelatedProducts } from '../shared/HomeRelatedProducts'
+import { HomeStoriesShowcase } from '../shared/HomeStoriesShowcase'
 
 // Giao diện Trang chủ dành riêng cho thiết bị Laptop / Desktop
 // Gọi useHomeProductTabs() 1 lần duy nhất rồi truyền xuống các khối (tránh bắn trùng API)
@@ -30,6 +31,7 @@ export function HomeDesktop() {
         isLoading={isLoading}
         viewMoreTo="/products?sortBy=price_asc"
       />
+      <HomeStoriesShowcase />
     </div>
   )
 }

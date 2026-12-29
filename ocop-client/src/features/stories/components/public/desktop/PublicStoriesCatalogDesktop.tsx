@@ -22,7 +22,7 @@ const REGION_TABS: { value: VietnamRegion | null; label: string }[] = [
   })),
 ]
 
-// Giao diện Desktop Tạp chí Câu chuyện Đặc sản 3 Miền: Featured 8+4 cột + Lưới 3 cột
+// Giao diện Desktop Tạp chí Câu chuyện Đặc sản 3 Miền: nối API thật GET /api/v1/stories
 export function PublicStoriesCatalogDesktop() {
   const {
     stories,
@@ -154,4 +154,3 @@ export function PublicStoriesCatalogDesktop() {
     </div>
   )
 }
-

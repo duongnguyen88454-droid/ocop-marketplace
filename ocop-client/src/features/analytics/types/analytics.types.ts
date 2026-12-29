@@ -9,7 +9,10 @@ export type TrafficEventType =
   | 'ORDER_COMPLETE'
   | 'QR_SCAN'
   | 'STORY_VIEW'
+  | 'STORY_PRODUCT_CLICK'
+  | 'STORY_COOP_CLICK'
   | 'COLLECTION_VIEW'
+  | 'COLLECTION_PRODUCT_CLICK'
   | 'SEARCH'
 
 export type TrafficDeviceType = 'DESKTOP' | 'MOBILE'

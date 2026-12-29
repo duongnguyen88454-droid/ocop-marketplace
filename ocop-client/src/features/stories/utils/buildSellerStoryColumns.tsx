@@ -86,10 +86,10 @@ export function buildSellerStoryColumns({
                 {story.title}
               </p>
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                {story.isPinned && (
+                {(story.pinOrder !== null || story.isPinned) && (
                   <span className="inline-flex items-center gap-0.5 rounded-full bg-[#A6822A]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#A6822A]">
                     <PinIcon className="size-2.5" />
-                    Ghim chính
+                    {story.pinOrder ? `Ghim #${story.pinOrder}` : 'Ghim chính'}
                   </span>
                 )}
               </div>
@@ -167,23 +167,32 @@ export function buildSellerStoryColumns({
       } satisfies ResponsiveColumnMeta,
       cell: ({ row }) => {
         const story = row.original
+        const canPin = story.status === 'PUBLISHED'
         return (
           <div className="flex items-center justify-end gap-1.5 @[48rem]:justify-center">
-            {story.status === 'PUBLISHED' && (
-              <button
-                type="button"
-                onClick={() => onTogglePin(story)}
-                className={cn(
-                  'inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors',
-                  story.isPinned
-                    ? 'border-[#A6822A]/40 bg-[#A6822A]/10 text-[#A6822A]'
-                    : 'border-border bg-background text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <PinIcon className="size-3" />
-                <span>{story.isPinned ? 'Bỏ ghim' : 'Ghim'}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={!canPin}
+              onClick={() => canPin && onTogglePin(story)}
+              title={
+                canPin
+                  ? story.isPinned
+                    ? 'Bỏ ghim câu chuyện này'
+                    : 'Ghim câu chuyện lên đầu gian hàng'
+                  : 'Chỉ có thể ghim bài viết đang hiển thị'
+              }
+              className={cn(
+                'inline-flex h-8 min-w-[78px] items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors',
+                !canPin
+                  ? 'cursor-not-allowed border-border/50 bg-muted/40 text-muted-foreground/50'
+                  : story.isPinned
+                    ? 'cursor-pointer border-[#A6822A]/40 bg-[#A6822A]/12 text-[#A6822A] hover:bg-[#A6822A]/20'
+                    : 'cursor-pointer border-border bg-card text-foreground hover:border-primary/40 hover:text-primary',
+              )}
+            >
+              <PinIcon className="size-3" />
+              <span>{story.isPinned && canPin ? 'Bỏ ghim' : 'Ghim'}</span>
+            </button>
 
             <Link
               to={`/seller/stories/${story.id}/edit`}

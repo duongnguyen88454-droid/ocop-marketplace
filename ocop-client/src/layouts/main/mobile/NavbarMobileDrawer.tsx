@@ -1,7 +1,9 @@
 import {
+  BookOpenTextIcon,
   HomeIcon,
   LeafIcon,
   PackageIcon,
+  ShoppingBagIcon,
   ShoppingCartIcon,
 } from 'lucide-react'
 import { Link } from 'react-router'
@@ -53,6 +55,24 @@ export function NavbarMobileDrawer({
         >
           <HomeIcon className="size-4 text-primary" />
           <span>Trang chủ</span>
+        </Link>
+
+        <Link
+          to="/products"
+          onClick={closeDrawer}
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+        >
+          <ShoppingBagIcon className="size-4 text-primary" />
+          <span>Sản phẩm</span>
+        </Link>
+
+        <Link
+          to="/stories"
+          onClick={closeDrawer}
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+        >
+          <BookOpenTextIcon className="size-4 text-primary" />
+          <span>Câu chuyện 3 Miền</span>
         </Link>
 
         <Link

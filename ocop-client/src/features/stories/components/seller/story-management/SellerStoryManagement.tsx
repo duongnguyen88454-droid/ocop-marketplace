@@ -1,11 +1,6 @@
-import toast from 'react-hot-toast'
-
 import { Card, CardContent } from '@/components/ui/card'
-import { getApiErrorMessage } from '@/utils/apiError'
 
-import { updateStory } from '../../../api/storiesApi'
 import { useSellerStories } from '../../../hooks/useSellerStories'
-import type { ManageStoryItem } from '../../../types/story.types'
 import { SellerStoriesFiltersBar } from './SellerStoriesFiltersBar'
 import { SellerStoriesHeader } from './SellerStoriesHeader'
 import { SellerStoriesTable } from './SellerStoriesTable'
@@ -20,24 +15,8 @@ export function SellerStoryManagement() {
     maxPendingReviews,
     isLoading,
     setStatusFilter,
-    reload,
+    togglePin,
   } = useSellerStories()
-
-  const handleTogglePin = async (story: ManageStoryItem) => {
-    try {
-      await updateStory(story.id, { isPinned: !story.isPinned })
-      toast.success(
-        story.isPinned
-          ? 'Đã bỏ ghim bài viết'
-          : 'Đã ghim làm bài giới thiệu chính của HTX',
-      )
-      reload()
-    } catch (error) {
-      toast.error(
-        getApiErrorMessage(error, 'Không thể cập nhật trạng thái ghim bài'),
-      )
-    }
-  }
 
   const isFiltered = statusFilter !== 'ALL'
 
@@ -67,7 +46,7 @@ export function SellerStoryManagement() {
               isLoading={isLoading}
               isFiltered={isFiltered}
               onResetFilters={handleResetFilters}
-              onTogglePin={(story) => void handleTogglePin(story)}
+              onTogglePin={(story) => void togglePin(story)}
             />
           </section>
         </CardContent>

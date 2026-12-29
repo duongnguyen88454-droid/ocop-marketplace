@@ -21,7 +21,7 @@ const REGION_TABS: { value: VietnamRegion | null; label: string }[] = [
   })),
 ]
 
-// Giao diện Mobile Tạp chí Câu chuyện Đặc sản 3 Miền: gọn gàng 1 cột tối ưu đọc trên điện thoại
+// Giao diện Mobile Tạp chí Câu chuyện Đặc sản 3 Miền: nối API thật GET /api/v1/stories
 export function PublicStoriesCatalogMobile() {
   const {
     stories,
@@ -122,4 +122,3 @@ export function PublicStoriesCatalogMobile() {
     </div>
   )
 }
-

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowLeftIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
-import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
 import { useIsMobileDevice } from '@/hooks'
 
 import { useAdminStoryReview } from '../../../hooks/useAdminStoryReview'
@@ -21,12 +21,11 @@ export function AdminStoryReviewContainer() {
 
   if (review.isLoading) {
     return (
-      <div className="flex min-h-full flex-1 flex-col gap-4 bg-card p-6">
-        <Skeleton className="h-10 w-full rounded-xl" />
-        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
-          <Skeleton className="h-[520px] rounded-xl" />
-          <Skeleton className="hidden h-[520px] rounded-xl lg:block" />
-        </div>
+      <div className="flex min-h-[70vh] flex-1 flex-col items-center justify-center gap-3 bg-card p-6">
+        <Spinner className="size-7 text-primary" />
+        <p className="text-sm text-muted-foreground">
+          Đang tải nội dung câu chuyện...
+        </p>
       </div>
     )
   }

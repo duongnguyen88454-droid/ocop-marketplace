@@ -1,5 +1,6 @@
 import { useHomeProductTabs } from '../../hooks/useHomeProductTabs'
 import { HomeRegionShowcase } from '../shared/HomeRegionShowcase'
+import { HomeStoriesShowcase } from '../shared/HomeStoriesShowcase'
 import { HomeMobileHero } from './HomeMobileHero'
 import { HomeMobileProductSection } from './HomeMobileProductSection'
 import { HomeMobileQuickBar } from './HomeMobileQuickBar'
@@ -39,6 +40,8 @@ export function HomeMobile() {
         viewMoreTo="/products?sortBy=price_asc"
         layout="carousel"
       />
+
+      <HomeStoriesShowcase />
     </div>
   )
 }

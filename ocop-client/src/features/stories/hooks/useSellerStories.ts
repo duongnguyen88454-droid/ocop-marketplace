@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import {
+  type SetStateAction,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 
 import { MOCK_SELLER_STORIES_RESPONSE } from '@/mocks'
 
@@ -8,60 +14,68 @@ import {
   type ManageStoryItem,
   type StoryStatus,
 } from '../types/story.types'
+import {
+  computeSellerStoriesStats,
+  type SellerStoriesStats,
+} from '../utils/storyPinOptimistic'
+import { useStoryPinToggle } from './useStoryPinToggle'
 
+export type { SellerStoriesStats }
 export type SellerStoryStatusFilter = 'ALL' | StoryStatus
 
-export interface SellerStoriesStats {
-  total: number
-  published: number
-  pending: number
-  draft: number
-  rejected: number
-}
-
-interface SellerStoriesState {
-  resolvedNonce: number | null
+interface SellerStoriesCache {
   stories: ManageStoryItem[]
   pendingReviewCount: number
   maxPendingReviews: number
 }
 
-// Hook tải danh sách Câu chuyện HTX và thống kê số lượng theo từng trạng thái
+// Cache nhẹ Stale-While-Revalidate trong RAM: chuyển tab Sidebar quay lại là hiện bảng ngay 0ms, đồng thời làm mới ngầm
+let sellerStoriesCache: SellerStoriesCache | null = null
+
+interface SellerStoriesState extends SellerStoriesCache {
+  hasLoadedOnce: boolean
+}
+
+// Hook điều phối danh sách Câu chuyện HTX, lọc tab trạng thái và gắn thao tác ghim Optimistic
 export function useSellerStories() {
   const [statusFilter, setStatusFilter] =
     useState<SellerStoryStatusFilter>('ALL')
   const [reloadNonce, setReloadNonce] = useState(0)
 
-  const [state, setState] = useState<SellerStoriesState>({
-    resolvedNonce: null,
-    stories: [],
-    pendingReviewCount: 0,
-    maxPendingReviews: MAX_PENDING_REVIEWS_PER_COOP,
-  })
+  const [state, setState] = useState<SellerStoriesState>(() =>
+    sellerStoriesCache
+      ? { ...sellerStoriesCache, hasLoadedOnce: true }
+      : {
+          hasLoadedOnce: false,
+          stories: [],
+          pendingReviewCount: 0,
+          maxPendingReviews: MAX_PENDING_REVIEWS_PER_COOP,
+        },
+  )
 
   useEffect(() => {
     let active = true
     void getManageStories({ page: 1, limit: 50 })
       .then((res) => {
         if (!active) return
-        setState({
-          resolvedNonce: reloadNonce,
+        const nextCache: SellerStoriesCache = {
           stories: res.items,
           pendingReviewCount: res.pendingReviewCount ?? 0,
           maxPendingReviews:
             res.maxPendingReviews ?? MAX_PENDING_REVIEWS_PER_COOP,
-        })
+        }
+        sellerStoriesCache = nextCache
+        setState({ ...nextCache, hasLoadedOnce: true })
       })
       .catch(() => {
         if (!active) return
-        // Tạm fallback dữ liệu mock trong src/mocks khi BE /api/v1/stories/manage chưa sẵn sàng
-        setState({
-          resolvedNonce: reloadNonce,
+        const fallback: SellerStoriesCache = sellerStoriesCache ?? {
           stories: MOCK_SELLER_STORIES_RESPONSE.items,
           pendingReviewCount:
             MOCK_SELLER_STORIES_RESPONSE.pendingReviewCount ?? 0,
           maxPendingReviews: MOCK_SELLER_STORIES_RESPONSE.maxPendingReviews,
-        })
+        }
+        setState({ ...fallback, hasLoadedOnce: true })
       })
 
     return () => {
@@ -69,33 +83,34 @@ export function useSellerStories() {
     }
   }, [reloadNonce])
 
-  const isLoading = state.resolvedNonce !== reloadNonce
+  const updateStories = useCallback(
+    (updater: SetStateAction<ManageStoryItem[]>) => {
+      setState((prev) => {
+        const nextStories =
+          typeof updater === 'function' ? updater(prev.stories) : updater
+        sellerStoriesCache = {
+          stories: nextStories,
+          pendingReviewCount: prev.pendingReviewCount,
+          maxPendingReviews: prev.maxPendingReviews,
+        }
+        return { ...prev, stories: nextStories }
+      })
+    },
+    [],
+  )
+
+  const togglePin = useStoryPinToggle(updateStories)
+
+  const isLoading = !state.hasLoadedOnce
   const allStories = useMemo(
     () => (isLoading ? [] : state.stories),
     [isLoading, state.stories],
   )
 
-  const stats = useMemo<SellerStoriesStats>(() => {
-    let published = 0
-    let pending = 0
-    let draft = 0
-    let rejected = 0
-
-    for (const story of allStories) {
-      if (story.status === 'PUBLISHED') published += 1
-      else if (story.status === 'PENDING') pending += 1
-      else if (story.status === 'DRAFT') draft += 1
-      else if (story.status === 'REJECTED') rejected += 1
-    }
-
-    return {
-      total: allStories.length,
-      published,
-      pending,
-      draft,
-      rejected,
-    }
-  }, [allStories])
+  const stats = useMemo(
+    () => computeSellerStoriesStats(allStories),
+    [allStories],
+  )
 
   const stories = useMemo(
     () =>
@@ -113,6 +128,7 @@ export function useSellerStories() {
     maxPendingReviews: state.maxPendingReviews,
     isLoading,
     setStatusFilter,
+    togglePin,
     reload: () => setReloadNonce((n) => n + 1),
   }
 }

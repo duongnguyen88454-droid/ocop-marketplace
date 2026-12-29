@@ -1,5 +1,4 @@
 import { AdminStoryContentSection } from './AdminStoryContentSection'
-import { AdminStoryRejectSection } from './AdminStoryRejectSection'
 import { AdminStorySeoSection } from './AdminStorySeoSection'
 
 interface AdminStoryReviewFormPaneProps {
@@ -22,7 +21,7 @@ interface AdminStoryReviewFormPaneProps {
   onRejectReasonChange: (value: string) => void
 }
 
-// Khung biên tập bên trái của Admin: ghép 3 phần độc lập (Nội dung, SEO, Lý do trả bài)
+// Khung biên tập bên trái của Admin: ghép 3 phần độc lập (SEO thu gọn, Nội dung, Lý do trả bài)
 export function AdminStoryReviewFormPane({
   editorKey,
   title,
@@ -44,6 +43,18 @@ export function AdminStoryReviewFormPane({
 }: AdminStoryReviewFormPaneProps) {
   return (
     <div className="h-full space-y-5 overflow-y-auto bg-card p-5">
+      <AdminStorySeoSection
+        slug={slug}
+        seoTitle={seoTitle}
+        seoDescription={seoDescription}
+        rejectReason={rejectReason}
+        canEditSlug={canEditSlug}
+        onSlugChange={onSlugChange}
+        onSeoTitleChange={onSeoTitleChange}
+        onSeoDescriptionChange={onSeoDescriptionChange}
+        onRejectReasonChange={onRejectReasonChange}
+      />
+
       <AdminStoryContentSection
         editorKey={editorKey}
         title={title}
@@ -53,21 +64,6 @@ export function AdminStoryReviewFormPane({
         onTitleChange={onTitleChange}
         onCoverImageChange={onCoverImageChange}
         onContentChange={onContentChange}
-      />
-
-      <AdminStorySeoSection
-        slug={slug}
-        seoTitle={seoTitle}
-        seoDescription={seoDescription}
-        canEditSlug={canEditSlug}
-        onSlugChange={onSlugChange}
-        onSeoTitleChange={onSeoTitleChange}
-        onSeoDescriptionChange={onSeoDescriptionChange}
-      />
-
-      <AdminStoryRejectSection
-        rejectReason={rejectReason}
-        onRejectReasonChange={onRejectReasonChange}
       />
     </div>
   )

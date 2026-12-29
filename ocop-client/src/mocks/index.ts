@@ -17,6 +17,12 @@ export {
   MOCK_COOPERATIVE_AVATAR_URL,
 } from './publicCooperative.mock'
 export {
+  getMockPublicStoryBySlug,
+  getMockRelatedStories,
+  MOCK_PUBLIC_STORIES,
+  MOCK_PUBLIC_STORY_DETAILS,
+} from './publicStories.mock'
+export {
   MOCK_SELLER_STORIES,
   MOCK_SELLER_STORIES_RESPONSE,
 } from './sellerStories.mock'

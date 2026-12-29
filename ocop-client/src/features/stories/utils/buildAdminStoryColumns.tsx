@@ -167,20 +167,13 @@ export function buildAdminStoryColumns(): ColumnDef<ManageStoryItem>[] {
       } satisfies ResponsiveColumnMeta,
       cell: ({ row }) => {
         const story = row.original
-        const needsReview =
-          story.status === 'PENDING' || story.hasPendingEdit
         return (
           <Link
             to={`/admin/stories/${story.id}/edit`}
-            className={cn(
-              'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors',
-              needsReview
-                ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
-                : 'bg-muted/75 text-foreground hover:bg-muted',
-            )}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-muted/75 px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
           >
             <EyeIcon className="size-3.5" />
-            <span>{needsReview ? 'Duyệt bài' : 'Xem & Sửa'}</span>
+            <span>Xem &amp; Sửa</span>
           </Link>
         )
       },

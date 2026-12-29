@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router'
 import { MOCK_SELLER_STORIES } from '@/mocks'
 import { getApiErrorMessage } from '@/utils/apiError'
 
-import { getManageStories, reviewStory, updateStory } from '../api/storiesApi'
+import { getManageStoryById, reviewStory, updateStory } from '../api/storiesApi'
 import {
   MAX_STORY_IMAGES,
   type ManageStoryItem,
@@ -56,11 +56,10 @@ export function useAdminStoryReview(storyId?: string) {
       setRejectReason(item.rejectReason ?? '')
     }
 
-    void getManageStories({ page: 1, limit: 100 })
-      .then((res) => {
+    void getManageStoryById(storyId)
+      .then((found) => {
         if (!active) return
-        const found = res.items.find((s) => s.id === storyId)
-        if (found) hydrate(found, false)
+        hydrate(found, false)
       })
       .catch(() => {
         if (!active) return

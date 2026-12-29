@@ -18,6 +18,7 @@ import { CooperativesModule } from './modules/cooperatives/cooperatives.module.j
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { SearchModule } from './modules/search/search.module.js';
+import { StoriesModule } from './modules/stories/stories.module.js';
 import { UploadsModule } from './modules/uploads/uploads.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -54,6 +55,7 @@ import { UsersModule } from './modules/users/users.module.js';
     UploadsModule,
     AnalyticsModule,
     SearchModule,
+    StoriesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

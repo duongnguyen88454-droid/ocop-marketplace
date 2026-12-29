@@ -11,7 +11,10 @@ export function CooperativeStoryTab({ cooperative }: CooperativeStoryTabProps) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div className="lg:col-span-8">
-        <CooperativeStoryContent storySlug={cooperative.storySlug} />
+        <CooperativeStoryContent
+          coopId={cooperative.id}
+          storySlug={cooperative.storySlug}
+        />
       </div>
 
       <div className="lg:col-span-4">

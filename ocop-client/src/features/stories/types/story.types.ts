@@ -28,6 +28,7 @@ export interface PublicStorySummary {
   region: VietnamRegion | null
   provinceCode: string | null
   isPinned: boolean
+  pinOrder: number | null
   coopId: string | null
   cooperativeName: string | null
   seoDescription: string | null
@@ -75,6 +76,7 @@ export interface UpdateStoryPayload {
   productIds?: string[]
   submitForReview?: boolean
   isPinned?: boolean
+  pinOrder?: number | null
 }
 
 export interface ReviewStoryPayload {

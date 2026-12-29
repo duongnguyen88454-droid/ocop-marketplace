@@ -59,6 +59,15 @@ export async function getManageStories(
   return data
 }
 
+export async function getManageStoryById(
+  storyId: string,
+): Promise<ManageStoryItem> {
+  const { data } = await customizeAxios.get<ManageStoryItem>(
+    `/stories/manage/${storyId}`,
+  )
+  return data
+}
+
 export async function createStory(
   payload: CreateStoryPayload,
 ): Promise<ManageStoryItem> {

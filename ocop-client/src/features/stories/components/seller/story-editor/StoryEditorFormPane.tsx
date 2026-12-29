@@ -1,13 +1,15 @@
 import { lazy, Suspense } from 'react'
+import { AlertCircleIcon, ClockIcon } from 'lucide-react'
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
 import { Base64ImageUpload } from '@/components/upload/Base64ImageUpload'
 
 import {
   MAX_STORY_IMAGES,
   type StorySelectableProduct,
+  type StoryStatus,
 } from '../../../types/story.types'
 import { StoryProductSelector } from './StoryProductSelector'
 
@@ -18,9 +20,13 @@ const LazyMarkdownEditor = lazy(() =>
 )
 
 interface StoryEditorFormPaneProps {
+  editorKey: string
+  status: StoryStatus
   title: string
   coverImage: string
   initialContent?: string
+  rejectReason?: string | null
+  hasPendingEdit?: boolean
   imageCount: number
   availableProducts: StorySelectableProduct[]
   selectedProductIds: string[]
@@ -33,9 +39,12 @@ interface StoryEditorFormPaneProps {
 
 // Khung form soạn thảo câu chuyện (tiêu đề, ảnh bìa, Markdown Editor kiểu Word, chọn sản phẩm gắn kèm) dùng chung Desktop/Mobile
 export function StoryEditorFormPane({
+  editorKey,
+  status,
   title,
   coverImage,
   initialContent,
+  rejectReason,
   imageCount,
   availableProducts,
   selectedProductIds,
@@ -47,6 +56,25 @@ export function StoryEditorFormPane({
 }: StoryEditorFormPaneProps) {
   return (
     <div className="h-full space-y-5 overflow-y-auto bg-card p-5">
+      {rejectReason && (
+        <div className="flex items-start gap-2.5 rounded-xl bg-destructive/10 px-4 py-3 text-xs text-destructive">
+          <AlertCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <div>
+            <p className="font-semibold">Góp ý yêu cầu chỉnh sửa từ Admin:</p>
+            <p className="mt-0.5 leading-relaxed">{rejectReason}</p>
+          </div>
+        </div>
+      )}
+
+      {status === 'PENDING' && (
+        <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/12 px-4 py-3 text-xs text-amber-800">
+          <ClockIcon className="mt-0.5 size-4 shrink-0" />
+          <p className="leading-relaxed">
+            Bài viết đang trong hàng đợi Admin kiểm duyệt nên tạm thời không được chỉnh sửa
+          </p>
+        </div>
+      )}
+
       <div className="space-y-1.5">
         <Label htmlFor="story-title" className="text-xs font-semibold">
           Tiêu đề câu chuyện
@@ -62,7 +90,7 @@ export function StoryEditorFormPane({
 
       <div className="space-y-1.5">
         <Label htmlFor="story-cover" className="text-xs font-semibold">
-          Ảnh bìa câu chuyện (tỷ lệ ngang 16:9 đẹp nhất)
+          Ảnh bìa câu chuyện
         </Label>
         <Base64ImageUpload
           id="story-cover"
@@ -87,15 +115,16 @@ export function StoryEditorFormPane({
 
         <Suspense
           fallback={
-            <div className="space-y-3 rounded-xl border border-border/70 p-4">
-              <Skeleton className="h-9 w-full rounded-lg" />
-              <Skeleton className="h-6 w-2/3" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-36 w-full rounded-xl" />
+            <div className="flex min-h-[340px] flex-col items-center justify-center gap-2.5 rounded-xl border border-border/70 bg-card p-4">
+              <Spinner className="size-6 text-primary" />
+              <p className="text-xs text-muted-foreground">
+                Đang tải trình soạn thảo...
+              </p>
             </div>
           }
         >
           <LazyMarkdownEditor
+            key={editorKey}
             initialMarkdown={initialContent}
             onChange={onContentChange}
           />

@@ -14,7 +14,7 @@ export function AdminStoryRejectSection({
   return (
     <div className="space-y-1.5 border-t border-border/60 pt-4">
       <Label htmlFor="admin-story-reject" className="text-xs font-semibold">
-        Lý do yêu cầu chỉnh sửa (bắt buộc khi bấm &ldquo;Yêu cầu sửa&rdquo;)
+        Lý do yêu cầu chỉnh sửa
       </Label>
       <Textarea
         id="admin-story-reject"

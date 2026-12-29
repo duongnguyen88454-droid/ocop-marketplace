@@ -4,7 +4,6 @@ import {
   CheckCircle2Icon,
   EyeIcon,
   EyeOffIcon,
-  ImageIcon,
   Loader2Icon,
   XCircleIcon,
 } from 'lucide-react'
@@ -12,15 +11,7 @@ import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 
-import { MAX_STORY_IMAGES, type StoryStatus } from '../../../types/story.types'
-
-const STATUS_LABELS: Record<StoryStatus, string> = {
-  DRAFT: 'Bản nháp',
-  PENDING: 'Chờ duyệt',
-  PUBLISHED: 'Đang hiển thị',
-  REJECTED: 'Cần chỉnh sửa',
-  ARCHIVED: 'Đã lưu trữ',
-}
+import type { StoryStatus } from '../../../types/story.types'
 
 interface AdminStoryReviewTopBarProps {
   status: StoryStatus
@@ -38,9 +29,7 @@ interface AdminStoryReviewTopBarProps {
 // Thanh công cụ cố định trên cùng của trang Biên tập & Kiểm duyệt bài viết dành cho Admin
 export function AdminStoryReviewTopBar({
   status,
-  cooperativeName,
   hasPendingEdit,
-  imageCount,
   showPreview,
   isSubmitting,
   onTogglePreview,
@@ -61,26 +50,11 @@ export function AdminStoryReviewTopBar({
 
         <span className="h-4 w-px bg-border" />
 
-        <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
-          {STATUS_LABELS[status]}
-        </span>
-
         {hasPendingEdit && (
           <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
             Bản sửa chờ duyệt
           </span>
         )}
-
-        <span className="hidden text-xs text-muted-foreground md:inline">
-          · {cooperativeName}
-        </span>
-
-        <span className="hidden items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
-          <ImageIcon className="size-3.5" />
-          <span className="tabular-nums">
-            {imageCount}/{MAX_STORY_IMAGES} ảnh
-          </span>
-        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

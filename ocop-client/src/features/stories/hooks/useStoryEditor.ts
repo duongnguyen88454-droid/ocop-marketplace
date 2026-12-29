@@ -7,7 +7,11 @@ import { selectCurrentUser } from '@/features/auth'
 import { getHtxProducts } from '@/features/products/api/htxProductsApi'
 import { getApiErrorMessage } from '@/utils/apiError'
 
-import { createStory, updateStory } from '../api/storiesApi'
+import {
+  createStory,
+  getManageStoryById,
+  updateStory,
+} from '../api/storiesApi'
 import {
   MAX_STORY_IMAGES,
   type StorySelectableProduct,
@@ -19,21 +23,77 @@ export function countMarkdownImages(markdown: string): number {
   return matches ? matches.length : 0
 }
 
-// Hook quản lý trạng thái trang soạn thảo / chỉnh sửa Câu chuyện HTX (Markdown)
+// Hook quản lý trạng thái trang tạo mới & chỉnh sửa Câu chuyện HTX (Markdown)
 export function useStoryEditor(storyId?: string) {
   const navigate = useNavigate()
   const user = useAppSelector(selectCurrentUser)
 
-  const [status] = useState<StoryStatus>('DRAFT')
+  const [isLoadingStory, setIsLoadingStory] = useState(Boolean(storyId))
+  const [loadError, setLoadError] = useState<string | null>(null)
+
+  const [status, setStatus] = useState<StoryStatus>('DRAFT')
   const [title, setTitle] = useState('')
   const [coverImage, setCoverImage] = useState('')
+  const [initialContent, setInitialContent] = useState('')
   const [content, setContent] = useState('')
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([])
+  const [rejectReason, setRejectReason] = useState<string | null>(null)
+  const [hasPendingEdit, setHasPendingEdit] = useState(false)
+  const [provinceCode, setProvinceCode] = useState<string | null>(null)
+
   const [availableProducts, setAvailableProducts] = useState<
     StorySelectableProduct[]
   >([])
   const [isLoadingProducts, setIsLoadingProducts] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+
+  // Nạp dữ liệu bài viết cũ khi mở ở chế độ Chỉnh sửa (/seller/stories/:storyId/edit)
+  useEffect(() => {
+    if (!storyId) {
+      setIsLoadingStory(false)
+      setLoadError(null)
+      return
+    }
+
+    let active = true
+    setIsLoadingStory(true)
+    setLoadError(null)
+
+    void getManageStoryById(storyId)
+      .then((story) => {
+        if (!active) return
+        // Nếu bài PUBLISHED đang có bản sửa chờ duyệt -> nạp bản sửa để HTX chỉnh tiếp
+        const activeTitle = story.pendingPayload?.title ?? story.title
+        const activeCover =
+          story.pendingPayload?.coverImage ?? story.coverImage ?? ''
+        const activeContent = story.pendingPayload?.content ?? story.content
+        const activeProducts =
+          story.pendingPayload?.productIds ?? story.productIds
+
+        setStatus(story.status)
+        setTitle(activeTitle)
+        setCoverImage(activeCover)
+        setInitialContent(activeContent)
+        setContent(activeContent)
+        setSelectedProductIds(activeProducts)
+        setRejectReason(story.rejectReason)
+        setHasPendingEdit(story.hasPendingEdit)
+        setProvinceCode(story.provinceCode)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        setLoadError(
+          getApiErrorMessage(error, 'Không thể tải nội dung câu chuyện để sửa'),
+        )
+      })
+      .finally(() => {
+        if (active) setIsLoadingStory(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [storyId])
 
   useEffect(() => {
     let active = true
@@ -121,10 +181,7 @@ export function useStoryEditor(storyId?: string) {
         navigate('/seller/stories')
       } catch (error) {
         toast.error(
-          getApiErrorMessage(
-            error,
-            'Chưa thể lưu câu chuyện (kiểm tra Backend API /stories đã bật chưa)',
-          ),
+          getApiErrorMessage(error, 'Không thể lưu câu chuyện, vui lòng thử lại'),
         )
       } finally {
         setIsSaving(false)
@@ -142,10 +199,16 @@ export function useStoryEditor(storyId?: string) {
   )
 
   return {
+    isLoadingStory,
+    loadError,
     status,
     title,
     coverImage,
+    initialContent,
     content,
+    rejectReason,
+    hasPendingEdit,
+    provinceCode,
     imageCount,
     cooperativeName: user?.fullName || 'Hợp tác xã OCOP',
     availableProducts,

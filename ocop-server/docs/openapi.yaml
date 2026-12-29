@@ -3777,7 +3777,13 @@ paths:
                   description: Chuyển DRAFT/REJECTED -> PENDING (kiểm tra quota tối đa 3)
                 isPinned:
                   type: boolean
-                  description: Ghim/bỏ ghim bài PUBLISHED làm bài giới thiệu chính của HTX
+                  description: Ghim/bỏ ghim bài PUBLISHED (đồng bộ tự động với pinOrder)
+                pinOrder:
+                  type: integer
+                  minimum: 1
+                  maximum: 3
+                  nullable: true
+                  description: Vị trí ghim ưu tiên (1, 2, 3) trong gian hàng HTX; truyền null để bỏ ghim
       responses:
         '200':
           description: Cập nhật thành công
@@ -5714,6 +5720,11 @@ components:
           nullable: true
         isPinned:
           type: boolean
+        pinOrder:
+          type: integer
+          minimum: 1
+          maximum: 3
+          nullable: true
         coopId:
           type: string
           format: uuid
