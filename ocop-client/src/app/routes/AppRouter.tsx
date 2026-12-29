@@ -16,6 +16,8 @@ import {
   AdminMarketingPage,
   AdminPage,
   AdminShippingRoutesPage,
+  AdminStoriesPage,
+  AdminStoryReviewPage,
   AdminUsersPage,
   ArticlesPage,
   AuthLayout,
@@ -28,6 +30,7 @@ import {
   LoginPage,
   ProductDetailPage,
   ProductsPage,
+  PublicStoryDetailPage,
   RegisterBuyerPage,
   RegisterHtxPage,
   SellerApplicationPage,
@@ -39,6 +42,8 @@ import {
   SellerPage,
   SellerProductBatchesPage,
   SellerProductsPage,
+  SellerStoriesPage,
+  SellerStoryEditorPage,
   SellerWalletPage,
   StoriesPage,
 } from './lazyPages'
@@ -73,6 +78,7 @@ export function AppRouter() {
               element={<CooperativeDetailPage />}
             />
             <Route path="/stories" element={<StoriesPage />} />
+            <Route path="/stories/:slug" element={<PublicStoryDetailPage />} />
             <Route path="/articles" element={<ArticlesPage />} />
             <Route path="/trace/:batchCode" element={<BatchTracePage />} />
 
@@ -102,6 +108,12 @@ export function AppRouter() {
                 element={<SellerProductBatchesPage />}
               />
               <Route path="orders" element={<SellerOrdersPage />} />
+              <Route path="stories" element={<SellerStoriesPage />} />
+              <Route path="stories/new" element={<SellerStoryEditorPage />} />
+              <Route
+                path="stories/:storyId/edit"
+                element={<SellerStoryEditorPage />}
+              />
               <Route path="wallet" element={<SellerWalletPage />} />
               <Route path="disputes" element={<SellerDisputesPage />} />
             </Route>
@@ -118,6 +130,11 @@ export function AppRouter() {
               <Route
                 path="shipping-routes"
                 element={<AdminShippingRoutesPage />}
+              />
+              <Route path="stories" element={<AdminStoriesPage />} />
+              <Route
+                path="stories/:storyId/edit"
+                element={<AdminStoryReviewPage />}
               />
               <Route path="marketing" element={<AdminMarketingPage />} />
             </Route>

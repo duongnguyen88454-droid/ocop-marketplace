@@ -71,6 +71,7 @@ export function ProductBatchesTable({
       total={total}
       itemLabel="lô hàng"
       onPageChange={onPageChange}
+      bodyMinHeightClassName="min-h-[320px] md:min-h-[490px]"
     >
       <ResponsiveDataTable
         columns={columns}

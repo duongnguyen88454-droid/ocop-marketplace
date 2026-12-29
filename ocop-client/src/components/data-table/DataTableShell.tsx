@@ -16,6 +16,7 @@ export interface DataTableShellProps {
   total: number
   itemLabel: string
   onPageChange: (nextPage: number) => void
+  bodyMinHeightClassName?: string
   children: ReactNode
 }
 
@@ -31,12 +32,18 @@ export function DataTableShell({
   total,
   itemLabel,
   onPageChange,
+  bodyMinHeightClassName = 'min-h-[320px] md:min-h-[570px]',
   children,
 }: DataTableShellProps) {
   const renderBody = () => {
     if (isLoading && isEmpty) {
       return (
-        <div className="flex min-h-[320px] flex-col items-center justify-center gap-2.5 text-center md:min-h-[570px]">
+        <div
+          className={cn(
+            'flex flex-col items-center justify-center gap-2.5 text-center',
+            bodyMinHeightClassName,
+          )}
+        >
           <Spinner className="size-6 text-primary" />
           <p className="text-sm text-muted-foreground">{loadingText}</p>
         </div>
@@ -45,7 +52,12 @@ export function DataTableShell({
 
     if (isEmpty) {
       return (
-        <div className="flex min-h-[320px] flex-col items-center justify-center gap-2 text-center md:min-h-[570px]">
+        <div
+          className={cn(
+            'flex flex-col items-center justify-center gap-2 text-center',
+            bodyMinHeightClassName,
+          )}
+        >
           <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
             {emptyIcon}
           </div>
@@ -57,7 +69,8 @@ export function DataTableShell({
     return (
       <div
         className={cn(
-          'min-h-[320px] overflow-x-auto transition-opacity md:min-h-[570px]',
+          'overflow-x-auto transition-opacity',
+          bodyMinHeightClassName,
           isLoading && 'pointer-events-none opacity-60',
         )}
       >

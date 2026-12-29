@@ -3502,35 +3502,212 @@ paths:
                   type: integer
                 isActive:
                   type: boolean
+  /stories:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Danh sách bài viết Storytelling công khai
+      description: Trả về các bài viết `PUBLISHED` (không trả trường `content` cho nhẹ). Khi lọc theo `coopId`, bài ghim (`isPinned = true`) được đẩy lên đầu.
+      security: []
+      parameters:
+      - name: region
+        in: query
+        schema:
+          type: string
+          enum: [NORTH, CENTRAL, SOUTH]
+      - name: provinceCode
+        in: query
+        schema:
+          type: string
+      - name: coopId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: keyword
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 12
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PublicStorySummary'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                required: [items, page, total]
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: Tạo bài viết mới (dùng chung cho HTX & Admin)
+      description: '**Vai trò:** `HTX` (đã duyệt) hoặc `ADMIN`. Tự phân nhánh theo `user.role` trong JWT: `HTX` tự gắn `coopId` của mình, validate SP thuộc HTX, chặn `409 PENDING_REVIEW_LIMIT` nếu đã đủ 3 yêu cầu chờ duyệt cùng lúc khi `submitForReview = true`; `ADMIN` cho phép `coopId = null` (bài báo/tổng hợp vùng miền), gắn nhiều SP từ nhiều HTX và xuất bản thẳng (`publishNow = true`).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                slug:
+                  type: string
+                  description: Chỉ áp dụng cho ADMIN (HTX để BE tự sinh slug)
+                coverImage:
+                  type: string
+                  nullable: true
+                region:
+                  type: string
+                  enum: [NORTH, CENTRAL, SOUTH]
+                provinceCode:
+                  type: string
+                  nullable: true
+                content:
+                  type: string
+                  description: Nội dung bài viết chuẩn Markdown (tối đa 8 ảnh)
+                productIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                seoTitle:
+                  type: string
+                seoDescription:
+                  type: string
+                submitForReview:
+                  type: boolean
+                  default: false
+                  description: Dành cho HTX (true -> PENDING, false -> DRAFT)
+                publishNow:
+                  type: boolean
+                  default: true
+                  description: Dành cho ADMIN (true -> PUBLISHED ngay)
+              required: [title, content]
+      responses:
+        '201':
+          description: Tạo bài viết thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManageStoryItem'
+        '400':
+          description: Dữ liệu hoặc nội dung Markdown không hợp lệ (`INVALID_STORY_CONTENT`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền hoặc sản phẩm không thuộc HTX (`PRODUCT_NOT_OWNED`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Trùng slug hoặc HTX đã đạt giới hạn tối đa 3 yêu cầu chờ duyệt cùng lúc (`PENDING_REVIEW_LIMIT`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /stories/manage:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Danh sách quản lý & kiểm duyệt bài viết (dùng chung cho HTX & Admin)
+      description: '**Vai trò:** `HTX` (chỉ trả bài của HTX mình kèm `pendingReviewCount / maxPendingReviews = 3`) hoặc `ADMIN` (trả toàn bộ bài toàn sàn để kiểm duyệt, hỗ trợ lọc `status`, `hasPendingEdit`, `region`, `coopId`).'
+      parameters:
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/StoryStatus'
+      - name: hasPendingEdit
+        in: query
+        schema:
+          type: boolean
+      - name: region
+        in: query
+        schema:
+          type: string
+          enum: [NORTH, CENTRAL, SOUTH]
+      - name: coopId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: keyword
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 10
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ManageStoryItem'
+                  pendingReviewCount:
+                    type: integer
+                    nullable: true
+                  maxPendingReviews:
+                    type: integer
+                    example: 3
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                required: [items, page, total]
+        '401':
+          description: Chưa đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /stories/{slug}:
     get:
       tags:
       - Marketing & thống kê
-      summary: Xem bài viết
-      responses:
-        '200':
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  title:
-                    type: string
-                  slug:
-                    type: string
-                  content:
-                    type: string
-                required:
-                - title
-                - slug
-                - content
-        '404':
-          description: Không tìm thấy
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+      summary: Xem chi tiết bài viết Storytelling theo slug
+      description: Trả nội dung Markdown, thông tin SEO, thông tin HTX và danh sách sản phẩm nhúng đủ điều kiện mở bán.
       security: []
       parameters:
       - name: slug
@@ -3538,50 +3715,32 @@ paths:
         required: true
         schema:
           type: string
-  /admin/stories:
-    post:
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicStoryDetail'
+        '404':
+          description: Không tìm thấy bài viết hoặc chưa PUBLISHED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /stories/{storyId}:
+    patch:
       tags:
       - Marketing & thống kê
-      summary: Tạo bài viết
-      responses:
-        '201':
-          description: Thành công
-        '400':
-          description: Dữ liệu không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Access token không dùng được
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                ACCESS_TOKEN_EXPIRED:
-                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                  value:
-                    code: ACCESS_TOKEN_EXPIRED
-                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                ACCESS_TOKEN_INVALID:
-                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
-                  value:
-                    code: ACCESS_TOKEN_INVALID
-                    message: 'Thiếu hoặc sai token: đăng nhập lại'
-        '403':
-          description: Không đủ quyền
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** ADMIN. '
+      summary: Chỉnh sửa, gửi duyệt hoặc ghim bài viết (dùng chung cho HTX & Admin)
+      description: '**Vai trò:** `HTX` (chủ bài viết) hoặc `ADMIN`. Gộp luôn sửa nội dung + gửi duyệt (`submitForReview: true`) + ghim bài giới thiệu chính (`isPinned: true/false`, tối đa 1 bài ghim/HTX). Khi `HTX` sửa bài đã `PUBLISHED`, BE lưu thay đổi vào `pendingPayload` (check quota tối đa 3 yêu cầu chờ duyệt/HTX) và giữ nguyên bài công khai hiện tại không làm mất SEO.'
+      parameters:
+      - name: storyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         required: true
         content:
@@ -3591,19 +3750,268 @@ paths:
               properties:
                 title:
                   type: string
-                slug:
+                  maxLength: 255
+                coverImage:
                   type: string
+                  nullable: true
+                region:
+                  type: string
+                  enum: [NORTH, CENTRAL, SOUTH]
+                provinceCode:
+                  type: string
+                  nullable: true
                 content:
                   type: string
-              required:
-              - title
-              - slug
-              - content
+                  description: Nội dung bài viết chuẩn Markdown (tối đa 8 ảnh)
+                productIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                seoTitle:
+                  type: string
+                seoDescription:
+                  type: string
+                submitForReview:
+                  type: boolean
+                  description: Chuyển DRAFT/REJECTED -> PENDING (kiểm tra quota tối đa 3)
+                isPinned:
+                  type: boolean
+                  description: Ghim/bỏ ghim bài PUBLISHED làm bài giới thiệu chính của HTX
+      responses:
+        '200':
+          description: Cập nhật thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManageStoryItem'
+        '403':
+          description: Không phải chủ bài viết hoặc sản phẩm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy bài viết
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Bài đang khóa duyệt (`STORY_LOCKED_FOR_EDIT`) hoặc vượt quota 3 yêu cầu chờ duyệt (`PENDING_REVIEW_LIMIT`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /stories/{storyId}/review:
+    patch:
+      tags:
+      - Marketing & thống kê
+      summary: Admin duyệt, từ chối hoặc lưu trữ bài viết
+      description: '**Vai trò:** `ADMIN`. `APPROVE` bài mới chuyển sang `PUBLISHED`; `APPROVE` bản sửa `pendingPayload` sẽ ghi đè nội dung mới và giữ nguyên `slug` cũ; `REJECT` bắt buộc nhập `rejectReason`; `ARCHIVE` ẩn khỏi `/stories` & `sitemap.xml`.'
+      parameters:
+      - name: storyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum: [APPROVE, REJECT, ARCHIVE]
+                slug:
+                  type: string
+                seoTitle:
+                  type: string
+                seoDescription:
+                  type: string
+                rejectReason:
+                  type: string
+              required: [action]
+      responses:
+        '200':
+          description: Xử lý thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManageStoryItem'
+        '400':
+          description: Thiếu lý do từ chối khi `action = REJECT`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy bài viết
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /collections:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Danh sách bộ sưu tập dịp lễ đang LIVE
+      description: Chỉ trả các bộ sưu tập `isActive = true`, đang trong khoảng `startDate..endDate` và có ít nhất 1 sản phẩm `APPROVED`, sắp xếp theo `priority ASC`.
+      security: []
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicCollectionSummary'
   /collections/{slug}:
     get:
       tags:
       - Marketing & thống kê
-      summary: Xem bộ sưu tập
+      summary: Xem chi tiết bộ sưu tập theo slug
+      description: Trả thông tin bộ sưu tập và danh sách sản phẩm `APPROVED`. Sản phẩm hết hàng hoặc tồn kho `< MOQ` được gắn cờ `stockStatus` và đẩy xuống cuối.
+      security: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCollectionDetail'
+        '404':
+          description: Không tìm thấy bộ sưu tập
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /htx/collections:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: HTX xem danh sách chiến dịch mở đăng ký và sản phẩm đã nộp
+      description: '**Vai trò:** HTX (đã duyệt).'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminCollectionItem'
+  /htx/collections/{collectionId}/products:
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: HTX đăng ký sản phẩm tham gia chiến dịch / bộ sưu tập
+      description: '**Vai trò:** HTX (đã duyệt). Chạy trong Transaction kiểm tra đủ 6 điều kiện: hạn đăng ký, quyền sở hữu & đang bán, không trùng, quota `maxProductsPerCoop`, sao OCOP & hạn chứng nhận `>= endDate`, và `availableStock >= max(minAvailableStock, moq)`.'
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                productIds:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    format: uuid
+              required: [productIds]
+      responses:
+        '201':
+          description: Đăng ký sản phẩm thành công (trạng thái PENDING)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CollectionSubmissionItem'
+        '400':
+          description: Không đạt tiêu chí (`OCOP_STAR_TOO_LOW`, `OCOP_EXPIRES_BEFORE_COLLECTION_END`, `INSUFFICIENT_STOCK`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Quá hạn (`REGISTRATION_CLOSED`), trùng (`ALREADY_SUBMITTED`) hoặc vượt quota (`COOP_QUOTA_EXCEEDED`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /htx/collections/{collectionId}/products/{productId}/withdraw:
+    patch:
+      tags:
+      - Marketing & thống kê
+      summary: HTX rút sản phẩm khỏi chiến dịch
+      description: '**Vai trò:** HTX (chủ sản phẩm). Chuyển trạng thái sang `WITHDRAWN` và giữ lại lịch sử bản ghi.'
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Rút đăng ký thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionSubmissionItem'
+        '404':
+          description: Không tìm thấy đăng ký sản phẩm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/collections:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Admin xem danh sách chiến dịch / bộ sưu tập
+      description: '**Vai trò:** ADMIN. Trả kèm trạng thái tính động (`OPEN`, `UPCOMING`, `LIVE`, `ENDED`, `DISABLED`).'
+      parameters:
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/CollectionComputedStatus'
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 10
       responses:
         '200':
           description: Thành công
@@ -3612,73 +4020,20 @@ paths:
               schema:
                 type: object
                 properties:
-                  title:
-                    type: string
-                  slug:
-                    type: string
-                  content:
-                    type: string
-                required:
-                - title
-                - slug
-                - content
-        '404':
-          description: Không tìm thấy
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      security: []
-      parameters:
-      - name: slug
-        in: path
-        required: true
-        schema:
-          type: string
-  /admin/collections:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminCollectionItem'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                required: [items, page, total]
     post:
       tags:
       - Marketing & thống kê
-      summary: Tạo bộ sưu tập
-      responses:
-        '201':
-          description: Thành công
-        '400':
-          description: Dữ liệu không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Access token không dùng được
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                ACCESS_TOKEN_EXPIRED:
-                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                  value:
-                    code: ACCESS_TOKEN_EXPIRED
-                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                ACCESS_TOKEN_INVALID:
-                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
-                  value:
-                    code: ACCESS_TOKEN_INVALID
-                    message: 'Thiếu hoặc sai token: đăng nhập lại'
-        '403':
-          description: Không đủ quyền
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** ADMIN. '
+      summary: Admin tạo chiến dịch / bộ sưu tập dịp lễ mới
+      description: '**Vai trò:** ADMIN. Validate `registrationStart <= registrationDeadline < startDate < endDate` và `slug` duy nhất.'
       requestBody:
         required: true
         content:
@@ -3690,12 +4045,223 @@ paths:
                   type: string
                 slug:
                   type: string
-                content:
+                description:
                   type: string
-              required:
-              - title
-              - slug
-              - content
+                bannerUrl:
+                  type: string
+                  nullable: true
+                seasonTag:
+                  $ref: '#/components/schemas/CollectionSeasonTag'
+                priority:
+                  type: integer
+                  default: 0
+                registrationStart:
+                  type: string
+                  format: date-time
+                registrationDeadline:
+                  type: string
+                  format: date-time
+                startDate:
+                  type: string
+                  format: date-time
+                endDate:
+                  type: string
+                  format: date-time
+                maxProductsPerCoop:
+                  type: integer
+                  default: 3
+                minOcopStar:
+                  type: integer
+                  enum: [3, 4, 5]
+                  nullable: true
+                minAvailableStock:
+                  type: integer
+                  nullable: true
+              required: [title, registrationStart, registrationDeadline, startDate, endDate]
+      responses:
+        '201':
+          description: Tạo thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCollectionItem'
+        '400':
+          description: Mốc thời gian hoặc dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Trùng slug
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/collections/{collectionId}:
+    patch:
+      tags:
+      - Marketing & thống kê
+      summary: Admin cập nhật chiến dịch hoặc bật/tắt isActive
+      description: '**Vai trò:** ADMIN. Khóa sửa các tiêu chí tham gia nếu đã có HTX nộp sản phẩm.'
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                bannerUrl:
+                  type: string
+                  nullable: true
+                priority:
+                  type: integer
+                isActive:
+                  type: boolean
+      responses:
+        '200':
+          description: Cập nhật thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCollectionItem'
+        '404':
+          description: Không tìm thấy chiến dịch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/collections/{collectionId}/submissions:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Admin xem danh sách sản phẩm HTX nộp vào chiến dịch
+      description: '**Vai trò:** ADMIN.'
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/CollectionSubmissionStatus'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CollectionSubmissionItem'
+  /admin/collections/{collectionId}/products/{productId}/review:
+    patch:
+      tags:
+      - Marketing & thống kê
+      summary: Admin duyệt hoặc từ chối sản phẩm trong chiến dịch
+      description: '**Vai trò:** ADMIN. Khi `APPROVE`, BE kiểm tra lại tồn kho khả dụng và hạn chứng nhận OCOP tại thời điểm duyệt.'
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum: [APPROVE, REJECT]
+                sortOrder:
+                  type: integer
+                rejectReason:
+                  type: string
+              required: [action]
+      responses:
+        '200':
+          description: Xử lý thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionSubmissionItem'
+        '400':
+          description: Thiếu lý do từ chối hoặc sản phẩm không còn đạt tiêu chí tồn kho/OCOP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /seo/sitemap.xml:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Sinh file sitemap.xml động cho Googlebot
+      description: Tự động tổng hợp các URL công khai hợp lệ (Trang chủ, /products, sản phẩm đang bán, HTX đã duyệt, stories PUBLISHED, collections LIVE).
+      security: []
+      responses:
+        '200':
+          description: XML Sitemap hợp lệ
+          content:
+            application/xml:
+              schema:
+                type: string
+  /analytics/events:
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: Ghi nhận lô sự kiện Traffic & Hành vi (2-DB ocop_analytics)
+      description: Nhận tối đa 50 sự kiện mỗi batch từ FE, đẩy vào RAM buffer BE (100 sự kiện / 5s) và Bulk INSERT vào DB `ocop_analytics`. Hỗ trợ thêm các sự kiện Marketing (`STORY_VIEW`, `COLLECTION_VIEW`, `STORY_PRODUCT_CLICK`, `COLLECTION_PRODUCT_CLICK`, `STORY_COOP_CLICK`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    $ref: '#/components/schemas/TrafficEventInput'
+              required: [events]
+      responses:
+        '202':
+          description: Đã tiếp nhận vào hàng đợi xử lý
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted:
+                    type: integer
+                  dropped:
+                    type: integer
+                required: [accepted, dropped]
   /newsletter/subscribers:
     post:
       tags:
@@ -5107,3 +5673,271 @@ components:
       - reason
       - status
       - createdAt
+    StoryStatus:
+      type: string
+      enum: [DRAFT, PENDING, PUBLISHED, REJECTED, ARCHIVED]
+    StoryPendingPayload:
+      type: object
+      properties:
+        title:
+          type: string
+        coverImage:
+          type: string
+          nullable: true
+        content:
+          type: string
+          description: Nội dung Markdown chờ duyệt
+        productIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    PublicStorySummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        slug:
+          type: string
+        coverImage:
+          type: string
+          nullable: true
+        region:
+          type: string
+          enum: [NORTH, CENTRAL, SOUTH]
+          nullable: true
+        provinceCode:
+          type: string
+          nullable: true
+        isPinned:
+          type: boolean
+        coopId:
+          type: string
+          format: uuid
+          nullable: true
+        cooperativeName:
+          type: string
+          nullable: true
+        seoDescription:
+          type: string
+          nullable: true
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required: [id, title, slug, isPinned]
+    PublicStoryDetail:
+      allOf:
+      - $ref: '#/components/schemas/PublicStorySummary'
+      - type: object
+        properties:
+          seoTitle:
+            type: string
+            nullable: true
+          content:
+            type: string
+            description: Nội dung bài viết chuẩn Markdown
+          products:
+            type: array
+            items:
+              type: object
+        required: [content, products]
+    ManageStoryItem:
+      allOf:
+      - $ref: '#/components/schemas/PublicStorySummary'
+      - type: object
+        properties:
+          status:
+            $ref: '#/components/schemas/StoryStatus'
+          hasPendingEdit:
+            type: boolean
+          pendingPayload:
+            $ref: '#/components/schemas/StoryPendingPayload'
+            nullable: true
+          rejectReason:
+            type: string
+            nullable: true
+          seoTitle:
+            type: string
+            nullable: true
+          createdAt:
+            type: string
+            format: date-time
+          updatedAt:
+            type: string
+            format: date-time
+        required: [status, hasPendingEdit, createdAt, updatedAt]
+    CollectionSeasonTag:
+      type: string
+      enum: [TET, TRUNG_THU, HE, MUA_VU]
+    CollectionComputedStatus:
+      type: string
+      enum: [OPEN, UPCOMING, LIVE, ENDED, DISABLED]
+    CollectionSubmissionStatus:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED, WITHDRAWN]
+    PublicCollectionSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        bannerUrl:
+          type: string
+          nullable: true
+        seasonTag:
+          $ref: '#/components/schemas/CollectionSeasonTag'
+        priority:
+          type: integer
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        productCount:
+          type: integer
+      required: [id, slug, title, seasonTag, priority, startDate, endDate, productCount]
+    PublicCollectionDetail:
+      allOf:
+      - $ref: '#/components/schemas/PublicCollectionSummary'
+      - type: object
+        properties:
+          products:
+            type: array
+            items:
+              type: object
+              properties:
+                productId:
+                  type: string
+                  format: uuid
+                sortOrder:
+                  type: integer
+                stockStatus:
+                  type: string
+                  enum: [AVAILABLE, BELOW_MOQ, OUT_OF_STOCK]
+        required: [products]
+    AdminCollectionItem:
+      allOf:
+      - $ref: '#/components/schemas/PublicCollectionSummary'
+      - type: object
+        properties:
+          registrationStart:
+            type: string
+            format: date-time
+          registrationDeadline:
+            type: string
+            format: date-time
+          maxProductsPerCoop:
+            type: integer
+          minOcopStar:
+            type: integer
+            nullable: true
+          minAvailableStock:
+            type: integer
+            nullable: true
+          isActive:
+            type: boolean
+          computedStatus:
+            $ref: '#/components/schemas/CollectionComputedStatus'
+          pendingCount:
+            type: integer
+          approvedCount:
+            type: integer
+        required: [registrationStart, registrationDeadline, maxProductsPerCoop, isActive, computedStatus]
+    CollectionSubmissionItem:
+      type: object
+      properties:
+        collectionId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        cooperativeName:
+          type: string
+        ocopStar:
+          type: integer
+        availableStock:
+          type: integer
+        moq:
+          type: integer
+        status:
+          $ref: '#/components/schemas/CollectionSubmissionStatus'
+        sortOrder:
+          type: integer
+        rejectReason:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          format: date-time
+      required: [collectionId, productId, status, sortOrder, submittedAt]
+    TrafficEventInput:
+      type: object
+      properties:
+        eventType:
+          type: string
+          enum:
+          - PAGE_VIEW
+          - PRODUCT_VIEW
+          - COOP_VIEW
+          - ADD_TO_CART
+          - CHECKOUT_START
+          - ORDER_COMPLETE
+          - QR_SCAN
+          - STORY_VIEW
+          - COLLECTION_VIEW
+          - STORY_PRODUCT_CLICK
+          - COLLECTION_PRODUCT_CLICK
+          - STORY_COOP_CLICK
+          - SEARCH
+        path:
+          type: string
+        visitorId:
+          type: string
+        sessionId:
+          type: string
+        productId:
+          type: string
+          format: uuid
+          nullable: true
+        coopId:
+          type: string
+          format: uuid
+          nullable: true
+        orderId:
+          type: string
+          format: uuid
+          nullable: true
+        provinceCode:
+          type: string
+          nullable: true
+        utmSource:
+          type: string
+          nullable: true
+        utmMedium:
+          type: string
+          nullable: true
+        utmCampaign:
+          type: string
+          nullable: true
+        deviceType:
+          type: string
+          enum: [DESKTOP, MOBILE]
+        metadata:
+          type: object
+          nullable: true
+      required: [eventType, path, visitorId, sessionId]

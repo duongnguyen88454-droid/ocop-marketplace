@@ -121,3 +121,12 @@
 
 ---
 
+## 3. Ghi chú công nghệ dự phòng: Puck Editor (`@measured/puck`)
+
+- **Nguồn:** `github.com/puckeditor/puck` — Visual Page Builder cho React (hỗ trợ React 19 từ v0.17+, lưu cấu trúc JSON vào `jsonb`).
+- **Phạm vi ứng dụng phù hợp về sau:** Dành cho **Admin dựng Landing Page kéo thả** cho các **Bộ sưu tập / Chiến dịch dịp lễ** (`/collections/:slug`) hoặc Trang chủ động — **không dùng thay BlockNote cho HTX viết bài Story dài**.
+- **Lưu ý hiệu suất khi tích hợp:**
+  - Tách riêng `<Puck />` (chỉ tải bằng `React.lazy()` trên Desktop/Tablet cho Admin) và `<Render config={...} data={...} />` (siêu nhẹ cho Buyer Desktop & Mobile, ánh xạ thẳng vào các component React sẵn có như `ProductCard`).
+  - Không hỗ trợ tốt thao tác kéo thả trên màn hình điện thoại nhỏ → khóa trang biên tập Puck chỉ mở trên Desktop/Tablet.
+
+

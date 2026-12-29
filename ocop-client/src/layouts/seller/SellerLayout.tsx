@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react'
-import { MenuIcon } from 'lucide-react'
-import { Navigate, Outlet } from 'react-router'
+import {
+  AlertTriangleIcon,
+  BarChart3Icon,
+  BookOpenTextIcon,
+  BoxesIcon,
+  LayoutDashboardIcon,
+  PackageIcon,
+  ShoppingBagIcon,
+  WalletIcon,
+} from 'lucide-react'
+import { Navigate } from 'react-router'
 
 import { useAppSelector } from '@/app/store/hooks'
 import { PageLoader } from '@/components/feedback'
-import { Button } from '@/components/ui/button'
+import { DashboardShell, type SidebarNavItem } from '@/components/sidebar'
 import { BRAND } from '@/config/brand'
 import {
   clearCachedUser,
@@ -14,18 +23,25 @@ import {
 import { getMyHtxApplication } from '@/features/producers'
 import type { ApprovalStatus } from '@/utils'
 
-import { SellerSidebar } from './SellerSidebar'
+const SELLER_NAV_ITEMS: SidebarNavItem[] = [
+  { to: '/seller', label: 'Tổng quan', icon: LayoutDashboardIcon, end: true },
+  { to: '/seller/dashboard', label: 'Dashboard', icon: BarChart3Icon },
+  { to: '/seller/products', label: 'Quản lý sản phẩm', icon: PackageIcon },
+  { to: '/seller/batches', label: 'Kho & Lô hàng', icon: BoxesIcon },
+  { to: '/seller/orders', label: 'Đơn hàng sỉ', icon: ShoppingBagIcon },
+  { to: '/seller/stories', label: 'Câu chuyện HTX', icon: BookOpenTextIcon },
+  { to: '/seller/wallet', label: 'Ví & Doanh thu', icon: WalletIcon },
+  { to: '/seller/disputes', label: 'Khiếu nại (ODR)', icon: AlertTriangleIcon },
+]
 
-// Bố cục chính cho trang người bán (HTX): kiểm tra trạng thái duyệt trước khi cho vào Kênh HTX
+// Bố cục chính cho Kênh HTX: kiểm tra trạng thái duyệt trước khi hiển thị DashboardShell toàn cục (shadcn/ui Sidebar)
 export function SellerLayout() {
   const user = useAppSelector(selectCurrentUser)
-  const [mobileOpen, setMobileOpen] = useState(false)
   const [approvalStatus, setApprovalStatus] = useState<ApprovalStatus | null>(
     null,
   )
   const [isChecking, setIsChecking] = useState(true)
 
-  // Kiểm tra trạng thái hồ sơ HTX; chỉ lưu cache user khi đã APPROVED, còn PENDING/REJECTED thì xóa cache và chuyển về /seller/application
   useEffect(() => {
     let cancelled = false
 
@@ -67,48 +83,14 @@ export function SellerLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      {/* Desktop Left Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-border lg:block">
-        <SellerSidebar />
-      </aside>
-
-      {/* Mobile Drawer Overlay */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/40"
-            onClick={() => setMobileOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 h-full w-64 max-w-[80vw] border-r border-border shadow-xl">
-            <SellerSidebar onCloseMobile={() => setMobileOpen(false)} />
-          </aside>
-        </div>
-      )}
-
-      {/* Right Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-card px-4 py-3 lg:hidden">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Mở menu kênh HTX"
-          >
-            <MenuIcon className="size-5" />
-          </Button>
-          <span className="text-sm font-bold text-foreground">
-            {BRAND.name} — Kênh HTX
-          </span>
-        </header>
-
-        <main className="flex flex-1 flex-col">
-          <Outlet />
-        </main>
-      </div>
-    </div>
+    <DashboardShell
+      homePath="/seller"
+      subtitle="Kênh Hợp tác xã"
+      mobileBarTitle={`${BRAND.name} — Kênh HTX`}
+      navAriaLabel="Điều hướng kênh hợp tác xã"
+      navItems={SELLER_NAV_ITEMS}
+      fallbackUserName="Hợp tác xã"
+      fallbackUserEmail="HTX"
+    />
   )
 }

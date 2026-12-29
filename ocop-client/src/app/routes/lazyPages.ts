@@ -41,6 +41,11 @@ export const StoriesPage = lazy(() =>
     default: m.StoriesPage,
   })),
 )
+export const PublicStoryDetailPage = lazy(() =>
+  import('@/features/stories/pages/PublicStoryDetailPage').then((m) => ({
+    default: m.PublicStoryDetailPage,
+  })),
+)
 export const ArticlesPage = lazy(() =>
   import('@/pages/common/ArticlesPage').then((m) => ({
     default: m.ArticlesPage,
@@ -111,6 +116,16 @@ export const SellerOrdersPage = lazy(() =>
     default: m.SellerOrdersPage,
   })),
 )
+export const SellerStoriesPage = lazy(() =>
+  import('@/features/stories/pages/SellerStoriesPage').then((m) => ({
+    default: m.SellerStoriesPage,
+  })),
+)
+export const SellerStoryEditorPage = lazy(() =>
+  import('@/features/stories/pages/SellerStoryEditorPage').then((m) => ({
+    default: m.SellerStoryEditorPage,
+  })),
+)
 export const SellerWalletPage = lazy(() =>
   import('@/pages/seller/SellerWalletPage').then((m) => ({
     default: m.SellerWalletPage,
@@ -159,6 +174,16 @@ export const AdminDisputesPage = lazy(() =>
 export const AdminShippingRoutesPage = lazy(() =>
   import('@/pages/admin/AdminShippingRoutesPage').then((m) => ({
     default: m.AdminShippingRoutesPage,
+  })),
+)
+export const AdminStoriesPage = lazy(() =>
+  import('@/features/stories/pages/AdminStoriesPage').then((m) => ({
+    default: m.AdminStoriesPage,
+  })),
+)
+export const AdminStoryReviewPage = lazy(() =>
+  import('@/features/stories/pages/AdminStoryReviewPage').then((m) => ({
+    default: m.AdminStoryReviewPage,
   })),
 )
 export const AdminMarketingPage = lazy(() =>
