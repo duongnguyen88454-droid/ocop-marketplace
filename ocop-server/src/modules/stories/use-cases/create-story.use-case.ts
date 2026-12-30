@@ -27,12 +27,12 @@ export class CreateStoryUseCase {
   constructor(private readonly storiesRepo: StoriesRepository) {}
 
   async execute(user: User, dto: CreateStoryDto): Promise<ManageStoryItem> {
-    // 1. Xử lý dùng chung cho cả HTX & ADMIN: kiểm tra nội dung Markdown và chuẩn hóa dữ liệu đầu vào
+    // Bước 1: Xử lý dùng chung cho cả HTX & ADMIN — kiểm tra nội dung Markdown (400 nếu sai chuẩn) và chuẩn hóa đầu vào
     validateStoryMarkdown(dto.content);
     const trimmedTitle = dto.title.trim();
     const productIds = Array.from(new Set(dto.productIds ?? []));
 
-    // 2. Phân nhánh theo vai trò người tạo
+    // Bước 2: Phân nhánh xử lý theo vai trò người tạo (HTX hoặc ADMIN)
     if (user.role === Role.HTX) {
       return this.createAsHtx(user, dto, trimmedTitle, productIds);
     }
@@ -47,7 +47,7 @@ export class CreateStoryUseCase {
     trimmedTitle: string,
     productIds: string[],
   ): Promise<ManageStoryItem> {
-    // 1. Xác thực HTX đã được phê duyệt
+    // Bước 1: Xác thực HTX đã được phê duyệt (chưa duyệt hoặc không tồn tại -> 403)
     const coop = await this.storiesRepo.findCooperativeByUserId(user.id);
     if (!coop || coop.approvalStatus !== ApprovalStatus.APPROVED) {
       throw new ForbiddenException(
@@ -55,7 +55,7 @@ export class CreateStoryUseCase {
       );
     }
 
-    // 2. Đảm bảo tất cả sản phẩm đính kèm đều thuộc chính HTX này
+    // Bước 2: Đảm bảo tất cả sản phẩm đính kèm đều thuộc chính HTX này (không khớp -> 403)
     if (productIds.length > 0) {
       const owned = await this.storiesRepo.findValidProducts(
         productIds,
@@ -69,7 +69,7 @@ export class CreateStoryUseCase {
       }
     }
 
-    // 3. Nếu HTX chọn "Gửi duyệt ngay", kiểm tra quota tối đa 3 yêu cầu chờ duyệt cùng lúc
+    // Bước 3: Nếu HTX chọn "Gửi duyệt ngay", kiểm tra quota tối đa 3 yêu cầu chờ duyệt cùng lúc (vượt hạn mức -> 409)
     const submitForReview = Boolean(dto.submitForReview);
     if (submitForReview) {
       const pendingCount = await this.storiesRepo.countPendingReviewsByCoop(
@@ -83,12 +83,12 @@ export class CreateStoryUseCase {
       }
     }
 
-    // 4. Tự sinh slug không dấu duy nhất và suy ra vùng miền từ mã tỉnh của HTX
+    // Bước 4: Tự sinh slug không dấu duy nhất và suy ra vùng miền từ mã tỉnh của HTX
     const slug = await this.storiesRepo.generateUniqueSlug(trimmedTitle);
     const status: StoryStatus = submitForReview ? 'PENDING' : 'DRAFT';
     const region = resolveRegionFromProvinceCode(coop.provinceCode);
 
-    // 5. Lưu vào `stories` + `story_products` và trả về response chuẩn
+    // Bước 5: Lưu vào `stories` + `story_products` và trả về response chuẩn
     const created = this.storiesRepo.create({
       coopId: coop.id,
       title: trimmedTitle,
@@ -122,7 +122,7 @@ export class CreateStoryUseCase {
     trimmedTitle: string,
     productIds: string[],
   ): Promise<ManageStoryItem> {
-    // 1. Kiểm tra các sản phẩm gắn kèm có tồn tại trên sàn
+    // Bước 1: Kiểm tra các sản phẩm gắn kèm có tồn tại trên sàn (thiếu -> 403)
     if (productIds.length > 0) {
       const validProducts = await this.storiesRepo.findValidProducts(productIds);
       if (validProducts.length !== productIds.length) {
@@ -130,7 +130,7 @@ export class CreateStoryUseCase {
       }
     }
 
-    // 2. Xử lý slug: Admin tự nhập thì chuẩn hóa + kiểm tra trùng (409), bỏ trống thì tự sinh
+    // Bước 2: Xử lý slug — Admin tự nhập thì chuẩn hóa + kiểm tra trùng (409), bỏ trống thì tự sinh
     let slug: string;
     if (dto.slug?.trim()) {
       slug = slugifyVietnamese(dto.slug);
@@ -141,7 +141,7 @@ export class CreateStoryUseCase {
       slug = await this.storiesRepo.generateUniqueSlug(trimmedTitle);
     }
 
-    // 3. Lưu bài viết (mặc định publishNow = true -> PUBLISHED ngay kèm SEO title/description)
+    // Bước 3: Lưu bài viết (mặc định publishNow = true -> PUBLISHED ngay kèm SEO title/description)
     const publishNow = dto.publishNow ?? true;
     const provinceCode = dto.provinceCode ?? null;
     const region = dto.region ?? resolveRegionFromProvinceCode(provinceCode);

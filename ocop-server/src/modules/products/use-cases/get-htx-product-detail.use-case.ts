@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { CollectionsQueryRepository } from '../../collections/repositories/collections-query.repository.js';
 import { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
 import type { HtxProductDetail } from '../interfaces/htx-product.interface.js';
 import { toHtxProductDetail } from '../mappers/product.mapper.js';
@@ -17,6 +18,7 @@ export class GetHtxProductDetailUseCase {
   constructor(
     private readonly cooperativesQueryRepository: CooperativesQueryRepository,
     private readonly productsQueryRepository: ProductsQueryRepository,
+    private readonly collectionsQueryRepository: CollectionsQueryRepository,
   ) {}
 
   async execute(userId: string, productId: string): Promise<HtxProductDetail> {
@@ -45,12 +47,18 @@ export class GetHtxProductDetailUseCase {
       });
     }
 
-    return toHtxProductDetail(
-      bundle.product,
-      bundle.images,
-      bundle.tiers,
-      bundle.latestCertificate,
-    );
+    const campaignLock =
+      await this.collectionsQueryRepository.findActiveLockForProduct(productId);
+
+    return {
+      ...toHtxProductDetail(
+        bundle.product,
+        bundle.images,
+        bundle.tiers,
+        bundle.latestCertificate,
+      ),
+      campaignLock,
+    };
   }
 }
 

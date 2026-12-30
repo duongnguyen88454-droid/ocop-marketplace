@@ -24,15 +24,14 @@ export class ReviewStoryUseCase {
     storyId: string,
     dto: ReviewStoryDto,
   ): Promise<ManageStoryItem> {
-    // 1. Tìm bài viết cần kiểm duyệt (404 nếu không tồn tại)
+    // Bước 1: Tìm bài viết cần kiểm duyệt (không tồn tại -> 404)
     const story = await this.storiesRepo.findById(storyId);
     if (!story) {
       throw new NotFoundException('Không tìm thấy câu chuyện');
     }
 
-    // 2. HÀNH ĐỘNG REJECT (Yêu cầu HTX chỉnh sửa lại)
+    // Bước 2: HÀNH ĐỘNG REJECT — yêu cầu HTX chỉnh sửa lại (thiếu lý do -> 400)
     if (dto.action === 'REJECT') {
-      // Bắt buộc có lý do góp ý cụ thể để HTX biết cần sửa gì
       const reason = dto.rejectReason?.trim();
       if (!reason) {
         throw new BadRequestException(
@@ -54,7 +53,7 @@ export class ReviewStoryUseCase {
       return toManageStoryItem(hydrated ?? story);
     }
 
-    // 3. HÀNH ĐỘNG ARCHIVE (Lưu trữ / Gỡ khỏi trang công khai & sitemap.xml)
+    // Bước 3: HÀNH ĐỘNG ARCHIVE — lưu trữ / gỡ khỏi trang công khai & sitemap.xml
     if (dto.action === 'ARCHIVE') {
       story.status = 'ARCHIVED';
       story.isPinned = false;
@@ -67,8 +66,8 @@ export class ReviewStoryUseCase {
       return toManageStoryItem(hydrated ?? story);
     }
 
-    // 4. HÀNH ĐỘNG APPROVE (Phê duyệt & Xuất bản công khai)
-    // 4a. Tối ưu slug: CHỈ cho phép đổi khi bài chưa từng xuất bản (`!story.publishedAt`) để không làm gãy link SEO
+    // Bước 4: HÀNH ĐỘNG APPROVE — phê duyệt & xuất bản công khai
+    // Bước 4a: Tối ưu slug — CHỈ cho phép đổi khi bài chưa từng xuất bản (`!story.publishedAt`) để không làm gãy link SEO (trùng slug -> 409)
     if (!story.publishedAt && dto.slug?.trim()) {
       const nextSlug = slugifyVietnamese(dto.slug);
       if (await this.storiesRepo.existsBySlug(nextSlug, story.id)) {
@@ -77,7 +76,7 @@ export class ReviewStoryUseCase {
       story.slug = nextSlug;
     }
 
-    // 4b. Nếu bài có bản sửa `pendingPayload`: áp toàn bộ nội dung mới đè lên bài live (giữ nguyên slug cũ)
+    // Bước 4b: Nếu bài có bản sửa `pendingPayload` -> áp toàn bộ nội dung mới đè lên bài live (giữ nguyên slug cũ)
     let nextProductIds: string[] | null = null;
     if (story.pendingPayload) {
       story.title = story.pendingPayload.title;
@@ -87,7 +86,7 @@ export class ReviewStoryUseCase {
       story.pendingPayload = null;
     }
 
-    // 4c. Cập nhật thẻ SEO Title / SEO Description do Admin biên tập
+    // Bước 4c: Cập nhật thẻ SEO Title / SEO Description do Admin biên tập
     if (dto.seoTitle !== undefined) {
       story.seoTitle = dto.seoTitle.trim() || null;
     }
@@ -95,7 +94,7 @@ export class ReviewStoryUseCase {
       story.seoDescription = dto.seoDescription.trim() || null;
     }
 
-    // 4d. Chuyển sang PUBLISHED, xóa rejectReason cũ, chốt publishedAt lần đầu và ghi nhận Admin duyệt
+    // Bước 4d: Chuyển sang PUBLISHED, xóa rejectReason cũ, chốt publishedAt lần đầu và ghi nhận Admin duyệt
     story.status = 'PUBLISHED';
     story.rejectReason = null;
     story.publishedAt = story.publishedAt ?? new Date();

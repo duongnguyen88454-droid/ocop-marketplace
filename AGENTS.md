@@ -53,3 +53,24 @@ description: Quy chuẩn kiến trúc, code, đồng bộ OpenAPI và phong các
   5. Người dùng nghiệm thu thực tế → tinh chỉnh nếu cần → chốt xong mới chuyển sang trang tiếp theo.
   - Không tự ý thiết kế lại ngoài phạm vi yêu cầu; bám sát ảnh mẫu và tinh chỉnh theo phản hồi thực tế của người dùng.
 
+---
+
+# Quy chuẩn tổ chức code & trình bày ghi chú (Note) Backend (`ocop-server`)
+
+Áp dụng bắt buộc cho mọi thay đổi trong thư mục `ocop-server/src/modules/`:
+
+## 1. Phân tách thư mục đúng trách nhiệm
+- `interfaces/`: Chứa **toàn bộ** interface của module (cả Domain/Response lẫn Repository input/raw-row như `*-repository.interface.ts`). **Không** khai báo interface rải rác trong `repositories/`.
+- `mappers/`: Chứa toàn bộ hàm ánh xạ dữ liệu thô DB (`snake_case`) sang chuẩn API/Domain (`camelCase`) và các hàm tính trạng thái dẫn xuất. **Không** để hàm map nằm trong `repositories/`.
+- `repositories/`: Chỉ đảm nhận truy vấn đọc/ghi DB (`*-query.repository.ts`, `*-command.repository.ts`).
+
+## 2. Quy chuẩn trình bày ghi chú (Note tiếng Việt theo mẫu `modules/batches/`)
+- **Đầu mỗi Class (`/** ... */`):** Ghi rõ vai trò, đường dẫn endpoint đầy đủ (`/api/v1/...`), chuỗi Guard bảo vệ đối với Controller (ví dụ `JwtAuthGuard -> RolesGuard(HTX) -> ApprovedHtxGuard`) và tóm tắt nghiệp vụ chính.
+- **Trên mỗi endpoint trong Controller:** Ghi 1 dòng comment ngay trước decorator `@Get/@Post/@Patch/@Delete` theo mẫu:
+  - `// METHOD /api/v1/... (mô tả ngắn mục đích & mã trả về nếu đặc biệt)`
+- **Bên trong Use-case & Repository:**
+  - Comment tiếng Việt ngắn gọn theo từng bước xử lý (`// Bước 1: ...`, `// Bước 2: ...`) cho các luồng nghiệp vụ nhiều bước.
+  - Nêu rõ mã lỗi HTTP trả về ở các nhánh chặn quan trọng (`400`, `403`, `404`, `409`) và lý do kỹ thuật khi dùng Transaction / khóa (`pessimistic_read`, `pessimistic_write` / `FOR UPDATE`).
+  - Ghi 1 dòng comment giải thích ý nghĩa trên các hằng số nghiệp vụ và hàm helper nội bộ.
+
+

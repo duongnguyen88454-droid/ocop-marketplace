@@ -27,8 +27,8 @@ const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
   { to: '/admin/shipping-routes', label: 'Tuyến xe lạnh', icon: TruckIcon },
   { to: '/admin/stories', label: 'Câu chuyện HTX', icon: BookOpenTextIcon },
   {
-    to: '/admin/marketing',
-    label: 'Nội dung & Marketing',
+    to: '/admin/collections',
+    label: 'Chiến dịch mùa vụ',
     icon: MegaphoneIcon,
   },
 ]

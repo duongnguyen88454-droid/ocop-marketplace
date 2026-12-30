@@ -18,11 +18,13 @@ export class GetManageStoryByIdUseCase {
   constructor(private readonly storiesRepo: StoriesRepository) {}
 
   async execute(user: User, storyId: string): Promise<ManageStoryItem> {
+    // Bước 1: Tìm bài viết theo ID kèm quan hệ HTX & sản phẩm đính kèm (không tồn tại -> 404)
     const story = await this.storiesRepo.findById(storyId);
     if (!story) {
       throw new NotFoundException('Không tìm thấy câu chuyện');
     }
 
+    // Bước 2: Nếu là HTX -> xác thực HTX đã duyệt và đúng là chủ sở hữu bài viết (sai quyền -> 403)
     if (user.role === Role.HTX) {
       const coop = await this.storiesRepo.findCooperativeByUserId(user.id);
       if (
@@ -34,6 +36,7 @@ export class GetManageStoryByIdUseCase {
       }
     }
 
+    // Bước 3: Ánh xạ sang response chi tiết quản lý (đầy đủ content & pendingPayload)
     return toManageStoryItem(story);
   }
 }

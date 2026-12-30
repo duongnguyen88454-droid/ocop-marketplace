@@ -1,3 +1,5 @@
+import type { ProductCampaignLockInfo } from '@/features/collections/types/collection.types'
+
 export type ProductCertificateStatus =
   | 'PENDING'
   | 'APPROVED'
@@ -20,6 +22,7 @@ export interface ProductImageItem {
 export interface HtxProductSummary {
   id: string
   name: string
+  thumbnailUrl?: string | null
   ocopStar: number | null
   ratingAvg: number
   soldCount: number
@@ -54,6 +57,7 @@ export interface HtxProductDetail {
   isActive: boolean
   tiers: WholesaleTierItem[]
   latestCertificate: HtxProductLatestCertificate | null
+  campaignLock?: ProductCampaignLockInfo | null
 }
 
 export interface SubmitOcopCertificatePayload {

@@ -1,70 +1,29 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import type { VietnamRegion } from '../../../common/constants/vietnam-provinces.constant.js';
 import type { PaginatedResult } from '../../../common/dto/index.js';
-import type { PublicProductCard } from '../../products/interfaces/public-product.interface.js';
 import type { ListManageStoriesQueryDto } from '../dto/list-manage-stories.query.dto.js';
 import type { ListPublicStoriesQueryDto } from '../dto/list-public-stories.query.dto.js';
 import { Story } from '../entities/story.entity.js';
 import type {
-  ManageStoryItem,
+  AttachedProductRawRow,
+  ListManageStoriesResult,
+  ManageStoryRawRow,
+} from '../interfaces/stories-repository.interface.js';
+import type {
   PublicStoryDetail,
   PublicStorySummary,
-  StoryStatus,
 } from '../interfaces/story.interface.js';
 import {
+  toAttachedProductCard,
+  toManageStoryItemFromRaw,
   toPublicStoryDetail,
   toPublicStorySummary,
 } from '../mappers/story.mapper.js';
 
-interface AttachedProductRawRow {
-  id: string;
-  name: string;
-  thumbnail_url: string | null;
-  coop_id: string;
-  cooperative_name: string;
-  province_code: string;
-  ocop_star: number | null;
-  rating_avg: number | string;
-  sold_count: number | string;
-  is_perishable: boolean;
-  weight_kg: number | string;
-  min_unit_price: number | string | null;
-  moq: number | string | null;
-  available_stock: number | string | null;
-}
-
-interface ManageStoryRawRow {
-  id: string;
-  title: string;
-  slug: string;
-  cover_image: string | null;
-  region: VietnamRegion | null;
-  province_code: string | null;
-  is_pinned: boolean;
-  pin_order: number | null;
-  coop_id: string | null;
-  cooperative_name: string | null;
-  seo_description: string | null;
-  seo_title: string | null;
-  published_at: Date | string | null;
-  status: StoryStatus;
-  has_pending_edit: boolean;
-  reject_reason: string | null;
-  product_ids: string[] | null;
-  created_at: Date | string;
-  updated_at: Date | string;
-  total_count: number | string;
-  pending_review_count: number | string | null;
-}
-
-function toIsoString(value: Date | string): string {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
-}
-
 /**
- * Repository truy vấn đọc (Public Storefront & Manage Portal) cho phân hệ Câu chuyện HTX.
+ * Repository chuyên trách các truy vấn ĐỌC (Query) cho phân hệ Câu chuyện HTX
+ * (Public Storefront & Manage Portal cho HTX / ADMIN).
  */
 @Injectable()
 export class StoryQueryRepository {
@@ -73,9 +32,11 @@ export class StoryQueryRepository {
     private readonly storyRepo: Repository<Story>,
   ) {}
 
+  // Lấy danh sách công khai câu chuyện đã xuất bản (`PUBLISHED`), hỗ trợ lọc vùng miền/tỉnh/HTX/từ khóa
   async listPublic(
     query: ListPublicStoriesQueryDto,
   ): Promise<PaginatedResult<PublicStorySummary>> {
+    // Bước 1: Chuẩn hóa tham số phân trang và khởi tạo query chỉ lấy bài PUBLISHED kèm thông tin HTX
     const page = query.page ?? 1;
     const limit = query.limit ?? 12;
 
@@ -84,6 +45,7 @@ export class StoryQueryRepository {
       .leftJoinAndSelect('s.cooperative', 'c')
       .where('s.status = :status', { status: 'PUBLISHED' });
 
+    // Bước 2: Gắn các bộ lọc tùy chọn theo vùng miền, tỉnh, HTX và từ khóa tiêu đề/tên HTX
     if (query.region) {
       qb.andWhere('s.region = :region', { region: query.region });
     }
@@ -103,8 +65,8 @@ export class StoryQueryRepository {
       );
     }
 
+    // Bước 3: Sắp xếp — khi xem trên trang HTX (`coopId`) ưu tiên bài ghim #1 -> #2 -> #3 trước; ngược lại ưu tiên ngày xuất bản mới nhất
     if (query.coopId) {
-      // Sắp theo thứ tự ghim ưu tiên #1 -> #2 -> #3 trước, các bài thường xếp theo ngày xuất bản mới nhất
       qb.orderBy('s.pin_order', 'ASC', 'NULLS LAST').addOrderBy(
         's.published_at',
         'DESC',
@@ -113,6 +75,7 @@ export class StoryQueryRepository {
       qb.orderBy('s.published_at', 'DESC').addOrderBy('s.created_at', 'DESC');
     }
 
+    // Bước 4: Truy vấn phân trang và ánh xạ sang bản tóm tắt công khai
     const [rows, total] = await qb
       .skip((page - 1) * limit)
       .take(limit)
@@ -125,13 +88,17 @@ export class StoryQueryRepository {
     };
   }
 
+  // Lấy chi tiết công khai 1 câu chuyện theo `slug` kèm danh sách sản phẩm OCOP đính kèm đang mở bán
   async findPublicDetailBySlug(slug: string): Promise<PublicStoryDetail | null> {
+    // Bước 1: Tìm bài viết khớp `slug` đang ở trạng thái PUBLISHED (bài chưa xuất bản trả null -> use-case ném 404)
     const story = await this.storyRepo.findOne({
       where: { slug, status: 'PUBLISHED' },
       relations: { cooperative: true },
     });
     if (!story) return null;
 
+    // Bước 2: Truy vấn SQL 1 lượt toàn bộ sản phẩm đính kèm còn hoạt động của HTX đã duyệt
+    // (gộp ảnh đại diện đầu tiên, giá sỉ thấp nhất, MOQ và tổng tồn kho còn hạn >= hôm nay)
     const productRows = (await this.storyRepo.manager.query(
       `
       SELECT
@@ -175,40 +142,21 @@ export class StoryQueryRepository {
       [story.id],
     )) as AttachedProductRawRow[];
 
-    const products: PublicProductCard[] = productRows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      thumbnailUrl: row.thumbnail_url,
-      coopId: row.coop_id,
-      cooperativeName: row.cooperative_name,
-      provinceCode: row.province_code,
-      ocopStar: row.ocop_star ?? 3,
-      ratingAvg: Number(row.rating_avg ?? 0),
-      soldCount: Number(row.sold_count ?? 0),
-      isPerishable: row.is_perishable,
-      weightKg: Number(row.weight_kg ?? 0),
-      minUnitPrice: Number(row.min_unit_price ?? 0),
-      moq: Number(row.moq ?? 1),
-      availableStock: Number(row.available_stock ?? 0),
-    }));
-
+    // Bước 3: Ánh xạ dòng thô sản phẩm sang `PublicProductCard` và gộp vào chi tiết câu chuyện
+    const products = productRows.map(toAttachedProductCard);
     return toPublicStoryDetail(story, products);
   }
 
   /**
    * Truy vấn tối ưu 1 lượt (single round-trip) cho bảng quản lý HTX & Admin:
    * - KHÔNG kéo cột nặng `content` và `pending_payload` (chỉ trả cờ `has_pending_edit`)
-   * - Gộp luôn `total_count` và `pending_review_count` trong cùng 1 câu SQL để giảm tải mạng lên Neon Cloud.
+   * - Gộp luôn `total_count` (window function `COUNT(*) OVER()`) và `pending_review_count` trong cùng 1 câu SQL để giảm tải mạng lên Neon Cloud.
    */
   async listManage(
     query: ListManageStoriesQueryDto,
     scopedCoopId?: string,
-  ): Promise<{
-    items: ManageStoryItem[];
-    total: number;
-    page: number;
-    pendingReviewCount: number | null;
-  }> {
+  ): Promise<ListManageStoriesResult> {
+    // Bước 1: Tính tham số phân trang và khởi tạo mảng điều kiện + tham số hóa ($1, $2...) chống SQL Injection
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const offset = (page - 1) * limit;
@@ -216,11 +164,13 @@ export class StoryQueryRepository {
     const conditions: string[] = [];
     const params: unknown[] = [];
 
+    // Helper đẩy giá trị vào mảng tham số và trả về placeholder `$n`
     const addParam = (val: unknown): string => {
       params.push(val);
       return `$${params.length}`;
     };
 
+    // Bước 2: Phạm vi dữ liệu — HTX chỉ thấy bài của mình; ADMIN mặc định ẩn bản nháp DRAFT của HTX trừ khi lọc tường minh
     if (scopedCoopId) {
       conditions.push(`s.coop_id = ${addParam(scopedCoopId)}`);
     } else if (query.coopId) {
@@ -229,6 +179,7 @@ export class StoryQueryRepository {
       conditions.push(`s.status != 'DRAFT'`);
     }
 
+    // Bước 3: Gắn các bộ lọc trạng thái, bản sửa chờ duyệt, vùng miền và từ khóa tìm kiếm
     if (query.status) {
       conditions.push(`s.status = ${addParam(query.status)}`);
     }
@@ -250,6 +201,7 @@ export class StoryQueryRepository {
     const whereClause =
       conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
+    // Bước 4: Nếu là HTX -> tính luôn tổng số yêu cầu đang chờ duyệt (bài PENDING hoặc bài PUBLISHED có pending_payload)
     const pendingSelect = scopedCoopId
       ? `(SELECT COUNT(*)::int FROM stories sp_cnt WHERE sp_cnt.coop_id = ${addParam(scopedCoopId)} AND (sp_cnt.status = 'PENDING' OR sp_cnt.pending_payload IS NOT NULL))`
       : 'NULL::int';
@@ -257,6 +209,7 @@ export class StoryQueryRepository {
     const limitParam = addParam(limit);
     const offsetParam = addParam(offset);
 
+    // Bước 5: Thực thi câu SQL 1 lượt lấy danh sách trang hiện tại kèm `product_ids`, `total_count` và `pending_review_count`
     const rows = (await this.storyRepo.manager.query(
       `
       SELECT
@@ -297,30 +250,8 @@ export class StoryQueryRepository {
       params,
     )) as ManageStoryRawRow[];
 
-    const items: ManageStoryItem[] = rows.map((row) => ({
-      id: row.id,
-      title: row.title,
-      slug: row.slug,
-      coverImage: row.cover_image,
-      region: row.region,
-      provinceCode: row.province_code,
-      isPinned: row.is_pinned,
-      pinOrder: row.pin_order !== null ? Number(row.pin_order) : null,
-      coopId: row.coop_id,
-      cooperativeName: row.cooperative_name,
-      seoDescription: row.seo_description,
-      seoTitle: row.seo_title,
-      publishedAt: row.published_at ? toIsoString(row.published_at) : null,
-      status: row.status,
-      hasPendingEdit: Boolean(row.has_pending_edit),
-      pendingPayload: null,
-      rejectReason: row.reject_reason,
-      content: '',
-      productIds: Array.isArray(row.product_ids) ? row.product_ids : [],
-      createdAt: toIsoString(row.created_at),
-      updatedAt: toIsoString(row.updated_at),
-    }));
-
+    // Bước 6: Ánh xạ dữ liệu thô sang `ManageStoryItem` và trích xuất `total`, `pendingReviewCount`
+    const items = rows.map(toManageStoryItemFromRaw);
     const total = rows.length > 0 ? Number(rows[0].total_count) : 0;
     const pendingReviewCount = scopedCoopId
       ? rows.length > 0

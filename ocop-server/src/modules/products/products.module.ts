@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module.js';
 import { ProductBatch } from '../batches/entities/product-batch.entity.js';
 import { OcopCertificate } from '../certificates/entities/ocop-certificate.entity.js';
+import { CollectionsModule } from '../collections/collections.module.js';
 import { CooperativesModule } from '../cooperatives/cooperatives.module.js';
 import { SubOrderItem } from '../orders/entities/sub-order-item.entity.js';
 import { UsersModule } from '../users/users.module.js';
@@ -35,6 +36,7 @@ import { UpdateHtxProductUseCase } from './use-cases/update-htx-product.use-case
     AuthModule,
     UsersModule,
     CooperativesModule,
+    CollectionsModule,
   ],
   controllers: [HtxProductsController, PublicProductsController],
   providers: [

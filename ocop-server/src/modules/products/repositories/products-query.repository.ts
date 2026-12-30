@@ -82,14 +82,21 @@ export class ProductsQueryRepository {
     const [products, total] = await qb.getManyAndCount();
     const tiersByProductId = new Map<string, WholesaleTier[]>();
     const latestCertByProductId = new Map<string, OcopCertificate>();
+    const thumbnailByProductId = new Map<string, string>();
 
     if (products.length === 0) {
-      return { products, total, tiersByProductId, latestCertByProductId };
+      return {
+        products,
+        total,
+        tiersByProductId,
+        latestCertByProductId,
+        thumbnailByProductId,
+      };
     }
 
     const productIds = products.map((item) => item.id);
 
-    const [tiers, certificates] = await Promise.all([
+    const [tiers, certificates, images] = await Promise.all([
       this.tierRepo.find({
         where: { productId: In(productIds) },
         order: { minQuantity: 'ASC' },
@@ -105,6 +112,15 @@ export class ProductsQueryRepository {
         },
         order: { createdAt: 'DESC' },
       }),
+      this.imageRepo.find({
+        where: { productId: In(productIds) },
+        select: {
+          productId: true,
+          imageUrl: true,
+          sortOrder: true,
+        },
+        order: { sortOrder: 'ASC' },
+      }),
     ]);
 
     for (const tier of tiers) {
@@ -119,7 +135,19 @@ export class ProductsQueryRepository {
       }
     }
 
-    return { products, total, tiersByProductId, latestCertByProductId };
+    for (const image of images) {
+      if (!thumbnailByProductId.has(image.productId) && image.imageUrl) {
+        thumbnailByProductId.set(image.productId, image.imageUrl);
+      }
+    }
+
+    return {
+      products,
+      total,
+      tiersByProductId,
+      latestCertByProductId,
+      thumbnailByProductId,
+    };
   }
 
   /**

@@ -37,9 +37,11 @@ import { UpdateStoryUseCase } from './use-cases/update-story.use-case.js';
 
 /**
  * Controller hợp nhất cho phân hệ Câu chuyện HTX (`/api/v1/stories`), khớp 100% `openapi.yaml`.
- * - Công khai: `GET /stories`, `GET /stories/:slug`
- * - HTX & ADMIN: `GET /stories/manage`, `POST /stories`, `PATCH /stories/:storyId`
- * - Chỉ ADMIN: `PATCH /stories/:storyId/review`
+ * - Công khai (không cần Guard): `GET /api/v1/stories`, `GET /api/v1/stories/:slug`
+ * - Quản lý (HTX & ADMIN — bảo vệ bởi `JwtAuthGuard -> RolesGuard(HTX, ADMIN)`):
+ *   `GET /api/v1/stories/manage`, `GET /api/v1/stories/manage/:storyId`, `POST /api/v1/stories`, `PATCH /api/v1/stories/:storyId`
+ * - Kiểm duyệt (chỉ ADMIN — bảo vệ bởi `JwtAuthGuard -> RolesGuard(ADMIN)`):
+ *   `PATCH /api/v1/stories/:storyId/review`
  */
 @Controller('stories')
 export class StoriesController {
@@ -53,6 +55,7 @@ export class StoriesController {
     private readonly reviewStoryUseCase: ReviewStoryUseCase,
   ) {}
 
+  // GET /api/v1/stories (danh sách công khai câu chuyện đã xuất bản, hỗ trợ lọc vùng miền/tỉnh/HTX/từ khóa)
   @Get()
   listPublic(
     @Query() query: ListPublicStoriesQueryDto,
@@ -60,7 +63,7 @@ export class StoriesController {
     return this.listPublicStoriesUseCase.execute(query);
   }
 
-  // Đặt trước `:slug` để `/stories/manage` không bị bắt nhầm là slug
+  // GET /api/v1/stories/manage (danh sách quản lý cho HTX & ADMIN — đặt trước `:slug` để tránh bắt nhầm route)
   @Get('manage')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HTX, Role.ADMIN)
@@ -71,6 +74,7 @@ export class StoriesController {
     return this.listManageStoriesUseCase.execute(user, query);
   }
 
+  // GET /api/v1/stories/manage/:storyId (chi tiết đầy đủ bài viết gồm Markdown & pendingPayload để sửa/duyệt)
   @Get('manage/:storyId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HTX, Role.ADMIN)
@@ -81,11 +85,13 @@ export class StoriesController {
     return this.getManageStoryByIdUseCase.execute(user, storyId);
   }
 
+  // GET /api/v1/stories/:slug (chi tiết công khai 1 câu chuyện đã xuất bản kèm sản phẩm OCOP đính kèm)
   @Get(':slug')
   getBySlug(@Param('slug') slug: string): Promise<PublicStoryDetail> {
     return this.getPublicStoryBySlugUseCase.execute(slug);
   }
 
+  // POST /api/v1/stories (tạo câu chuyện mới cho HTX hoặc bài biên tập của ADMIN, trả 201 Created)
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HTX, Role.ADMIN)
@@ -96,6 +102,7 @@ export class StoriesController {
     return this.createStoryUseCase.execute(user, dto);
   }
 
+  // PATCH /api/v1/stories/:storyId (chỉnh sửa nội dung, gửi duyệt, tạo pendingPayload hoặc ghim bài viết)
   @Patch(':storyId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HTX, Role.ADMIN)
@@ -107,6 +114,7 @@ export class StoriesController {
     return this.updateStoryUseCase.execute(user, storyId, dto);
   }
 
+  // PATCH /api/v1/stories/:storyId/review (ADMIN kiểm duyệt bài viết: APPROVE / REJECT / ARCHIVE)
   @Patch(':storyId/review')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)

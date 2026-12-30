@@ -33,8 +33,13 @@ export class ListHtxProductsUseCase {
     const page = query.page ?? 1;
     const limit = query.limit ?? 8;
 
-    const { products, total, tiersByProductId, latestCertByProductId } =
-      await this.productsQueryRepository.findHtxProducts({
+    const {
+      products,
+      total,
+      tiersByProductId,
+      latestCertByProductId,
+      thumbnailByProductId,
+    } = await this.productsQueryRepository.findHtxProducts({
         coopId: cooperative.id,
         keyword: query.keyword?.trim() || undefined,
         isActive: query.isActive,
@@ -49,6 +54,7 @@ export class ListHtxProductsUseCase {
           product,
           tiersByProductId.get(product.id) ?? [],
           latestCertByProductId.get(product.id) ?? null,
+          thumbnailByProductId.get(product.id) ?? null,
         ),
       ),
       page,

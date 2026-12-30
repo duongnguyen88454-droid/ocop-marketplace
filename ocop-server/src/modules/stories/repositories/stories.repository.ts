@@ -5,10 +5,12 @@ import { Product } from '../../products/entities/product.entity.js';
 import { Cooperative } from '../../users/entities/cooperative.entity.js';
 import { StoryProduct } from '../entities/story-product.entity.js';
 import { Story } from '../entities/story.entity.js';
+import type { PinnedOrderRawRow } from '../interfaces/stories-repository.interface.js';
 import { slugifyVietnamese } from '../utils/story-content.util.js';
 
 /**
- * Repository thao tác ghi và kiểm tra ràng buộc nghiệp vụ cho `stories` & `story_products`.
+ * Repository chuyên trách thao tác GHI (Command) và kiểm tra ràng buộc nghiệp vụ
+ * cho bảng `stories` & `story_products`.
  */
 @Injectable()
 export class StoriesRepository {
@@ -23,6 +25,7 @@ export class StoriesRepository {
     private readonly productRepo: Repository<Product>,
   ) {}
 
+  // Lấy chi tiết entity `Story` theo ID kèm quan hệ `cooperative` và danh sách `storyProducts`
   findById(id: string): Promise<Story | null> {
     return this.storyRepo.findOne({
       where: { id },
@@ -30,6 +33,7 @@ export class StoriesRepository {
     });
   }
 
+  // Kiểm tra đường dẫn `slug` đã tồn tại trong DB hay chưa (cho phép loại trừ chính bài viết đang sửa)
   async existsBySlug(slug: string, excludeStoryId?: string): Promise<boolean> {
     const qb = this.storyRepo
       .createQueryBuilder('s')
@@ -41,16 +45,17 @@ export class StoriesRepository {
     return count > 0;
   }
 
-  /**
-   * Tự sinh slug duy nhất từ tiêu đề (thêm hậu tố `-2`, `-3`... nếu bị trùng).
-   */
+  // Tự sinh slug không dấu duy nhất từ tiêu đề (gắn hậu tố `-2`, `-3`... nếu bị trùng trong DB)
   async generateUniqueSlug(
     baseInput: string,
     excludeStoryId?: string,
   ): Promise<string> {
+    // Bước 1: Chuẩn hóa tiêu đề tiếng Việt sang dạng slug cơ sở
     const base = slugifyVietnamese(baseInput);
     let candidate = base;
     let suffix = 2;
+
+    // Bước 2: Tăng dần hậu tố cho tới khi tìm được slug chưa tồn tại
     while (await this.existsBySlug(candidate, excludeStoryId)) {
       candidate = `${base}-${suffix}`;
       suffix += 1;
@@ -58,9 +63,7 @@ export class StoriesRepository {
     return candidate;
   }
 
-  /**
-   * Đếm số yêu cầu đang chờ Admin duyệt của 1 HTX (gồm bài `PENDING` và bài `PUBLISHED` có `pending_payload`).
-   */
+  // Đếm số yêu cầu đang chờ Admin duyệt của 1 HTX (gồm bài `PENDING` và bài `PUBLISHED` có `pending_payload`)
   async countPendingReviewsByCoop(
     coopId: string,
     excludeStoryId?: string,
@@ -77,9 +80,7 @@ export class StoriesRepository {
     return qb.getCount();
   }
 
-  /**
-   * Giải phóng đúng vị trí ghim ưu tiên (`pin_order` 1..3) của HTX nếu bài khác đang giữ vị trí đó.
-   */
+  // Giải phóng đúng vị trí ghim ưu tiên (`pin_order` 1..3) của HTX nếu bài khác đang giữ vị trí đó
   async clearPinOrderSlot(
     coopId: string,
     pinOrder: number,
@@ -97,20 +98,20 @@ export class StoriesRepository {
     await qb.execute();
   }
 
-  /**
-   * Tìm vị trí ghim trống nhỏ nhất (1 -> 2 -> 3) của HTX; nếu đã đầy cả 3 vị trí thì trả về 1 để thay thế.
-   */
+  // Tìm vị trí ghim trống nhỏ nhất (1 -> 2 -> 3) của HTX; nếu đã đầy cả 3 vị trí thì trả về 1 để thay thế
   async findNextAvailablePinOrder(
     coopId: string,
     maxSlots: number,
   ): Promise<number> {
+    // Bước 1: Lấy danh sách các vị trí ghim đang được sử dụng của HTX
     const pinned = await this.storyRepo
       .createQueryBuilder('s')
       .select('s.pin_order', 'pinOrder')
       .where('s.coop_id = :coopId', { coopId })
       .andWhere('s.pin_order IS NOT NULL')
-      .getRawMany<{ pinOrder: number | string }>();
+      .getRawMany<PinnedOrderRawRow>();
 
+    // Bước 2: Duyệt từ 1..maxSlots tìm slot đầu tiên còn trống; nếu đầy hết thì ghi đè slot 1
     const used = new Set(pinned.map((row) => Number(row.pinOrder)));
     for (let slot = 1; slot <= maxSlots; slot += 1) {
       if (!used.has(slot)) return slot;
@@ -118,22 +119,29 @@ export class StoriesRepository {
     return 1;
   }
 
+  // Lưu (insert/update) entity `Story` xuống DB
   save(story: Story): Promise<Story> {
     return this.storyRepo.save(story);
   }
 
+  // Khởi tạo instance entity `Story` trong bộ nhớ từ dữ liệu một phần
   create(partial: Partial<Story>): Story {
     return this.storyRepo.create(partial);
   }
 
+  // Đồng bộ lại toàn bộ danh sách sản phẩm đính kèm của 1 câu chuyện theo đúng thứ tự `sortOrder`
   async replaceStoryProducts(
     storyId: string,
     productIds: string[],
   ): Promise<void> {
+    // Bước 1: Xóa các liên kết cũ trong bảng trung gian `story_products`
     await this.storyProductRepo.delete({ storyId });
+
+    // Bước 2: Loại bỏ ID trùng lặp; nếu danh sách rỗng thì kết thúc
     const uniqueIds = Array.from(new Set(productIds));
     if (uniqueIds.length === 0) return;
 
+    // Bước 3: Chèn lại danh sách mới kèm thứ tự hiển thị tăng dần
     const rows = uniqueIds.map((productId, index) =>
       this.storyProductRepo.create({
         storyId,
@@ -144,13 +152,12 @@ export class StoriesRepository {
     await this.storyProductRepo.save(rows);
   }
 
+  // Tìm hồ sơ Hợp tác xã theo `userId` của tài khoản đang đăng nhập
   findCooperativeByUserId(userId: string): Promise<Cooperative | null> {
     return this.cooperativeRepo.findOne({ where: { userId } });
   }
 
-  /**
-   * Kiểm tra toàn bộ `productIds` có tồn tại (và thuộc đúng `coopId` nếu truyền vào) hay không.
-   */
+  // Kiểm tra danh sách `productIds` có tồn tại (và thuộc đúng `coopId` nếu truyền vào) hay không
   async findValidProducts(
     productIds: string[],
     coopId?: string,

@@ -14,6 +14,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { BatchesModule } from './modules/batches/batches.module.js';
 import { CartModule } from './modules/cart/cart.module.js';
 import { CertificatesModule } from './modules/certificates/certificates.module.js';
+import { CollectionsModule } from './modules/collections/collections.module.js';
 import { CooperativesModule } from './modules/cooperatives/cooperatives.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
@@ -56,6 +57,7 @@ import { UsersModule } from './modules/users/users.module.js';
     AnalyticsModule,
     SearchModule,
     StoriesModule,
+    CollectionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

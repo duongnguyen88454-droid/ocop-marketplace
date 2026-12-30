@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { CollectionsQueryRepository } from '../../collections/repositories/collections-query.repository.js';
 import { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
 import type { UpdateHtxProductDto } from '../dto/update-htx-product.dto.js';
 import { validateAndSortWholesaleTiers } from '../dto/wholesale-tier.dto.js';
@@ -24,6 +25,7 @@ export class UpdateHtxProductUseCase {
     private readonly cooperativesQueryRepository: CooperativesQueryRepository,
     private readonly productsQueryRepository: ProductsQueryRepository,
     private readonly productsCommandRepository: ProductsCommandRepository,
+    private readonly collectionsQueryRepository: CollectionsQueryRepository,
   ) {}
 
   async execute(
@@ -52,6 +54,24 @@ export class UpdateHtxProductUseCase {
       throw new ForbiddenException({
         code: 'PRODUCT_FORBIDDEN',
         message: 'Bạn không có quyền sửa sản phẩm của hợp tác xã khác',
+      });
+    }
+
+    // Khóa toàn bộ chỉnh sửa sản phẩm khi đang ở trạng thái PENDING hoặc APPROVED trong chiến dịch chưa kết thúc
+    const activeLock =
+      await this.collectionsQueryRepository.findActiveLockForProduct(productId);
+    if (activeLock) {
+      const unlockDate = new Date(activeLock.unlockAt).toLocaleDateString(
+        'vi-VN',
+      );
+      const statusText =
+        activeLock.status === 'PENDING'
+          ? 'đang chờ duyệt tham gia'
+          : 'đang tham gia';
+      throw new ConflictException({
+        code: 'PRODUCT_LOCKED_IN_CAMPAIGN',
+        message: `Sản phẩm ${statusText} chiến dịch "${activeLock.collectionTitle}", tạm khóa chỉnh sửa đến hết ngày ${unlockDate}`,
+        details: activeLock,
       });
     }
 

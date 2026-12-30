@@ -29,15 +29,17 @@ export function resolveCertificateStatus(
   return certificate.status;
 }
 
-// Chuyển Entity Product kèm bảng giá sỉ và chứng nhận mới nhất thành HtxProductSummary
+// Chuyển Entity Product kèm bảng giá sỉ, ảnh đại diện và chứng nhận mới nhất thành HtxProductSummary
 export function toHtxProductSummary(
   product: Product,
   tiers: WholesaleTier[],
   latestCertificate: Pick<OcopCertificate, 'status' | 'expiryDate'> | null,
+  thumbnailUrl: string | null = null,
 ): HtxProductSummary {
   return {
     id: product.id,
     name: product.name,
+    thumbnailUrl,
     ocopStar: product.ocopStar,
     ratingAvg: product.ratingAvg,
     soldCount: product.soldCount,

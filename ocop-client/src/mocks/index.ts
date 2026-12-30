@@ -5,11 +5,17 @@ export {
   MOCK_CART_RESPONSE,
   MOCK_PAYMENT_METHODS,
 } from './cart.mock'
+export {
+  type CollectionHolidayPreset,
+  MOCK_COLLECTION_PRESETS,
+  MOCK_COLLECTION_PREVIEW_PRODUCTS,
+} from './collectionPresets.mock'
 export { MOCK_CATALOG_PRODUCTS } from './catalogProducts.mock'
 export { MOCK_HOME_HERO_SLIDES } from './homeHeroSlides.mock'
 export { MOCK_HOME_PRODUCT_TABS } from './homeProducts.mock'
 export { MOCK_HOME_QUICK_LINKS } from './homeQuickLinks.mock'
 export { getMockProductDetail } from './productDetail.mock'
+export { MOCK_PRODUCT_REVIEWS } from './productReviews.mock'
 export {
   getMockCooperativeBestSellers,
   getMockCooperativeProducts,

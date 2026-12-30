@@ -126,6 +126,18 @@ export const SellerStoryEditorPage = lazy(() =>
     default: m.SellerStoryEditorPage,
   })),
 )
+export const SellerCollectionsPage = lazy(() =>
+  import('@/features/collections/pages/SellerCollectionsPage').then((m) => ({
+    default: m.SellerCollectionsPage,
+  })),
+)
+export const SellerCollectionDetailPage = lazy(() =>
+  import('@/features/collections/pages/SellerCollectionDetailPage').then(
+    (m) => ({
+      default: m.SellerCollectionDetailPage,
+    }),
+  ),
+)
 export const SellerWalletPage = lazy(() =>
   import('@/pages/seller/SellerWalletPage').then((m) => ({
     default: m.SellerWalletPage,
@@ -185,6 +197,23 @@ export const AdminStoryReviewPage = lazy(() =>
   import('@/features/stories/pages/AdminStoryReviewPage').then((m) => ({
     default: m.AdminStoryReviewPage,
   })),
+)
+export const AdminCollectionsPage = lazy(() =>
+  import('@/features/collections/pages/AdminCollectionsPage').then((m) => ({
+    default: m.AdminCollectionsPage,
+  })),
+)
+export const AdminCollectionFormPage = lazy(() =>
+  import('@/features/collections/pages/AdminCollectionFormPage').then((m) => ({
+    default: m.AdminCollectionFormPage,
+  })),
+)
+export const AdminCollectionSubmissionsPage = lazy(() =>
+  import('@/features/collections/pages/AdminCollectionSubmissionsPage').then(
+    (m) => ({
+      default: m.AdminCollectionSubmissionsPage,
+    }),
+  ),
 )
 export const AdminMarketingPage = lazy(() =>
   import('@/pages/admin/AdminMarketingPage').then((m) => ({

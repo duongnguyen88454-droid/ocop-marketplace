@@ -1,4 +1,5 @@
 import type { ApprovalStatus } from '../../../common/enums/index.js';
+import type { ProductCampaignLockInfo } from '../../collections/interfaces/collection.interface.js';
 
 export type ProductCertificateStatus =
   | 'PENDING'
@@ -24,6 +25,7 @@ export interface ProductImageItem {
 export interface HtxProductSummary {
   id: string;
   name: string;
+  thumbnailUrl: string | null;
   ocopStar: number | null;
   ratingAvg: number;
   soldCount: number;
@@ -80,4 +82,5 @@ export interface HtxProductLatestCertificate {
  */
 export interface HtxProductDetail extends ProductResponse {
   latestCertificate: HtxProductLatestCertificate | null;
+  campaignLock?: ProductCampaignLockInfo | null;
 }

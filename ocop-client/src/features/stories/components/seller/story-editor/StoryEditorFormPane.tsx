@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { AlertCircleIcon, ClockIcon } from 'lucide-react'
 
+import { CollapsibleSection } from '@/components/ui/collapsible-section'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
@@ -83,7 +84,7 @@ export function StoryEditorFormPane({
           id="story-title"
           value={title}
           onChange={(e) => onTitleChange(e.target.value)}
-          placeholder="Ví dụ: Hành trình hạt Gạo Nàng Hoa 9 từ ruộng lúa Gò Công..."
+          placeholder="Nhập tiêu đề câu chuyện của bạn"
           className="h-11 rounded-xl text-base font-semibold"
         />
       </div>
@@ -131,22 +132,21 @@ export function StoryEditorFormPane({
         </Suspense>
       </div>
 
-      <div className="space-y-2 border-t border-border/70 pt-4">
-        <div className="flex items-baseline justify-between">
-          <Label className="text-xs font-semibold">
-            Sản phẩm OCOP gắn kèm ({selectedProductIds.length}/12)
-          </Label>
-          <span className="text-[11px] text-muted-foreground">
-            Hiển thị ngay cuối bài để khách bấm mua
-          </span>
-        </div>
-
-        <StoryProductSelector
-          products={availableProducts}
-          selectedIds={selectedProductIds}
-          isLoading={isLoadingProducts}
-          onToggle={onToggleProduct}
-        />
+      <div className="border-t border-border/70 pt-3">
+        <CollapsibleSection
+          title={`Sản phẩm OCOP gắn kèm (${selectedProductIds.length}/12)`}
+          defaultOpen
+        >
+          <p className="mb-2.5 text-[11px] text-muted-foreground">
+            Chỉ hiển thị sản phẩm đang mở bán và còn hạn chứng nhận OCOP.
+          </p>
+          <StoryProductSelector
+            products={availableProducts}
+            selectedIds={selectedProductIds}
+            isLoading={isLoadingProducts}
+            onToggle={onToggleProduct}
+          />
+        </CollapsibleSection>
       </div>
     </div>
   )

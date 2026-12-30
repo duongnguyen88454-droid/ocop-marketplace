@@ -23,7 +23,7 @@ export class ListManageStoriesUseCase {
     user: User,
     query: ListManageStoriesQueryDto,
   ): Promise<ManageStoriesResponse> {
-    // 1. NHÁNH HTX (SELLER): Chỉ được xem bài viết của chính HTX mình + đếm hạn mức bài chờ duyệt (x/3) trong 1 lượt SQL
+    // Bước 1: NHÁNH HTX (SELLER) — xác thực HTX đã duyệt (chưa duyệt -> 403), truy vấn bài của chính HTX + đếm hạn mức chờ duyệt (x/3) trong 1 lượt SQL
     if (user.role === Role.HTX) {
       const coop = await this.storiesRepo.findCooperativeByUserId(user.id);
       if (!coop || coop.approvalStatus !== ApprovalStatus.APPROVED) {
@@ -43,7 +43,7 @@ export class ListManageStoriesUseCase {
       };
     }
 
-    // 2. NHÁNH ADMIN: Xem bài viết của tất cả HTX trên sàn (không áp dụng hạn mức pendingReviewCount)
+    // Bước 2: NHÁNH ADMIN — xem bài viết của tất cả HTX trên sàn (không áp dụng hạn mức pendingReviewCount)
     const result = await this.storyQueryRepo.listManage(query);
     return {
       items: result.items,

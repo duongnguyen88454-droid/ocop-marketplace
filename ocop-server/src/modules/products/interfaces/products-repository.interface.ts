@@ -21,6 +21,7 @@ export interface HtxProductsQueryResult {
   total: number;
   tiersByProductId: Map<string, WholesaleTier[]>;
   latestCertByProductId: Map<string, OcopCertificate>;
+  thumbnailByProductId: Map<string, string>;
 }
 
 export interface ProductDetailBundle {

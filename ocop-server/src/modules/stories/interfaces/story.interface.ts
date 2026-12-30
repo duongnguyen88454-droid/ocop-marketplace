@@ -1,9 +1,13 @@
 import type { VietnamRegion } from '../../../common/constants/vietnam-provinces.constant.js';
 import type { PublicProductCard } from '../../products/interfaces/public-product.interface.js';
 
+// Số lượng ảnh tối đa được chèn trong nội dung Markdown của 1 câu chuyện
 export const MAX_STORY_IMAGES = 8;
+// Hạn mức tối đa yêu cầu chờ Admin duyệt cùng lúc cho mỗi Hợp tác xã
 export const MAX_PENDING_REVIEWS_PER_COOP = 3;
+// Số lượng sản phẩm OCOP tối đa được đính kèm vào 1 câu chuyện
 export const MAX_STORY_PRODUCTS = 12;
+// Số lượng vị trí ghim ưu tiên tối đa trên trang cửa hàng của mỗi HTX (#1..#3)
 export const MAX_PIN_ORDER = 3;
 
 export const STORY_STATUSES = [

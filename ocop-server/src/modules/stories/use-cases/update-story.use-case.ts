@@ -24,14 +24,14 @@ import {
  */
 @Injectable()
 export class UpdateStoryUseCase {
-  constructor(private readonly storiesRepo: StoriesRepository) { }
+  constructor(private readonly storiesRepo: StoriesRepository) {}
 
   async execute(
     user: User,
     storyId: string,
     dto: UpdateStoryDto,
   ): Promise<ManageStoryItem> {
-    // 1. Kiểm tra bài viết tồn tại & validate nội dung Markdown nếu có thay đổi
+    // Bước 1: Kiểm tra bài viết tồn tại (không có -> 404) & validate nội dung Markdown nếu có thay đổi (sai chuẩn -> 400)
     const story = await this.storiesRepo.findById(storyId);
     if (!story) {
       throw new NotFoundException('Không tìm thấy câu chuyện');
@@ -41,7 +41,7 @@ export class UpdateStoryUseCase {
       validateStoryMarkdown(dto.content);
     }
 
-    // 2. Phân nhánh xử lý theo vai trò HTX hay ADMIN
+    // Bước 2: Phân nhánh xử lý theo vai trò HTX hay ADMIN
     if (user.role === Role.HTX) {
       return this.updateAsHtx(user, story.id, dto);
     }
@@ -55,7 +55,7 @@ export class UpdateStoryUseCase {
     storyId: string,
     dto: UpdateStoryDto,
   ): Promise<ManageStoryItem> {
-    // 2a. Xác thực HTX đã được duyệt và đúng là chủ sở hữu bài viết
+    // Bước 1: Xác thực HTX đã được duyệt và đúng là chủ sở hữu bài viết (sai quyền -> 403)
     const coop = await this.storiesRepo.findCooperativeByUserId(user.id);
     if (!coop || coop.approvalStatus !== ApprovalStatus.APPROVED) {
       throw new ForbiddenException(
@@ -68,7 +68,7 @@ export class UpdateStoryUseCase {
       throw new ForbiddenException('Bạn không có quyền chỉnh sửa bài viết này');
     }
 
-    // 2b. Xử lý ghim theo thứ tự ưu tiên (pinOrder: 1 | 2 | 3 hoặc null để bỏ ghim)
+    // Bước 2: Xử lý ghim theo thứ tự ưu tiên (pinOrder: 1 | 2 | 3 hoặc null để bỏ ghim; bài chưa PUBLISHED -> 409)
     if (dto.pinOrder !== undefined || dto.isPinned !== undefined) {
       await this.applyPinOrder(story, coop.id, dto);
     }
@@ -87,7 +87,7 @@ export class UpdateStoryUseCase {
       return toManageStoryItem(hydrated ?? story);
     }
 
-    // 2c. Khóa chỉnh sửa khi bài đang ở hàng đợi PENDING (tránh xung đột trong lúc Admin đang đọc duyệt)
+    // Bước 3: Khóa chỉnh sửa khi bài đang ở hàng đợi PENDING (tránh xung đột khi Admin đang duyệt -> 409)
     if (story.status === 'PENDING') {
       throw new ConflictException({
         code: 'STORY_LOCKED_FOR_EDIT',
@@ -95,7 +95,7 @@ export class UpdateStoryUseCase {
       });
     }
 
-    // 2d. Kiểm tra quyền sở hữu danh sách sản phẩm gắn kèm mới (nếu có truyền lên)
+    // Bước 4: Kiểm tra quyền sở hữu danh sách sản phẩm gắn kèm mới nếu có truyền lên (không thuộc HTX -> 403)
     if (dto.productIds !== undefined && dto.productIds.length > 0) {
       const uniqueIds = Array.from(new Set(dto.productIds));
       const owned = await this.storiesRepo.findValidProducts(
@@ -110,7 +110,7 @@ export class UpdateStoryUseCase {
       }
     }
 
-    // 2e. Bài đã PUBLISHED: KHÔNG ghi đè trực tiếp mà lưu bản sửa vào `pendingPayload` để giữ nguyên bài công khai & SEO
+    // Bước 5: Bài đã PUBLISHED — KHÔNG ghi đè trực tiếp mà lưu bản sửa vào `pendingPayload` để giữ nguyên bài công khai & SEO (vượt quota 3 -> 409)
     if (story.status === 'PUBLISHED') {
       // Chỉ kiểm tra quota 3 yêu cầu nếu bài này chưa có pendingPayload từ trước
       if (!story.pendingPayload) {
@@ -148,7 +148,7 @@ export class UpdateStoryUseCase {
       return toManageStoryItem(hydrated ?? story);
     }
 
-    // 2f. Bài ở trạng thái DRAFT hoặc REJECTED: cập nhật trực tiếp nội dung và chuyển sang PENDING nếu bấm Gửi duyệt
+    // Bước 6: Bài ở trạng thái DRAFT hoặc REJECTED — cập nhật trực tiếp nội dung và chuyển sang PENDING nếu bấm Gửi duyệt (vượt quota 3 -> 409)
     if (dto.title !== undefined) story.title = dto.title.trim();
     if (dto.coverImage !== undefined) story.coverImage = dto.coverImage;
     if (dto.content !== undefined) story.content = dto.content;
@@ -182,12 +182,13 @@ export class UpdateStoryUseCase {
     storyId: string,
     dto: UpdateStoryDto,
   ): Promise<ManageStoryItem> {
+    // Bước 1: Tìm bài viết cần cập nhật (không tồn tại -> 404)
     const story = await this.storiesRepo.findById(storyId);
     if (!story) {
       throw new NotFoundException('Không tìm thấy câu chuyện');
     }
 
-    // Kiểm tra danh sách sản phẩm gắn kèm có tồn tại trên sàn
+    // Bước 2: Kiểm tra danh sách sản phẩm gắn kèm có tồn tại trên sàn (không hợp lệ -> 403)
     if (dto.productIds !== undefined && dto.productIds.length > 0) {
       const uniqueIds = Array.from(new Set(dto.productIds));
       const valid = await this.storiesRepo.findValidProducts(uniqueIds);
@@ -196,7 +197,7 @@ export class UpdateStoryUseCase {
       }
     }
 
-    // Cập nhật từng trường Admin gửi lên (không đụng slug để bảo toàn SEO)
+    // Bước 3: Cập nhật từng trường Admin gửi lên (không đụng slug để bảo toàn SEO)
     if (dto.title !== undefined) story.title = dto.title.trim();
     if (dto.coverImage !== undefined) story.coverImage = dto.coverImage;
     if (dto.content !== undefined) story.content = dto.content;
@@ -220,6 +221,7 @@ export class UpdateStoryUseCase {
       await this.applyPinOrder(story, story.coopId, dto);
     }
 
+    // Bước 4: Lưu bài viết, đồng bộ lại sản phẩm đính kèm và trả về response chuẩn
     await this.storiesRepo.save(story);
     if (dto.productIds !== undefined) {
       await this.storiesRepo.replaceStoryProducts(story.id, dto.productIds);
@@ -229,10 +231,7 @@ export class UpdateStoryUseCase {
     return toManageStoryItem(hydrated ?? story);
   }
 
-  /**
-   * Áp dụng vị trí ghim ưu tiên (#1, #2, #3) cho bài viết PUBLISHED và đồng bộ cờ `isPinned`.
-   * Nếu vị trí đó đang có bài khác của cùng HTX giữ -> tự động gỡ vị trí của bài cũ.
-   */
+  // Áp dụng vị trí ghim ưu tiên (#1, #2, #3) cho bài PUBLISHED và đồng bộ `isPinned`; nếu slot đã có bài khác của cùng HTX -> tự gỡ bài cũ (bài chưa PUBLISHED -> 409)
   private async applyPinOrder(
     story: { id: string; status: string; isPinned: boolean; pinOrder: number | null },
     coopId: string,

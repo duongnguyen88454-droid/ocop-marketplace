@@ -97,14 +97,19 @@ export function useStoryEditor(storyId?: string) {
 
   useEffect(() => {
     let active = true
-    void getHtxProducts({ page: 1, limit: 50 })
+    void getHtxProducts({
+      page: 1,
+      limit: 50,
+      isActive: true,
+      certificateStatus: 'APPROVED',
+    })
       .then((res) => {
         if (!active) return
         setAvailableProducts(
           res.items.map((p) => ({
             id: p.id,
             name: p.name,
-            thumbnailUrl: null,
+            thumbnailUrl: p.thumbnailUrl ?? null,
             minUnitPrice:
               p.tiers.length > 0
                 ? Math.min(...p.tiers.map((tier) => tier.unitPrice))
