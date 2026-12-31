@@ -4002,7 +4002,7 @@ paths:
       tags:
       - Marketing & thống kê
       summary: Admin xem danh sách chiến dịch / bộ sưu tập
-      description: '**Vai trò:** ADMIN. Trả kèm trạng thái tính động (`OPEN`, `UPCOMING`, `LIVE`, `ENDED`, `DISABLED`).'
+      description: '**Vai trò:** ADMIN. Trả kèm trạng thái tính động 7 giai đoạn (`DRAFT`, `UPCOMING`, `OPEN`, `SCHEDULED`, `LIVE`, `ENDED`, `DISABLED`).'
       parameters:
       - name: status
         in: query
@@ -4083,6 +4083,9 @@ paths:
                 minAvailableStock:
                   type: integer
                   nullable: true
+                isActive:
+                  type: boolean
+                  default: false
               required: [title, registrationStart, registrationDeadline, startDate, endDate]
       responses:
         '201':
@@ -4104,11 +4107,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
   /admin/collections/{collectionId}:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Admin xem chi tiết 1 chiến dịch / bộ sưu tập
+      description: '**Vai trò:** ADMIN. Trả đầy đủ cấu hình, trạng thái động 7 giai đoạn và bộ đếm `pendingCount` / `approvedCount`.'
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCollectionItem'
+        '404':
+          description: Không tìm thấy chiến dịch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     patch:
       tags:
       - Marketing & thống kê
       summary: Admin cập nhật chiến dịch hoặc bật/tắt isActive
-      description: '**Vai trò:** ADMIN. Khóa sửa các tiêu chí tham gia nếu đã có HTX nộp sản phẩm.'
+      description: '**Vai trò:** ADMIN. Chưa có SP tham gia được sửa tự do ngày & tiêu chí; đã có SP tham gia thì khóa tiêu chí & mốc bắt đầu (`409`), chỉ cho phép gia hạn `registrationDeadline` / `endDate`.'
       parameters:
       - name: collectionId
         in: path
@@ -4127,11 +4155,35 @@ paths:
                   type: string
                 description:
                   type: string
+                  nullable: true
                 bannerUrl:
                   type: string
                   nullable: true
+                seasonTag:
+                  $ref: '#/components/schemas/CollectionSeasonTag'
                 priority:
                   type: integer
+                registrationStart:
+                  type: string
+                  format: date-time
+                registrationDeadline:
+                  type: string
+                  format: date-time
+                startDate:
+                  type: string
+                  format: date-time
+                endDate:
+                  type: string
+                  format: date-time
+                maxProductsPerCoop:
+                  type: integer
+                minOcopStar:
+                  type: integer
+                  enum: [3, 4, 5]
+                  nullable: true
+                minAvailableStock:
+                  type: integer
+                  nullable: true
                 isActive:
                   type: boolean
       responses:
@@ -4141,12 +4193,97 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminCollectionItem'
+        '400':
+          description: Mốc thời gian không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Không tìm thấy chiến dịch
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '409':
+          description: Tiêu chí hoặc lịch trình đã bị khóa do có HTX đăng ký
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - Marketing & thống kê
+      summary: Admin xóa chiến dịch Nháp
+      description: '**Vai trò:** ADMIN. Chỉ cho xóa khi chiến dịch chưa từng kích hoạt (`publishedAt === null`) và chưa có sản phẩm nào đăng ký.'
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Xóa thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  deleted:
+                    type: boolean
+                required: [id, deleted]
+        '404':
+          description: Không tìm thấy chiến dịch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Chiến dịch đã mở hoặc đã có sản phẩm đăng ký nên không thể xóa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/collections/{collectionId}/products/reorder:
+    patch:
+      tags:
+      - Marketing & thống kê
+      summary: Admin sắp xếp thứ tự hiển thị sản phẩm đã duyệt trong chiến dịch
+      description: '**Vai trò:** ADMIN. Cập nhật hàng loạt `sortOrder` theo thứ tự mảng `productIds`.'
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                productIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+              required: [productIds]
+      responses:
+        '200':
+          description: Cập nhật thứ tự thành công
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CollectionSubmissionItem'
   /admin/collections/{collectionId}/submissions:
     get:
       tags:
@@ -4216,6 +4353,12 @@ paths:
                 $ref: '#/components/schemas/CollectionSubmissionItem'
         '400':
           description: Thiếu lý do từ chối hoặc sản phẩm không còn đạt tiêu chí tồn kho/OCOP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Sản phẩm đã bị HTX tự rút (`WITHDRAWN`) nên không thể kiểm duyệt
           content:
             application/json:
               schema:
@@ -5783,10 +5926,10 @@ components:
         required: [status, hasPendingEdit, createdAt, updatedAt]
     CollectionSeasonTag:
       type: string
-      enum: [TET, TRUNG_THU, HE, MUA_VU]
+      maxLength: 50
     CollectionComputedStatus:
       type: string
-      enum: [OPEN, UPCOMING, LIVE, ENDED, DISABLED]
+      enum: [DRAFT, UPCOMING, OPEN, SCHEDULED, LIVE, ENDED, DISABLED]
     CollectionSubmissionStatus:
       type: string
       enum: [PENDING, APPROVED, REJECTED, WITHDRAWN]
@@ -5834,9 +5977,6 @@ components:
                   format: uuid
                 sortOrder:
                   type: integer
-                stockStatus:
-                  type: string
-                  enum: [AVAILABLE, BELOW_MOQ, OUT_OF_STOCK]
         required: [products]
     AdminCollectionItem:
       allOf:
@@ -5859,13 +5999,17 @@ components:
             nullable: true
           isActive:
             type: boolean
+          publishedAt:
+            type: string
+            format: date-time
+            nullable: true
           computedStatus:
             $ref: '#/components/schemas/CollectionComputedStatus'
           pendingCount:
             type: integer
           approvedCount:
             type: integer
-        required: [registrationStart, registrationDeadline, maxProductsPerCoop, isActive, computedStatus]
+        required: [registrationStart, registrationDeadline, maxProductsPerCoop, isActive, publishedAt, computedStatus]
     CollectionSubmissionItem:
       type: object
       properties:

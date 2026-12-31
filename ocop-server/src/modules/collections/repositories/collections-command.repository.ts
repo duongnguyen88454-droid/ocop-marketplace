@@ -12,7 +12,10 @@ import { Product } from '../../products/entities/product.entity.js';
 import type { ReviewCollectionProductDto } from '../dto/review-collection-product.dto.js';
 import { CollectionProduct } from '../entities/collection-product.entity.js';
 import { Collection } from '../entities/collection.entity.js';
-import type { CollectionSubmissionItem } from '../interfaces/collection.interface.js';
+import type {
+  CollectionSubmissionItem,
+  DeletedCollectionResult,
+} from '../interfaces/collection.interface.js';
 import type {
   CreateCollectionInput,
   EligibilityRawRow,
@@ -34,12 +37,9 @@ export class CollectionsCommandRepository {
     private readonly queryRepo: CollectionsQueryRepository,
   ) {}
 
-  // Tạo mới bản ghi chiến dịch với trạng thái mặc định isActive = true
+  // Tạo mới bản ghi chiến dịch (hỗ trợ cả Nháp isActive = false lẫn kích hoạt ngay isActive = true)
   async create(input: CreateCollectionInput): Promise<Collection> {
-    const entity = this.collectionRepo.create({
-      ...input,
-      isActive: true,
-    });
+    const entity = this.collectionRepo.create(input);
     return this.collectionRepo.save(entity);
   }
 
@@ -56,10 +56,76 @@ export class CollectionsCommandRepository {
     if (patch.title !== undefined) existing.title = patch.title;
     if (patch.description !== undefined) existing.description = patch.description;
     if (patch.bannerUrl !== undefined) existing.bannerUrl = patch.bannerUrl;
+    if (patch.seasonTag !== undefined) existing.seasonTag = patch.seasonTag;
     if (patch.priority !== undefined) existing.priority = patch.priority;
+    if (patch.registrationStart !== undefined) {
+      existing.registrationStart = patch.registrationStart;
+    }
+    if (patch.registrationDeadline !== undefined) {
+      existing.registrationDeadline = patch.registrationDeadline;
+    }
+    if (patch.startDate !== undefined) existing.startDate = patch.startDate;
+    if (patch.endDate !== undefined) existing.endDate = patch.endDate;
+    if (patch.maxProductsPerCoop !== undefined) {
+      existing.maxProductsPerCoop = patch.maxProductsPerCoop;
+    }
+    if (patch.minOcopStar !== undefined) existing.minOcopStar = patch.minOcopStar;
+    if (patch.minAvailableStock !== undefined) {
+      existing.minAvailableStock = patch.minAvailableStock;
+    }
     if (patch.isActive !== undefined) existing.isActive = patch.isActive;
+    if (patch.publishedAt !== undefined) existing.publishedAt = patch.publishedAt;
 
     return this.collectionRepo.save(existing);
+  }
+
+  /**
+   * Xóa chiến dịch Nháp trong Transaction có khóa `pessimistic_write` (FOR UPDATE):
+   * - Không tồn tại -> 404.
+   * - Đã từng mở kích hoạt (`publishedAt !== null`) hoặc đã phát sinh đăng ký sản phẩm -> 409.
+   */
+  async deleteDraftInTransaction(
+    collectionId: string,
+  ): Promise<DeletedCollectionResult> {
+    await this.dataSource.transaction(async (manager) => {
+      // Bước 1: Khóa ghi trên dòng chiến dịch để tránh HTX kịp nộp sản phẩm song song
+      const collection = await manager.findOne(Collection, {
+        where: { id: collectionId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!collection) {
+        throw new NotFoundException({
+          code: 'COLLECTION_NOT_FOUND',
+          message: 'Không tìm thấy chiến dịch',
+        });
+      }
+
+      // Bước 2: Chặn xóa nếu chiến dịch đã từng kích hoạt (409 -> yêu cầu tắt thay vì xóa)
+      if (collection.publishedAt !== null || collection.isActive) {
+        throw new ConflictException({
+          code: 'COLLECTION_NOT_DELETABLE',
+          message:
+            'Chỉ có thể xóa chiến dịch ở trạng thái Nháp; chiến dịch đã mở vui lòng tạm tắt',
+        });
+      }
+
+      // Bước 3: Chặn xóa nếu đã có bản ghi đăng ký sản phẩm gắn với chiến dịch (409)
+      const submissionCount = await manager.count(CollectionProduct, {
+        where: { collectionId },
+      });
+      if (submissionCount > 0) {
+        throw new ConflictException({
+          code: 'COLLECTION_HAS_SUBMISSIONS',
+          message:
+            'Không thể xóa chiến dịch đã có lịch sử đăng ký sản phẩm từ Hợp tác xã',
+        });
+      }
+
+      // Bước 4: Xóa bản ghi chiến dịch Nháp
+      await manager.delete(Collection, { id: collectionId });
+    });
+
+    return { id: collectionId, deleted: true };
   }
 
   /**
@@ -328,6 +394,15 @@ export class CollectionsCommandRepository {
         });
       }
 
+      // Bước 1b: Chặn kiểm duyệt lại sản phẩm mà HTX đã tự rút khỏi chiến dịch (409)
+      if (submission.status === 'WITHDRAWN') {
+        throw new ConflictException({
+          code: 'SUBMISSION_ALREADY_WITHDRAWN',
+          message:
+            'Hợp tác xã đã rút sản phẩm này khỏi chiến dịch nên không thể kiểm duyệt',
+        });
+      }
+
       // Bước 2a: Nhánh REJECT -> bắt buộc có rejectReason (400), chuyển REJECTED để mở khóa sản phẩm
       if (dto.action === 'REJECT') {
         const reason = dto.rejectReason?.trim();
@@ -466,6 +541,56 @@ export class CollectionsCommandRepository {
         message: `Tồn kho khả dụng của "${row.product_name}" (${availableStock}) chưa đạt mức tối thiểu (${requiredStock})`,
       });
     }
+  }
+
+  /**
+   * Admin cập nhật hàng loạt thứ tự hiển thị (`sort_order`) cho các sản phẩm đã APPROVED trong 1 chiến dịch
+   * (sản phẩm đứng ở vị trí 0, 1, 2 sẽ hiển thị ở khu Tiêu điểm trên trang sự kiện).
+   */
+  async reorderApprovedProducts(
+    collectionId: string,
+    productIds: string[],
+  ): Promise<CollectionSubmissionItem[]> {
+    const uniqueIds = Array.from(new Set(productIds));
+
+    await this.dataSource.transaction(async (manager) => {
+      // Bước 1: Kiểm tra chiến dịch tồn tại (không có -> 404)
+      const collection = await manager.findOne(Collection, {
+        where: { id: collectionId },
+      });
+      if (!collection) {
+        throw new NotFoundException({
+          code: 'COLLECTION_NOT_FOUND',
+          message: 'Không tìm thấy chiến dịch',
+        });
+      }
+
+      // Bước 2: Tải các bản ghi APPROVED cần sắp xếp trong chiến dịch
+      const approvedRows = await manager.find(CollectionProduct, {
+        where: {
+          collectionId,
+          status: 'APPROVED',
+          productId: In(uniqueIds),
+        },
+      });
+      const rowByProductId = new Map(approvedRows.map((r) => [r.productId, r]));
+
+      // Bước 3: Gán lại `sortOrder` theo đúng chỉ số trong mảng Admin gửi lên và lưu 1 lượt batch save
+      const toSave: CollectionProduct[] = [];
+      for (let index = 0; index < uniqueIds.length; index += 1) {
+        const row = rowByProductId.get(uniqueIds[index]);
+        if (row) {
+          row.sortOrder = index;
+          toSave.push(row);
+        }
+      }
+
+      if (toSave.length > 0) {
+        await manager.save(CollectionProduct, toSave);
+      }
+    });
+
+    return this.queryRepo.listSubmissions(collectionId, 'APPROVED');
   }
 }
 

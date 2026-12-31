@@ -7,7 +7,6 @@ import { CollectionProduct } from '../entities/collection-product.entity.js';
 import { Collection } from '../entities/collection.entity.js';
 import type {
   AdminCollectionItem,
-  CollectionStockStatus,
   CollectionSubmissionItem,
   CollectionSubmissionStatus,
   HtxCollectionItem,
@@ -23,7 +22,6 @@ import type {
   SubmissionRawRow,
 } from '../interfaces/collections-repository.interface.js';
 import {
-  resolveCollectionStockStatus,
   toAdminCollectionItem,
   toCollectionSubmissionItem,
   toIsoDateString,
@@ -131,9 +129,9 @@ export class CollectionsQueryRepository {
     return map;
   }
 
-  // Lấy danh sách chiến dịch đang LIVE trên sàn công khai (chỉ giữ chiến dịch có ít nhất 1 sản phẩm APPROVED)
+  // Lấy danh sách chiến dịch đang LIVE trên sàn công khai (chỉ giữ chiến dịch có ít nhất 1 sản phẩm APPROVED đang còn hàng)
   async listPublicLive(): Promise<PublicCollectionSummary[]> {
-    // Bước 1: Lọc các chiến dịch đang bật và nằm trong khoảng [startDate, endDate), sắp xếp theo độ ưu tiên
+    // Bước 1: Lọc chiến dịch đang bật & trong khung giờ LIVE kèm số sản phẩm APPROVED còn tồn kho khả dụng (1 lượt SQL)
     const now = new Date();
     const collections = await this.collectionRepo
       .createQueryBuilder('c')
@@ -144,23 +142,51 @@ export class CollectionsQueryRepository {
       .addOrderBy('c.startDate', 'DESC')
       .getMany();
 
-    // Bước 2: Đếm số sản phẩm đã duyệt cho từng chiến dịch và lọc bỏ chiến dịch rỗng
-    const counts = await this.getCountsByCollectionIds(
-      collections.map((c) => c.id),
-    );
+    if (collections.length === 0) return [];
+
+    // Bước 2: Đếm số sản phẩm APPROVED đang mở bán và còn lô hàng chưa hết hạn cho từng chiến dịch
+    const ids = collections.map((c) => c.id);
+    const availableCountRows = (await this.collectionRepo.manager.query(
+      `
+      SELECT
+        cp.collection_id,
+        COUNT(*)::int AS available_count
+      FROM collection_products cp
+      INNER JOIN products p ON p.id = cp.product_id
+      INNER JOIN cooperatives coop ON coop.id = p.coop_id
+      WHERE cp.collection_id = ANY($1::uuid[])
+        AND cp.status = 'APPROVED'
+        AND p.is_active = true
+        AND coop.approval_status = $2
+        AND EXISTS (
+          SELECT 1
+          FROM product_batches pb
+          WHERE pb.product_id = p.id
+            AND pb.remaining_qty > 0
+            AND pb.expiry_date >= CURRENT_DATE
+        )
+      GROUP BY cp.collection_id
+      `,
+      [ids, ApprovalStatus.APPROVED],
+    )) as Array<{ collection_id: string; available_count: number }>;
+
+    const countMap = new Map<string, number>();
+    for (const row of availableCountRows) {
+      countMap.set(row.collection_id, Number(row.available_count ?? 0));
+    }
 
     return collections
       .map((c) => ({
         collection: c,
-        approvedCount: counts.get(c.id)?.approvedCount ?? 0,
+        availableCount: countMap.get(c.id) ?? 0,
       }))
-      .filter((item) => item.approvedCount > 0)
+      .filter((item) => item.availableCount > 0)
       .map((item) =>
-        toPublicCollectionSummary(item.collection, item.approvedCount),
+        toPublicCollectionSummary(item.collection, item.availableCount),
       );
   }
 
-  // Lấy chi tiết 1 chiến dịch đang LIVE theo slug kèm danh sách sản phẩm đã duyệt (chỉ lấy sản phẩm active thuộc HTX đã duyệt)
+  // Lấy chi tiết 1 chiến dịch đang LIVE theo slug kèm sản phẩm APPROVED còn hàng (hết hàng tự ẩn, bổ sung lô tự hiện lại theo đúng sort_order)
   async findPublicDetailBySlug(
     slug: string,
   ): Promise<PublicCollectionDetail | null> {
@@ -176,7 +202,7 @@ export class CollectionsQueryRepository {
 
     if (!collection) return null;
 
-    // Bước 2: Truy vấn các sản phẩm APPROVED kèm ảnh bìa, giá sỉ thấp nhất, MOQ và tồn kho khả dụng (chưa hết hạn)
+    // Bước 2: Truy vấn các sản phẩm APPROVED còn tồn kho khả dụng (tự ẩn sản phẩm hết hàng, sắp đúng thứ tự `sort_order` Admin cấu hình)
     const rows = (await this.collectionRepo.manager.query(
       `
       SELECT
@@ -217,46 +243,37 @@ export class CollectionsQueryRepository {
         AND cp.status = 'APPROVED'
         AND p.is_active = true
         AND c.approval_status = $2
+        AND EXISTS (
+          SELECT 1
+          FROM product_batches pb
+          WHERE pb.product_id = p.id
+            AND pb.remaining_qty > 0
+            AND pb.expiry_date >= CURRENT_DATE
+        )
       ORDER BY cp.sort_order ASC, cp.submitted_at ASC
       `,
       [collection.id, ApprovalStatus.APPROVED],
     )) as PublicCollectionProductRawRow[];
 
-    // Bước 3: Map sang PublicCollectionProductItem và gán nhãn stockStatus (AVAILABLE / BELOW_MOQ / OUT_OF_STOCK)
-    const mapped: PublicCollectionProductItem[] = rows.map((row) => {
-      const availableStock = Number(row.available_stock ?? 0);
-      const moq = Number(row.moq ?? 1);
-      return {
-        productId: row.id,
-        id: row.id,
-        name: row.name,
-        thumbnailUrl: row.thumbnail_url,
-        coopId: row.coop_id,
-        cooperativeName: row.cooperative_name,
-        provinceCode: row.province_code,
-        ocopStar: row.ocop_star ?? 3,
-        ratingAvg: Number(row.rating_avg ?? 0),
-        soldCount: Number(row.sold_count ?? 0),
-        isPerishable: row.is_perishable,
-        weightKg: Number(row.weight_kg ?? 0),
-        minUnitPrice: Number(row.min_unit_price ?? 0),
-        moq,
-        availableStock,
-        sortOrder: Number(row.sort_order ?? 0),
-        stockStatus: resolveCollectionStockStatus(availableStock, moq),
-      };
-    });
-
-    // Bước 4: Đẩy sản phẩm AVAILABLE lên đầu, BELOW_MOQ / OUT_OF_STOCK xuống cuối; cùng nhóm giữ nguyên sortOrder
-    const orderWeight: Record<CollectionStockStatus, number> = {
-      AVAILABLE: 0,
-      BELOW_MOQ: 1,
-      OUT_OF_STOCK: 2,
-    };
-    mapped.sort((a, b) => {
-      const diff = orderWeight[a.stockStatus] - orderWeight[b.stockStatus];
-      return diff !== 0 ? diff : a.sortOrder - b.sortOrder;
-    });
+    // Bước 3: Map sang PublicCollectionProductItem giữ nguyên đúng thứ tự `sort_order` Admin sắp xếp
+    const mapped: PublicCollectionProductItem[] = rows.map((row) => ({
+      productId: row.id,
+      id: row.id,
+      name: row.name,
+      thumbnailUrl: row.thumbnail_url,
+      coopId: row.coop_id,
+      cooperativeName: row.cooperative_name,
+      provinceCode: row.province_code,
+      ocopStar: row.ocop_star ?? 3,
+      ratingAvg: Number(row.rating_avg ?? 0),
+      soldCount: Number(row.sold_count ?? 0),
+      isPerishable: row.is_perishable,
+      weightKg: Number(row.weight_kg ?? 0),
+      minUnitPrice: Number(row.min_unit_price ?? 0),
+      moq: Number(row.moq ?? 1),
+      availableStock: Number(row.available_stock ?? 0),
+      sortOrder: Number(row.sort_order ?? 0),
+    }));
 
     return {
       ...toPublicCollectionSummary(collection, mapped.length),

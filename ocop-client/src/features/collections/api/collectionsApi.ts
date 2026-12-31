@@ -13,6 +13,7 @@ import type {
   CollectionSubmissionItem,
   CollectionSubmissionStatus,
   CreateCollectionPayload,
+  DeletedCollectionResult,
   HtxCollectionItem,
   ListAdminCollectionsParams,
   PublicCollectionDetail,
@@ -108,6 +109,21 @@ export function getAdminCollections(
   )
 }
 
+export function getAdminCollectionDetail(
+  collectionId: string,
+): Promise<AdminCollectionItem> {
+  return fetchWithCache(
+    cacheKeys.collections.adminDetail(collectionId),
+    async () => {
+      const { data } = await customizeAxios.get<AdminCollectionItem>(
+        `/admin/collections/${collectionId}`,
+      )
+      return data
+    },
+    CACHE_TTL.MANAGE_DEFAULT,
+  )
+}
+
 export async function createAdminCollection(
   payload: CreateCollectionPayload,
 ): Promise<AdminCollectionItem> {
@@ -126,6 +142,16 @@ export async function updateAdminCollection(
   const { data } = await customizeAxios.patch<AdminCollectionItem>(
     `/admin/collections/${collectionId}`,
     payload,
+  )
+  invalidateCache(CACHE_PREFIX.COLLECTIONS)
+  return data
+}
+
+export async function deleteAdminCollection(
+  collectionId: string,
+): Promise<DeletedCollectionResult> {
+  const { data } = await customizeAxios.delete<DeletedCollectionResult>(
+    `/admin/collections/${collectionId}`,
   )
   invalidateCache(CACHE_PREFIX.COLLECTIONS)
   return data
@@ -159,5 +185,17 @@ export async function reviewAdminCollectionProduct(
   )
   invalidateCache(CACHE_PREFIX.COLLECTIONS)
   invalidateCache(CACHE_PREFIX.HTX_PRODUCTS)
+  return data
+}
+
+export async function reorderAdminCollectionProducts(
+  collectionId: string,
+  productIds: string[],
+): Promise<CollectionSubmissionItem[]> {
+  const { data } = await customizeAxios.patch<CollectionSubmissionItem[]>(
+    `/admin/collections/${collectionId}/products/reorder`,
+    { productIds },
+  )
+  invalidateCache(CACHE_PREFIX.COLLECTIONS)
   return data
 }

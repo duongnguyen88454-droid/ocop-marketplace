@@ -12,17 +12,19 @@ import { CollectionsQueryRepository } from '../repositories/collections-query.re
 
 /**
  * Use Case: Admin tạo chiến dịch / bộ sưu tập mới (`POST /api/v1/admin/collections`).
- * Validate mốc thời gian: `registrationStart <= registrationDeadline < startDate < endDate` và `slug` duy nhất.
+ * - Validate thứ tự mốc thời gian: `registrationStart <= registrationDeadline < startDate < endDate` và `endDate > NOW()`.
+ * - Hỗ trợ lưu Nháp (`isActive = false`, `publishedAt = null`) hoặc kích hoạt ngay (`isActive = true`, `publishedAt = NOW()`).
  */
 @Injectable()
 export class CreateCollectionUseCase {
   constructor(
     private readonly queryRepo: CollectionsQueryRepository,
     private readonly commandRepo: CollectionsCommandRepository,
-  ) { }
+  ) {}
 
   async execute(dto: CreateCollectionDto): Promise<AdminCollectionItem> {
-    // Bước 1: Parse và kiểm tra thứ tự mốc thời gian bắt buộc (vi phạm -> 400)
+    // Bước 1: Parse và kiểm tra thứ tự mốc thời gian + không cho tạo chiến dịch đã kết thúc trong quá khứ (vi phạm -> 400)
+    const now = new Date();
     const registrationStart = new Date(dto.registrationStart);
     const registrationDeadline = new Date(dto.registrationDeadline);
     const startDate = new Date(dto.startDate);
@@ -35,8 +37,14 @@ export class CreateCollectionUseCase {
     ) {
       throw new BadRequestException({
         code: 'INVALID_COLLECTION_DATES',
-        message:
-          'Mốc thời gian thiết lập không hợp lệ',
+        message: 'Mốc thời gian thiết lập không hợp lệ',
+      });
+    }
+
+    if (endDate <= now) {
+      throw new BadRequestException({
+        code: 'INVALID_COLLECTION_DATES',
+        message: 'Thời điểm kết thúc chiến dịch phải lớn hơn thời điểm hiện tại',
       });
     }
 
@@ -57,13 +65,14 @@ export class CreateCollectionUseCase {
       });
     }
 
-    // Bước 4: Lưu chiến dịch mới với các giá trị mặc định và ánh xạ sang chuẩn AdminCollectionItem
+    // Bước 4: Lưu chiến dịch mới (mặc định Lưu nháp `isActive = false`; nếu kích hoạt ngay thì chốt `publishedAt = now`)
+    const isActive = dto.isActive ?? false;
     const saved = await this.commandRepo.create({
       slug,
       title: dto.title.trim(),
       description: dto.description?.trim() || null,
       bannerUrl: dto.bannerUrl?.trim() || null,
-      seasonTag: dto.seasonTag ?? 'MUA_VU',
+      seasonTag: dto.seasonTag?.trim() || 'Mùa vụ',
       priority: dto.priority ?? 0,
       registrationStart,
       registrationDeadline,
@@ -72,8 +81,10 @@ export class CreateCollectionUseCase {
       maxProductsPerCoop: dto.maxProductsPerCoop ?? 3,
       minOcopStar: dto.minOcopStar ?? null,
       minAvailableStock: dto.minAvailableStock ?? null,
+      isActive,
+      publishedAt: isActive ? now : null,
     });
 
-    return toAdminCollectionItem(saved, { pendingCount: 0, approvedCount: 0 });
+    return toAdminCollectionItem(saved, { pendingCount: 0, approvedCount: 0 }, now);
   }
 }

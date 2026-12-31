@@ -1,8 +1,10 @@
-export type CollectionSeasonTag = 'TET' | 'TRUNG_THU' | 'HE' | 'MUA_VU';
+export type CollectionSeasonTag = string;
 
 export type CollectionComputedStatus =
-  | 'OPEN'
+  | 'DRAFT'
   | 'UPCOMING'
+  | 'OPEN'
+  | 'SCHEDULED'
   | 'LIVE'
   | 'ENDED'
   | 'DISABLED';
@@ -12,8 +14,6 @@ export type CollectionSubmissionStatus =
   | 'APPROVED'
   | 'REJECTED'
   | 'WITHDRAWN';
-
-export type CollectionStockStatus = 'AVAILABLE' | 'BELOW_MOQ' | 'OUT_OF_STOCK';
 
 export type CollectionReviewAction = 'APPROVE' | 'REJECT';
 
@@ -47,7 +47,6 @@ export interface PublicCollectionProductItem {
   moq: number;
   availableStock: number;
   sortOrder: number;
-  stockStatus: CollectionStockStatus;
 }
 
 export interface PublicCollectionDetail extends PublicCollectionSummary {
@@ -61,9 +60,15 @@ export interface AdminCollectionItem extends PublicCollectionSummary {
   minOcopStar: number | null;
   minAvailableStock: number | null;
   isActive: boolean;
+  publishedAt: string | null;
   computedStatus: CollectionComputedStatus;
   pendingCount: number;
   approvedCount: number;
+}
+
+export interface DeletedCollectionResult {
+  id: string;
+  deleted: true;
 }
 
 export interface CollectionSubmissionItem {
@@ -91,4 +96,3 @@ export interface ProductCampaignLockInfo {
   status: 'PENDING' | 'APPROVED';
   unlockAt: string;
 }
-

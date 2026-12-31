@@ -1,5 +1,4 @@
 import {
-  ArchiveIcon,
   ArrowLeftIcon,
   CheckCircle2Icon,
   EyeIcon,
@@ -24,6 +23,7 @@ interface AdminStoryReviewTopBarProps {
   onApprove: () => void
   onReject: () => void
   onArchive: () => void
+  onUnarchive: () => void
 }
 
 // Thanh công cụ cố định trên cùng của trang Biên tập & Kiểm duyệt bài viết dành cho Admin
@@ -36,6 +36,7 @@ export function AdminStoryReviewTopBar({
   onApprove,
   onReject,
   onArchive,
+  onUnarchive,
 }: AdminStoryReviewTopBarProps) {
   return (
     <header className="sticky top-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border/50 bg-card px-5 py-3">
@@ -78,7 +79,18 @@ export function AdminStoryReviewTopBar({
           )}
         </Button>
 
-        {status !== 'ARCHIVED' && (
+        {status === 'ARCHIVED' ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isSubmitting}
+            onClick={onUnarchive}
+          >
+            <EyeIcon className="size-4" />
+            <span>Bỏ ẩn bài viết</span>
+          </Button>
+        ) : (
           <Button
             type="button"
             variant="outline"
@@ -86,8 +98,8 @@ export function AdminStoryReviewTopBar({
             disabled={isSubmitting}
             onClick={onArchive}
           >
-            <ArchiveIcon className="size-4" />
-            <span>Lưu trữ</span>
+            <EyeOffIcon className="size-4" />
+            <span>Ẩn bài viết</span>
           </Button>
         )}
 

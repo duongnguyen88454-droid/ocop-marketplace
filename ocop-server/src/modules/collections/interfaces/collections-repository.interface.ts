@@ -17,14 +17,25 @@ export interface CreateCollectionInput {
   maxProductsPerCoop: number;
   minOcopStar: number | null;
   minAvailableStock: number | null;
+  isActive: boolean;
+  publishedAt: Date | null;
 }
 
 export interface UpdateCollectionInput {
   title?: string;
   description?: string | null;
   bannerUrl?: string | null;
+  seasonTag?: CollectionSeasonTag;
   priority?: number;
+  registrationStart?: Date;
+  registrationDeadline?: Date;
+  startDate?: Date;
+  endDate?: Date;
+  maxProductsPerCoop?: number;
+  minOcopStar?: number | null;
+  minAvailableStock?: number | null;
   isActive?: boolean;
+  publishedAt?: Date | null;
 }
 
 export interface EligibilityRawRow {

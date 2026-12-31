@@ -33,7 +33,7 @@ const STATUS_META: Record<
     textClass: 'text-destructive',
   },
   ARCHIVED: {
-    label: 'Đã lưu trữ',
+    label: 'Đã ẩn',
     dotClass: 'bg-muted-foreground/50',
     textClass: 'text-muted-foreground',
   },

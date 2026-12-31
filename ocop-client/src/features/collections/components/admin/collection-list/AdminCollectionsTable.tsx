@@ -1,10 +1,9 @@
 import { useMemo } from 'react'
 import { MegaphoneIcon, PlusIcon } from 'lucide-react'
-import { Link } from 'react-router'
 
 import { ResponsiveDataTable } from '@/components/data-table'
 import { ListRowsSkeleton } from '@/components/skeletons'
-import { PaginationBar } from '@/components/ui/pagination-bar'
+import { Button } from '@/components/ui/button'
 
 import type { AdminCollectionItem } from '../../../types/collection.types'
 import { buildAdminCollectionColumns } from '../../../utils/buildAdminCollectionColumns'
@@ -13,42 +12,51 @@ interface AdminCollectionsTableProps {
   collections: AdminCollectionItem[]
   isLoading: boolean
   isFiltered: boolean
-  page: number
-  totalPages: number
-  togglingId: string | null
   onResetFilters: () => void
-  onPageChange: (page: number) => void
+  onCreateClick: () => void
+  onEdit: (collection: AdminCollectionItem) => void
+  onManageSubmissions: (collection: AdminCollectionItem) => void
+  onPublishDraft: (collection: AdminCollectionItem) => void
   onToggleActive: (collection: AdminCollectionItem) => void
+  onDeleteDraft: (collection: AdminCollectionItem) => void
 }
 
-// Bảng danh sách chiến dịch mùa vụ bên Admin kèm Skeleton, Empty state và phân trang
+// Bảng danh sách Bộ sưu tập dịp lễ bên Admin kèm Skeleton và Empty state
 export function AdminCollectionsTable({
   collections,
   isLoading,
   isFiltered,
-  page,
-  totalPages,
-  togglingId,
   onResetFilters,
-  onPageChange,
+  onCreateClick,
+  onEdit,
+  onManageSubmissions,
+  onPublishDraft,
   onToggleActive,
+  onDeleteDraft,
 }: AdminCollectionsTableProps) {
   const columns = useMemo(
-    () => buildAdminCollectionColumns({ togglingId, onToggleActive }),
-    [onToggleActive, togglingId],
+    () =>
+      buildAdminCollectionColumns({
+        onEdit,
+        onManageSubmissions,
+        onPublishDraft,
+        onToggleActive,
+        onDeleteDraft,
+      }),
+    [onDeleteDraft, onEdit, onManageSubmissions, onPublishDraft, onToggleActive],
   )
 
   if (isLoading) {
     return (
       <div className="p-5">
-        <ListRowsSkeleton rows={4} />
+        <ListRowsSkeleton rows={5} />
       </div>
     )
   }
 
   if (collections.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
         <div className="mb-4 flex h-24 w-36 items-center justify-center rounded-xl bg-muted/45">
           <span className="flex size-14 items-center justify-center rounded-full bg-primary/12 text-primary">
             <MegaphoneIcon className="size-7" />
@@ -57,51 +65,47 @@ export function AdminCollectionsTable({
 
         <h3 className="text-base font-bold text-foreground">
           {isFiltered
-            ? 'Không có chiến dịch ở trạng thái này'
-            : 'Chưa có chiến dịch mùa vụ nào'}
+            ? 'Không tìm thấy bộ sưu tập phù hợp'
+            : 'Chưa có bộ sưu tập dịp lễ nào'}
         </h3>
         <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted-foreground">
           {isFiltered
-            ? 'Thử chuyển sang tab khác để xem các chiến dịch còn lại.'
-            : 'Tạo chiến dịch Tết, Trung Thu hoặc Mùa vụ OCOP để các Hợp tác xã đăng ký sản phẩm nổi bật.'}
+            ? 'Thử đổi tab trạng thái hoặc xóa từ khóa tìm kiếm để xem các bộ sưu tập khác.'
+            : 'Tạo bộ sưu tập Tết, Trung Thu hoặc mùa vụ để mở cổng cho Hợp tác xã đăng ký đặc sản OCOP.'}
         </p>
 
         {isFiltered ? (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
+            className="mt-4 rounded-xl px-5"
             onClick={onResetFilters}
-            className="mt-4 inline-flex h-9 cursor-pointer items-center justify-center rounded-xl bg-muted px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted/80"
           >
             Xem tất cả bộ sưu tập
-          </button>
+          </Button>
         ) : (
-          <Link
-            to="/admin/collections/new"
-            className="mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+          <Button
+            type="button"
+            size="sm"
+            className="mt-4 rounded-xl px-5"
+            onClick={onCreateClick}
           >
             <PlusIcon className="size-4" />
             <span>Tạo bộ sưu tập đầu tiên</span>
-          </Link>
+          </Button>
         )}
       </div>
     )
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-4 pt-2">
+    <div className="flex-1 pt-2">
       <ResponsiveDataTable
         columns={columns}
         data={collections}
         getRowId={(item) => item.id}
       />
-
-      {totalPages > 1 && (
-        <PaginationBar
-          currentPage={page}
-          totalPages={totalPages}
-          onPageChange={onPageChange}
-        />
-      )}
     </div>
   )
 }

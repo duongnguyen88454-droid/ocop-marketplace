@@ -1,28 +1,28 @@
-import type {
-  CollectionComputedStatus,
-  CollectionSeasonTag,
-} from '../types/collection.types'
-
-export const COLLECTION_SEASON_LABELS: Record<CollectionSeasonTag, string> = {
-  TET: 'Tết Nguyên Đán',
-  TRUNG_THU: 'Trung Thu',
-  HE: 'Đặc sản Mùa Hè',
-  MUA_VU: 'Mùa vụ OCOP',
-}
+import type { CollectionComputedStatus } from '../types/collection.types'
 
 export const COLLECTION_STATUS_META: Record<
   CollectionComputedStatus,
   { label: string; dotClass: string; textClass: string }
 > = {
+  DRAFT: {
+    label: 'Nháp',
+    dotClass: 'bg-slate-400',
+    textClass: 'text-slate-600',
+  },
+  UPCOMING: {
+    label: 'Chờ mở ĐK',
+    dotClass: 'bg-amber-500',
+    textClass: 'text-amber-700',
+  },
   OPEN: {
-    label: 'Mở đăng ký',
+    label: 'Mở ĐK',
     dotClass: 'bg-sky-500',
     textClass: 'text-sky-700',
   },
-  UPCOMING: {
-    label: 'Sắp diễn ra',
-    dotClass: 'bg-amber-500',
-    textClass: 'text-amber-700',
+  SCHEDULED: {
+    label: 'Chờ chạy',
+    dotClass: 'bg-violet-500',
+    textClass: 'text-violet-700',
   },
   LIVE: {
     label: 'Đang chạy',
@@ -30,12 +30,12 @@ export const COLLECTION_STATUS_META: Record<
     textClass: 'text-primary',
   },
   ENDED: {
-    label: 'Đã kết thúc',
+    label: 'Kết thúc',
     dotClass: 'bg-muted-foreground/60',
     textClass: 'text-muted-foreground',
   },
   DISABLED: {
-    label: 'Đã tắt / Nháp',
+    label: 'Đã tắt',
     dotClass: 'bg-destructive',
     textClass: 'text-destructive',
   },
@@ -51,3 +51,9 @@ export function formatShortDateVn(iso: string): string {
   })
 }
 
+export function getRemainingDaysCount(endDateIso: string): number {
+  const endMs = new Date(endDateIso).getTime()
+  if (Number.isNaN(endMs)) return 0
+  const diffMs = endMs - Date.now()
+  return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)))
+}

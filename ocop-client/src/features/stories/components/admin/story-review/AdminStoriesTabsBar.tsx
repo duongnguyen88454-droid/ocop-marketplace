@@ -8,7 +8,7 @@ const ADMIN_STORY_TABS: { value: AdminStoryTabFilter; label: string }[] = [
   { value: 'PENDING_EDIT', label: 'Có bản sửa' },
   { value: 'PUBLISHED', label: 'Đang hiển thị' },
   { value: 'REJECTED', label: 'Cần sửa' },
-  { value: 'ARCHIVED', label: 'Lưu trữ' },
+  { value: 'ARCHIVED', label: 'Đã ẩn' },
 ]
 
 interface AdminStoriesTabsBarProps {

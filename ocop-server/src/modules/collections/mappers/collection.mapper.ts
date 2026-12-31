@@ -2,7 +2,6 @@ import type { Collection } from '../entities/collection.entity.js';
 import type {
   AdminCollectionItem,
   CollectionComputedStatus,
-  CollectionStockStatus,
   CollectionSubmissionItem,
   PublicCollectionSummary,
 } from '../interfaces/collection.interface.js';
@@ -13,16 +12,6 @@ export function toIsoDateString(value: Date | string): string {
   return value instanceof Date
     ? value.toISOString()
     : new Date(value).toISOString();
-}
-
-// Xác định trạng thái tồn kho của sản phẩm trong chiến dịch theo tồn khả dụng và MOQ
-export function resolveCollectionStockStatus(
-  availableStock: number,
-  moq: number,
-): CollectionStockStatus {
-  if (availableStock <= 0) return 'OUT_OF_STOCK';
-  if (availableStock < moq) return 'BELOW_MOQ';
-  return 'AVAILABLE';
 }
 
 // Ánh xạ 1 dòng raw SQL từ bảng collection_products sang chuẩn API CollectionSubmissionItem
@@ -46,27 +35,35 @@ export function toCollectionSubmissionItem(
 }
 
 /**
- * Tính trạng thái động của chiến dịch dựa trên `isActive` và mốc thời gian hiện tại:
- * - `!isActive` -> `DISABLED`
+ * Tính trạng thái động (7 trạng thái vòng đời) của chiến dịch dựa trên `isActive`, `publishedAt` và thời điểm hiện tại:
+ * - `!isActive && !publishedAt` -> `DRAFT` (Nháp, chưa từng mở)
+ * - `!isActive && publishedAt` -> `DISABLED` (Đã từng mở nhưng bị Admin tạm tắt)
  * - `now >= endDate` -> `ENDED`
  * - `now >= startDate && now < endDate` -> `LIVE`
- * - `now >= registrationStart && now <= registrationDeadline` -> `OPEN`
- * - Còn lại (chưa mở đăng ký hoặc đã hết hạn đăng ký nhưng chưa đến `startDate`) -> `UPCOMING`
+ * - `now < registrationStart` -> `UPCOMING` (Chưa đến giờ mở đăng ký)
+ * - `registrationStart <= now <= registrationDeadline` -> `OPEN` (Đang mở đăng ký cho HTX)
+ * - `registrationDeadline < now < startDate` -> `SCHEDULED` (Đã đóng đăng ký, chờ lên sóng)
  */
 export function computeCollectionStatus(
   collection: Pick<
     Collection,
-    'isActive' | 'registrationStart' | 'registrationDeadline' | 'startDate' | 'endDate'
+    | 'isActive'
+    | 'publishedAt'
+    | 'registrationStart'
+    | 'registrationDeadline'
+    | 'startDate'
+    | 'endDate'
   >,
   now: Date = new Date(),
 ): CollectionComputedStatus {
-  if (!collection.isActive) return 'DISABLED';
+  if (!collection.isActive) {
+    return collection.publishedAt ? 'DISABLED' : 'DRAFT';
+  }
   if (now >= collection.endDate) return 'ENDED';
   if (now >= collection.startDate) return 'LIVE';
-  if (now >= collection.registrationStart && now <= collection.registrationDeadline) {
-    return 'OPEN';
-  }
-  return 'UPCOMING';
+  if (now < collection.registrationStart) return 'UPCOMING';
+  if (now <= collection.registrationDeadline) return 'OPEN';
+  return 'SCHEDULED';
 }
 
 // Chuyển entity Collection sang bản tóm tắt công khai (PublicCollectionSummary) kèm số sản phẩm đã duyệt
@@ -102,6 +99,9 @@ export function toAdminCollectionItem(
     minOcopStar: collection.minOcopStar,
     minAvailableStock: collection.minAvailableStock,
     isActive: collection.isActive,
+    publishedAt: collection.publishedAt
+      ? collection.publishedAt.toISOString()
+      : null,
     computedStatus: computeCollectionStatus(collection, now),
     pendingCount: counts.pendingCount,
     approvedCount: counts.approvedCount,

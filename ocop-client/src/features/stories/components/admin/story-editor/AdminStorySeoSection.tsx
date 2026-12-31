@@ -38,7 +38,7 @@ export function AdminStorySeoSection({
         <div className="space-y-3.5 pt-1">
           <div className="space-y-1">
             <Label htmlFor="admin-story-slug" className="text-xs font-semibold">
-              Đường dẫn SEO (Slug)
+              Đường dẫn SEO
             </Label>
             <Input
               id="admin-story-slug"

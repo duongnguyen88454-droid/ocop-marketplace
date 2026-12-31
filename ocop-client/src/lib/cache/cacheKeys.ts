@@ -31,6 +31,8 @@ export const cacheKeys = {
     htxList: () => `${CACHE_PREFIX.COLLECTIONS}htx:list`,
     adminList: (params: unknown) =>
       `${CACHE_PREFIX.COLLECTIONS}admin:list:${JSON.stringify(params)}`,
+    adminDetail: (collectionId: string) =>
+      `${CACHE_PREFIX.COLLECTIONS}admin:detail:${collectionId}`,
     adminSubmissions: (collectionId: string, status?: string) =>
       `${CACHE_PREFIX.COLLECTIONS}admin:submissions:${collectionId}:${status ?? 'ALL'}`,
   },

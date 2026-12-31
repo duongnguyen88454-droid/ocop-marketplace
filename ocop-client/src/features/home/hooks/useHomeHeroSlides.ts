@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import type { HeroSliderItem } from '@/components/ui/hero-slider-carousel'
 import { MOCK_HOME_HERO_SLIDES } from '@/mocks'
 
-// Hook cung cấp danh sách slide Hero Banner cho trang chủ (sau này nối API banner tại đây)
+// Hook cung cấp danh sách slide Hero Banner cho trang chủ
 export function useHomeHeroSlides(): HeroSliderItem[] {
   const navigate = useNavigate()
 

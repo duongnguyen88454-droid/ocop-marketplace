@@ -27,7 +27,7 @@ export class Collection {
   @Column({ name: 'banner_url', type: 'text', nullable: true })
   bannerUrl: string | null;
 
-  @Column({ name: 'season_tag', type: 'varchar', length: 50, default: 'MUA_VU' })
+  @Column({ name: 'season_tag', type: 'varchar', length: 50, default: 'Mùa vụ' })
   seasonTag: CollectionSeasonTag;
 
   @Column({ type: 'integer', default: 0 })
@@ -54,8 +54,11 @@ export class Collection {
   @Column({ name: 'min_available_stock', type: 'integer', nullable: true })
   minAvailableStock: number | null;
 
-  @Column({ name: 'is_active', type: 'boolean', default: true })
+  @Column({ name: 'is_active', type: 'boolean', default: false })
   isActive: boolean;
+
+  @Column({ name: 'published_at', type: 'timestamptz', nullable: true })
+  publishedAt: Date | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

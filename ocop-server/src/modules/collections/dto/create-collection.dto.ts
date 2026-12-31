@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
@@ -9,9 +10,6 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import type { CollectionSeasonTag } from '../interfaces/collection.interface.js';
-
-const SEASON_TAGS: CollectionSeasonTag[] = ['TET', 'TRUNG_THU', 'HE', 'MUA_VU'];
 
 export class CreateCollectionDto {
   @IsString()
@@ -34,8 +32,9 @@ export class CreateCollectionDto {
   bannerUrl?: string | null;
 
   @IsOptional()
-  @IsIn(SEASON_TAGS)
-  seasonTag?: CollectionSeasonTag;
+  @IsString()
+  @MaxLength(50)
+  seasonTag?: string;
 
   @IsOptional()
   @IsInt()
@@ -69,5 +68,9 @@ export class CreateCollectionDto {
   @IsInt()
   @Min(1)
   minAvailableStock?: number | null;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 

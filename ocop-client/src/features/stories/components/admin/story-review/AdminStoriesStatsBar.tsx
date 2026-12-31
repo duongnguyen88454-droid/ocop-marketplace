@@ -42,7 +42,7 @@ export function AdminStoriesStatsBar({ stats }: AdminStoriesStatsBarProps) {
     },
     {
       key: 'OTHER',
-      label: 'Cần sửa / Lưu trữ',
+      label: 'Cần sửa / Đã ẩn',
       value: String(stats.rejectedOrArchived),
       icon: ArchiveIcon,
       iconClass: 'text-rose-600',

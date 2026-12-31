@@ -5,7 +5,6 @@ import {
   BookOpenTextIcon,
   BoxesIcon,
   LayoutDashboardIcon,
-  MegaphoneIcon,
   PackageIcon,
   ShoppingBagIcon,
   WalletIcon,
@@ -32,11 +31,6 @@ const SELLER_NAV_ITEMS: SidebarNavItem[] = [
   { to: '/seller/batches', label: 'Kho & Lô hàng', icon: BoxesIcon },
   { to: '/seller/orders', label: 'Đơn hàng sỉ', icon: ShoppingBagIcon },
   { to: '/seller/stories', label: 'Câu chuyện HTX', icon: BookOpenTextIcon },
-  {
-    to: '/seller/collections',
-    label: 'Chiến dịch mùa vụ',
-    icon: MegaphoneIcon,
-  },
   { to: '/seller/wallet', label: 'Ví & Doanh thu', icon: WalletIcon },
   { to: '/seller/disputes', label: 'Khiếu nại (ODR)', icon: AlertTriangleIcon },
 ]

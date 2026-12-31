@@ -1,28 +1,28 @@
 import {
-  CalendarCheck2Icon,
-  ClockIcon,
+  CalendarClockIcon,
+  ClipboardCheckIcon,
   FlameIcon,
-  MegaphoneIcon,
+  LayersIcon,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
-import type { AdminCollectionsStats } from '../../../hooks/useAdminCollections'
+import type { AdminCollectionsStats } from '../../../types/collection.types'
 
 interface AdminCollectionsStatsBarProps {
   stats: AdminCollectionsStats
 }
 
-// Thanh thống kê nhanh chiến dịch mùa vụ bên Admin (chỉ hiển thị thông tin, không viền)
+// Thanh 4 thẻ thống kê nhanh cho trang Danh sách Bộ sưu tập dịp lễ
 export function AdminCollectionsStatsBar({
   stats,
 }: AdminCollectionsStatsBarProps) {
   const statItems = [
     {
       key: 'TOTAL',
-      label: 'Tổng chiến dịch',
+      label: 'Tổng bộ sưu tập',
       value: String(stats.total),
-      icon: MegaphoneIcon,
+      icon: LayersIcon,
       iconClass: 'text-slate-600',
       valueClass: 'text-foreground',
     },
@@ -30,9 +30,9 @@ export function AdminCollectionsStatsBar({
       key: 'OPEN',
       label: 'Đang mở đăng ký',
       value: String(stats.open),
-      icon: CalendarCheck2Icon,
+      icon: CalendarClockIcon,
       iconClass: 'text-sky-600',
-      valueClass: 'text-sky-600',
+      valueClass: 'text-sky-700',
     },
     {
       key: 'LIVE',
@@ -43,16 +43,16 @@ export function AdminCollectionsStatsBar({
       valueClass: 'text-primary',
     },
     {
-      key: 'PENDING_SP',
+      key: 'PENDING',
       label: 'Sản phẩm chờ duyệt',
       value: String(stats.pendingProducts),
-      icon: ClockIcon,
+      icon: ClipboardCheckIcon,
       iconClass: 'text-amber-600',
       valueClass: 'text-amber-600',
     },
   ]
 
-  const statCards = statItems.map((item) => {
+  const cards = statItems.map((item) => {
     const Icon = item.icon
     return (
       <div
@@ -75,8 +75,6 @@ export function AdminCollectionsStatsBar({
     )
   })
 
-  return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{statCards}</div>
-  )
+  return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{cards}</div>
 }
 

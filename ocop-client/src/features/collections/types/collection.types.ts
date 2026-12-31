@@ -1,12 +1,14 @@
 import type { PublicProductCard } from '@/features/products/types/publicProduct.types'
 
-// Khớp 100% với ocop-server/docs/openapi.yaml & modules/collections/interfaces/collection.interface.ts
+// Khớp 100% với ocop-server/src/modules/collections/interfaces/collection.interface.ts
 
-export type CollectionSeasonTag = 'TET' | 'TRUNG_THU' | 'HE' | 'MUA_VU'
+export type CollectionSeasonTag = string
 
 export type CollectionComputedStatus =
-  | 'OPEN'
+  | 'DRAFT'
   | 'UPCOMING'
+  | 'OPEN'
+  | 'SCHEDULED'
   | 'LIVE'
   | 'ENDED'
   | 'DISABLED'
@@ -16,8 +18,6 @@ export type CollectionSubmissionStatus =
   | 'APPROVED'
   | 'REJECTED'
   | 'WITHDRAWN'
-
-export type CollectionStockStatus = 'AVAILABLE' | 'BELOW_MOQ' | 'OUT_OF_STOCK'
 
 export type CollectionReviewAction = 'APPROVE' | 'REJECT'
 
@@ -37,7 +37,6 @@ export interface PublicCollectionSummary {
 export interface PublicCollectionProductItem extends PublicProductCard {
   productId: string
   sortOrder: number
-  stockStatus: CollectionStockStatus
 }
 
 export interface PublicCollectionDetail extends PublicCollectionSummary {
@@ -51,9 +50,15 @@ export interface AdminCollectionItem extends PublicCollectionSummary {
   minOcopStar: number | null
   minAvailableStock: number | null
   isActive: boolean
+  publishedAt: string | null
   computedStatus: CollectionComputedStatus
   pendingCount: number
   approvedCount: number
+}
+
+export interface DeletedCollectionResult {
+  id: string
+  deleted: true
 }
 
 export interface CollectionSubmissionItem {
@@ -96,13 +101,22 @@ export interface CreateCollectionPayload {
   maxProductsPerCoop?: number
   minOcopStar?: 3 | 4 | 5 | null
   minAvailableStock?: number | null
+  isActive?: boolean
 }
 
 export interface UpdateCollectionPayload {
   title?: string
   description?: string | null
   bannerUrl?: string | null
+  seasonTag?: CollectionSeasonTag
   priority?: number
+  registrationStart?: string
+  registrationDeadline?: string
+  startDate?: string
+  endDate?: string
+  maxProductsPerCoop?: number
+  minOcopStar?: 3 | 4 | 5 | null
+  minAvailableStock?: number | null
   isActive?: boolean
 }
 
@@ -138,3 +152,13 @@ export interface AdminCollectionFormValues {
   minAvailableStock: string
 }
 
+export type AdminCollectionTabFilter = 'ALL' | CollectionComputedStatus
+
+export interface AdminCollectionsStats {
+  total: number
+  draft: number
+  open: number
+  scheduled: number
+  live: number
+  pendingProducts: number
+}

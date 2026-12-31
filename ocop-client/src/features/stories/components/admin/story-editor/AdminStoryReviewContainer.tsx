@@ -105,6 +105,7 @@ export function AdminStoryReviewContainer() {
         onApprove={review.approve}
         onReject={review.reject}
         onArchive={review.archive}
+        onUnarchive={review.unarchive}
       />
 
       {isMobile ? (

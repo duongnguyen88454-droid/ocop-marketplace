@@ -12,7 +12,6 @@ import {
   AdminCertificatesPage,
   AdminCollectionFormPage,
   AdminCollectionsPage,
-  AdminCollectionSubmissionsPage,
   AdminCooperativesPage,
   AdminDashboardPage,
   AdminDisputesPage,
@@ -39,8 +38,6 @@ import {
   RegisterHtxPage,
   SellerApplicationPage,
   SellerBatchesPage,
-  SellerCollectionDetailPage,
-  SellerCollectionsPage,
   SellerDashboardPage,
   SellerDisputesPage,
   SellerLayout,
@@ -120,11 +117,6 @@ export function AppRouter() {
                 path="stories/:storyId/edit"
                 element={<SellerStoryEditorPage />}
               />
-              <Route path="collections" element={<SellerCollectionsPage />} />
-              <Route
-                path="collections/:collectionId"
-                element={<SellerCollectionDetailPage />}
-              />
               <Route path="wallet" element={<SellerWalletPage />} />
               <Route path="disputes" element={<SellerDisputesPage />} />
             </Route>
@@ -147,20 +139,19 @@ export function AppRouter() {
                 path="stories/:storyId/edit"
                 element={<AdminStoryReviewPage />}
               />
-              <Route path="collections" element={<AdminCollectionsPage />} />
-              <Route
-                path="collections/new"
-                element={<AdminCollectionFormPage />}
-              />
-              <Route
-                path="collections/:collectionId/edit"
-                element={<AdminCollectionFormPage />}
-              />
-              <Route
-                path="collections/:collectionId/submissions"
-                element={<AdminCollectionSubmissionsPage />}
-              />
               <Route path="marketing" element={<AdminMarketingPage />} />
+              <Route
+                path="marketing/collections"
+                element={<AdminCollectionsPage />}
+              />
+              <Route
+                path="marketing/collections/new"
+                element={<AdminCollectionFormPage />}
+              />
+              <Route
+                path="marketing/collections/:collectionId/edit"
+                element={<AdminCollectionFormPage />}
+              />
             </Route>
           </Route>
 

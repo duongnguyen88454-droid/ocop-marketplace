@@ -3,8 +3,10 @@ import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 import type { CollectionComputedStatus } from '../interfaces/collection.interface.js';
 
 const COMPUTED_STATUSES: CollectionComputedStatus[] = [
-  'OPEN',
+  'DRAFT',
   'UPCOMING',
+  'OPEN',
+  'SCHEDULED',
   'LIVE',
   'ENDED',
   'DISABLED',

@@ -124,7 +124,7 @@ export function useAdminStoryReview(storyId?: string) {
             ? 'Đã lưu chỉnh sửa, phê duyệt và xuất bản câu chuyện'
             : action === 'REJECT'
               ? 'Đã gửi yêu cầu chỉnh sửa về HTX'
-              : 'Đã lưu trữ câu chuyện'
+              : 'Đã ẩn câu chuyện'
         toast.success(msg)
         navigate('/admin/stories')
       } catch (error) {
@@ -151,6 +151,30 @@ export function useAdminStoryReview(storyId?: string) {
     ],
   )
 
+  const unarchive = useCallback(async () => {
+    if (!story) return
+
+    setIsSubmitting(true)
+    try {
+      if (!loaded?.isMock) {
+        await reviewStory(story.id, {
+          action: 'APPROVE',
+          slug: canEditSlug ? slug.trim() : undefined,
+          seoTitle: seoTitle.trim() || undefined,
+          seoDescription: seoDescription.trim() || undefined,
+        })
+      }
+      toast.success('Đã bỏ ẩn và hiển thị lại câu chuyện')
+      navigate('/admin/stories')
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(error, 'Không thể bỏ ẩn câu chuyện'),
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
+  }, [canEditSlug, loaded?.isMock, navigate, seoDescription, seoTitle, slug, story])
+
   return {
     story,
     isLoading,
@@ -174,6 +198,7 @@ export function useAdminStoryReview(storyId?: string) {
     approve: () => void submitReviewAction('APPROVE'),
     reject: () => void submitReviewAction('REJECT'),
     archive: () => void submitReviewAction('ARCHIVE'),
+    unarchive: () => void unarchive(),
   }
 }
 

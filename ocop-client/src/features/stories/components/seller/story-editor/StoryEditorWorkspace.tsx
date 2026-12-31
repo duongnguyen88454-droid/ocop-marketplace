@@ -102,6 +102,7 @@ export function StoryEditorWorkspace({
     <div className="flex min-h-full flex-1 flex-col bg-card lg:h-screen lg:overflow-hidden">
       <StoryEditorTopBar
         status={status}
+        hasPendingEdit={hasPendingEdit}
         imageCount={imageCount}
         showPreview={showPreview}
         isSaving={isSaving}

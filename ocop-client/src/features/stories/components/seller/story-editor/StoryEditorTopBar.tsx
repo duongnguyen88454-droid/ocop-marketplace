@@ -14,6 +14,7 @@ import { type StoryStatus } from '../../../types/story.types'
 
 interface StoryEditorTopBarProps {
   status: StoryStatus
+  hasPendingEdit?: boolean
   imageCount: number
   showPreview: boolean
   isSaving: boolean
@@ -24,17 +25,22 @@ interface StoryEditorTopBarProps {
 
 export function StoryEditorTopBar({
   status,
+  hasPendingEdit = false,
   showPreview,
   isSaving,
   onTogglePreview,
   onSaveDraft,
   onSubmitReview,
 }: StoryEditorTopBarProps) {
-  const isPendingReview = status === 'PENDING'
+  const isPendingPublishedEdit = status === 'PUBLISHED' && hasPendingEdit
+  const isPendingReview = status === 'PENDING' || isPendingPublishedEdit
   const isActionDisabled = isSaving || isPendingReview
-  const pendingHint = isPendingReview
-    ? 'Câu chuyện đang chờ Admin duyệt'
-    : undefined
+  const pendingHint =
+    status === 'PENDING'
+      ? 'Câu chuyện đang chờ Admin duyệt'
+      : isPendingPublishedEdit
+        ? 'Bản chỉnh sửa đang chờ Admin duyệt'
+        : undefined
 
   return (
     <header className="sticky top-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border/50 bg-card px-5 py-3">

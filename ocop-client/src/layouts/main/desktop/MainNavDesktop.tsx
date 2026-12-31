@@ -12,7 +12,6 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Trang chủ', to: '/', end: true },
   { label: 'Sản phẩm', to: '/products' },
   { label: 'Câu chuyện', to: '/stories' },
-  { label: 'Bài viết', to: '/articles' },
 ]
 
 // Cụm chuyển hướng chính dành riêng cho Desktop (Trang chủ, Sản phẩm, Câu chuyện, Bài viết)

@@ -1,9 +1,6 @@
-// Trang quản lý bài viết, bộ sưu tập và chiến dịch email marketing dành cho quản trị viên
-export function AdminMarketingPage() {
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold text-foreground">Nội dung &amp; Marketing</h1>
-    </div>
-  )
-}
+import { AdminMarketingHub } from '@/features/collections/components/admin/marketing-hub/AdminMarketingHub'
 
+// Trang Hub Quảng bá sản phẩm dành cho quản trị viên (/admin/marketing)
+export function AdminMarketingPage() {
+  return <AdminMarketingHub />
+}
