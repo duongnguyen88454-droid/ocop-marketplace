@@ -1,5 +1,13 @@
 ---
-description: Quy chuẩn kiến trúc, code, đồng bộ OpenAPI và phong cách UI/UX cho Frontend ocop-client.
+description: Quy chuẩn kiến trúc, code, đồng bộ OpenAPI và phong cách UI/UX cho toàn dự án (Frontend ocop-client & Backend ocop-server).
+---
+
+# Nguyên tắc chung toàn dự án (Frontend & Backend)
+
+- **Tuyệt đối KHÔNG thêm cơ chế tương thích ngược (No Backward Compatibility / Legacy Shims):**
+  - Không viết bảng map dữ liệu cũ (`LEGACY_*`), nhánh fallback cho format cũ, hay file re-export giữ tên cũ nhằm tránh phát sinh nợ kỹ thuật (technical debt).
+  - Khi thay đổi kiểu dữ liệu, cấu trúc hoặc nghiệp vụ: cập nhật dứt điểm toàn bộ mã nguồn (và làm sạch dữ liệu cũ trong DB nếu cần) theo **một chuẩn mới duy nhất**.
+
 ---
 
 # Quy chuẩn làm việc Frontend (`ocop-client`)

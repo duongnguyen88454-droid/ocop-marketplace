@@ -1,5 +1,12 @@
 import type { VietnamRegion } from '@/constants/vietnamProvinces'
 import { customizeAxios } from '@/lib/axios'
+import {
+  CACHE_PREFIX,
+  CACHE_TTL,
+  cacheKeys,
+  fetchWithCache,
+  invalidateCache,
+} from '@/lib/cache'
 import type { PaginatedResult } from '@/utils'
 
 import type {
@@ -30,42 +37,61 @@ export interface ListManageStoriesParams {
   limit?: number
 }
 
-export async function getPublicStories(
+export function getPublicStories(
   params: ListPublicStoriesParams = {},
 ): Promise<PaginatedResult<PublicStorySummary>> {
-  const { data } = await customizeAxios.get<PaginatedResult<PublicStorySummary>>(
-    '/stories',
-    { params },
+  return fetchWithCache(
+    cacheKeys.stories.publicList(params),
+    async () => {
+      const { data } = await customizeAxios.get<
+        PaginatedResult<PublicStorySummary>
+      >('/stories', { params })
+      return data
+    },
+    CACHE_TTL.PUBLIC_DEFAULT,
   )
-  return data
 }
 
-export async function getPublicStoryBySlug(
-  slug: string,
-): Promise<PublicStoryDetail> {
-  const { data } = await customizeAxios.get<PublicStoryDetail>(
-    `/stories/${slug}`,
+export function getPublicStoryBySlug(slug: string): Promise<PublicStoryDetail> {
+  return fetchWithCache(
+    cacheKeys.stories.publicSlug(slug),
+    async () => {
+      const { data } = await customizeAxios.get<PublicStoryDetail>(
+        `/stories/${slug}`,
+      )
+      return data
+    },
+    CACHE_TTL.PUBLIC_DEFAULT,
   )
-  return data
 }
 
-export async function getManageStories(
+export function getManageStories(
   params: ListManageStoriesParams = {},
 ): Promise<ManageStoriesResponse> {
-  const { data } = await customizeAxios.get<ManageStoriesResponse>(
-    '/stories/manage',
-    { params },
+  return fetchWithCache(
+    cacheKeys.stories.manageList(params),
+    async () => {
+      const { data } = await customizeAxios.get<ManageStoriesResponse>(
+        '/stories/manage',
+        { params },
+      )
+      return data
+    },
+    CACHE_TTL.MANAGE_FAST,
   )
-  return data
 }
 
-export async function getManageStoryById(
-  storyId: string,
-): Promise<ManageStoryItem> {
-  const { data } = await customizeAxios.get<ManageStoryItem>(
-    `/stories/manage/${storyId}`,
+export function getManageStoryById(storyId: string): Promise<ManageStoryItem> {
+  return fetchWithCache(
+    cacheKeys.stories.manageById(storyId),
+    async () => {
+      const { data } = await customizeAxios.get<ManageStoryItem>(
+        `/stories/manage/${storyId}`,
+      )
+      return data
+    },
+    CACHE_TTL.MANAGE_FAST,
   )
-  return data
 }
 
 export async function createStory(
@@ -75,6 +101,7 @@ export async function createStory(
     '/stories',
     payload,
   )
+  invalidateCache(CACHE_PREFIX.STORIES)
   return data
 }
 
@@ -86,6 +113,7 @@ export async function updateStory(
     `/stories/${storyId}`,
     payload,
   )
+  invalidateCache(CACHE_PREFIX.STORIES)
   return data
 }
 
@@ -97,6 +125,6 @@ export async function reviewStory(
     `/stories/${storyId}/review`,
     payload,
   )
+  invalidateCache(CACHE_PREFIX.STORIES)
   return data
 }
-

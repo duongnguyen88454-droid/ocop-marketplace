@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeftIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
@@ -18,6 +18,11 @@ export function AdminStoryReviewContainer() {
   const isMobile = useIsMobileDevice()
   const [showPreview, setShowPreview] = useState(true)
   const review = useAdminStoryReview(storyId)
+
+  // Tải ngầm chunk Markdown Editor (1.4MB) song song ngay khi gọi API để loại bỏ độ trễ nối tiếp
+  useEffect(() => {
+    void import('../../shared/editor/StoryMarkdownEditor')
+  }, [])
 
   if (review.isLoading) {
     return (

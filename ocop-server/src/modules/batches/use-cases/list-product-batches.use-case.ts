@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { PaginatedResult } from '../../../common/dto/index.js';
-import { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
 import { ProductsQueryRepository } from '../../products/repositories/products-query.repository.js';
 import type { ListProductBatchesQueryDto } from '../dto/list-product-batches.query.dto.js';
 import type { BatchResponse } from '../interfaces/batch.interface.js';
@@ -20,30 +19,19 @@ import { BatchesQueryRepository } from '../repositories/batches-query.repository
  */
 @Injectable()
 export class ListProductBatchesUseCase {
-  // Tiêm (DI) các service/repository cần dùng: đọc .env, tìm HTX, tìm sản phẩm và truy vấn danh sách lô
+  // Tiêm (DI) các service/repository cần dùng (nhận trực tiếp `coopId` từ `ApprovedHtxGuard`)
   constructor(
     private readonly configService: ConfigService,
-    private readonly cooperativesQueryRepository: CooperativesQueryRepository,
     private readonly productsQueryRepository: ProductsQueryRepository,
     private readonly batchesQueryRepository: BatchesQueryRepository,
   ) {}
 
   async execute(
-    userId: string,
+    coopId: string,
     productId: string,
     query: ListProductBatchesQueryDto,
   ): Promise<PaginatedResult<BatchResponse>> {
-    // Bước 1: Tìm hồ sơ HTX gắn với tài khoản đang đăng nhập (không có -> 403)
-    const cooperative =
-      await this.cooperativesQueryRepository.findByUserId(userId);
-    if (!cooperative) {
-      throw new ForbiddenException({
-        code: 'COOPERATIVE_NOT_FOUND',
-        message: 'Không tìm thấy hồ sơ hợp tác xã của tài khoản này',
-      });
-    }
-
-    // Bước 2: Kiểm tra sản phẩm có tồn tại trong DB không (không có -> 404)
+    // Bước 1: Kiểm tra sản phẩm có tồn tại trong DB không (không có -> 404)
     const product = await this.productsQueryRepository.findById(productId);
     if (!product) {
       throw new NotFoundException({
@@ -52,8 +40,8 @@ export class ListProductBatchesUseCase {
       });
     }
 
-    // Bước 3: Chặn xem chéo dữ liệu — chỉ cho phép chủ sở hữu HTX xem lô hàng của sản phẩm mình (khác HTX -> 403)
-    if (product.coopId !== cooperative.id) {
+    // Bước 2: Chặn xem chéo dữ liệu — chỉ cho phép chủ sở hữu HTX xem lô hàng của sản phẩm mình (khác HTX -> 403)
+    if (product.coopId !== coopId) {
       throw new ForbiddenException({
         code: 'PRODUCT_FORBIDDEN',
         message: 'Bạn không có quyền xem lô hàng của hợp tác xã khác',

@@ -150,21 +150,7 @@ export class BatchesQueryRepository {
 
     const summaryWhereSql = summaryWhereClauses.join(' AND ');
 
-    // Bước 5: Đếm tổng số sản phẩm thỏa bộ lọc để tính phân trang (nếu = 0 thì trả rỗng luôn, đỡ query lần 2)
-    const countResult = (await this.batchRepo.manager.query(
-      `${cteSql}
-       SELECT COUNT(*)::int AS total
-       FROM summary s
-       WHERE ${summaryWhereSql}`,
-      queryValues,
-    )) as { total: number }[];
-
-    const total = Number(countResult[0]?.total ?? 0);
-    if (total === 0) {
-      return { rows: [], total: 0 };
-    }
-
-    // Bước 6: Lấy dữ liệu trang hiện tại, ưu tiên sản phẩm có HSD gần nhất lên đầu (NULLS LAST), sau đó đến tồn kho thấp
+    // Bước 5: Gộp đếm tổng (`COUNT(*) OVER()`) và lấy dữ liệu trang hiện tại trong 1 lượt SQL duy nhất (không chạy lặp CTE 2 lần)
     const limitParamIndex = queryValues.length + 1;
     const offsetParamIndex = queryValues.length + 2;
     const offset = (params.page - 1) * params.limit;
@@ -178,15 +164,31 @@ export class BatchesQueryRepository {
          s.total_remaining_qty AS "totalRemainingQty",
          s.active_batch_count AS "activeBatchCount",
          s.expiring_soon_batch_count AS "expiringSoonBatchCount",
-         s.nearest_expiry_date AS "nearestExpiryDate"
+         s.nearest_expiry_date AS "nearestExpiryDate",
+         COUNT(*) OVER()::int AS "totalCount"
        FROM summary s
        WHERE ${summaryWhereSql}
        ORDER BY s.nearest_expiry_date ASC NULLS LAST, s.total_remaining_qty ASC, s.created_at DESC
        LIMIT $${limitParamIndex}
        OFFSET $${offsetParamIndex}`,
       [...queryValues, params.limit, offset],
-    )) as HtxInventorySummaryRow[];
+    )) as (HtxInventorySummaryRow & { totalCount: number })[];
 
+    if (rawRows.length === 0) {
+      if (params.page <= 1) {
+        return { rows: [], total: 0 };
+      }
+      const countResult = (await this.batchRepo.manager.query(
+        `${cteSql}
+         SELECT COUNT(*)::int AS total
+         FROM summary s
+         WHERE ${summaryWhereSql}`,
+        queryValues,
+      )) as { total: number }[];
+      return { rows: [], total: Number(countResult[0]?.total ?? 0) };
+    }
+
+    const total = Number(rawRows[0].totalCount ?? 0);
     return { rows: rawRows, total };
   }
 

@@ -3,23 +3,29 @@ import { useMemo } from 'react'
 import { RelatedProductsBlock } from '@/components/related-products'
 import type { RelatedProductTab } from '@/types'
 
-import { useCooperativeBestSellers } from '../../../hooks/public/useCooperativeBestSellers'
+import { toBestSellerRelatedProducts } from '../../../hooks/public/useCooperativeBestSellers'
 import { useCooperativeProducts } from '../../../hooks/public/useCooperativeProducts'
 import { CooperativeFilterBar } from './CooperativeFilterBar'
 import { CooperativeProductGrid } from './CooperativeProductGrid'
+
+const MAX_BEST_SELLERS = 8
 
 interface CooperativeProductsTabProps {
   coopId: string
 }
 
-// Nội dung tab Sản phẩm trong gian hàng HTX (sản phẩm bán chạy phía trên + cột bộ lọc trái & lưới sản phẩm phải)
+// Nội dung tab Sản phẩm trong gian hàng HTX (dùng chung 1 API danh sách sản phẩm, tự lọc top 8 bán chạy trong RAM)
 export function CooperativeProductsTab({
   coopId,
 }: CooperativeProductsTabProps) {
-  const { products: bestSellers, isLoading: isLoadingBestSellers } =
-    useCooperativeBestSellers(coopId)
   const { products, isLoading: isLoadingProducts } =
     useCooperativeProducts(coopId)
+
+  const bestSellers = useMemo(
+    () => toBestSellerRelatedProducts(products, MAX_BEST_SELLERS),
+    [products],
+  )
+
   const bestSellerTabs = useMemo<RelatedProductTab[]>(
     () => [
       {
@@ -33,11 +39,11 @@ export function CooperativeProductsTab({
 
   return (
     <div className="space-y-10">
-      {(isLoadingBestSellers || bestSellers.length > 0) && (
+      {(isLoadingProducts || bestSellers.length > 0) && (
         <RelatedProductsBlock
           title="Sản phẩm bán chạy của HTX"
           tabs={bestSellerTabs}
-          isLoading={isLoadingBestSellers}
+          isLoading={isLoadingProducts}
         />
       )}
 

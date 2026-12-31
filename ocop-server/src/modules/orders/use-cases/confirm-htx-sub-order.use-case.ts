@@ -1,5 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
-import { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
+import { Injectable } from '@nestjs/common';
 import type { SubOrderResponse } from '../interfaces/order.interface.js';
 import { toSubOrderResponse } from '../mappers/order.mapper.js';
 import { OrdersCommandRepository } from '../repositories/orders-command.repository.js';
@@ -11,22 +10,12 @@ import { OrdersCommandRepository } from '../repositories/orders-command.reposito
 @Injectable()
 export class ConfirmHtxSubOrderUseCase {
   constructor(
-    private readonly cooperativesQueryRepository: CooperativesQueryRepository,
     private readonly ordersCommandRepository: OrdersCommandRepository,
   ) {}
 
-  async execute(userId: string, subOrderId: string): Promise<SubOrderResponse> {
-    const cooperative =
-      await this.cooperativesQueryRepository.findByUserId(userId);
-    if (!cooperative) {
-      throw new ForbiddenException({
-        code: 'COOPERATIVE_NOT_FOUND',
-        message: 'Không tìm thấy hồ sơ hợp tác xã của tài khoản này',
-      });
-    }
-
+  async execute(coopId: string, subOrderId: string): Promise<SubOrderResponse> {
     const updated = await this.ordersCommandRepository.confirmSubOrderWithLock(
-      cooperative.id,
+      coopId,
       subOrderId,
     );
 

@@ -1,4 +1,11 @@
 import { customizeAxios } from '@/lib/axios'
+import {
+  CACHE_PREFIX,
+  CACHE_TTL,
+  cacheKeys,
+  fetchWithCache,
+  invalidateCache,
+} from '@/lib/cache'
 import type { PaginatedResult } from '@/utils'
 
 import type {
@@ -10,18 +17,23 @@ import type {
   UpdateHtxProductPayload,
 } from '../types/product.types'
 
-// Lấy danh sách sản phẩm nhẹ của HTX có lọc và phân trang
-const getHtxProducts = async (
+// Lấy danh sách sản phẩm nhẹ của HTX có lọc và phân trang (cache 60s để tái sử dụng giữa Quản lý SP, Stories và Collections)
+const getHtxProducts = (
   params: ListHtxProductsParams,
 ): Promise<PaginatedResult<HtxProductSummary>> => {
-  const { data } = await customizeAxios.get<PaginatedResult<HtxProductSummary>>(
-    '/htx/products',
-    { params },
+  return fetchWithCache(
+    cacheKeys.htxProducts.list(params),
+    async () => {
+      const { data } = await customizeAxios.get<
+        PaginatedResult<HtxProductSummary>
+      >('/htx/products', { params })
+      return data
+    },
+    CACHE_TTL.PUBLIC_DEFAULT,
   )
-  return data
 }
 
-// Đăng sản phẩm mới kèm 1-5 ảnh Base64, bảng giá sỉ và chứng nhận OCOP
+// Đăng sản phẩm mới kèm ảnh, bảng giá sỉ và chứng nhận OCOP
 const createHtxProduct = async (
   payload: CreateHtxProductPayload,
 ): Promise<HtxProductDetail> => {
@@ -29,17 +41,22 @@ const createHtxProduct = async (
     '/htx/products',
     payload,
   )
+  invalidateCache(CACHE_PREFIX.HTX_PRODUCTS)
   return data
 }
 
 // Lấy chi tiết 1 sản phẩm của HTX kèm ảnh, bảng giá sỉ và chứng nhận OCOP mới nhất
-const getHtxProductDetail = async (
-  productId: string,
-): Promise<HtxProductDetail> => {
-  const { data } = await customizeAxios.get<HtxProductDetail>(
-    `/htx/products/${productId}`,
+const getHtxProductDetail = (productId: string): Promise<HtxProductDetail> => {
+  return fetchWithCache(
+    cacheKeys.htxProducts.detail(productId),
+    async () => {
+      const { data } = await customizeAxios.get<HtxProductDetail>(
+        `/htx/products/${productId}`,
+      )
+      return data
+    },
+    CACHE_TTL.MANAGE_DEFAULT,
   )
-  return data
 }
 
 // Cập nhật thông tin, ảnh, bảng giá sỉ tiers hoặc bật/tắt isActive của sản phẩm
@@ -51,6 +68,7 @@ const updateHtxProduct = async (
     `/htx/products/${productId}`,
     payload,
   )
+  invalidateCache(CACHE_PREFIX.HTX_PRODUCTS)
   return data
 }
 
@@ -63,6 +81,7 @@ const resubmitHtxProduct = async (
     `/htx/products/${productId}/resubmit`,
     payload,
   )
+  invalidateCache(CACHE_PREFIX.HTX_PRODUCTS)
   return data
 }
 
@@ -73,4 +92,3 @@ export {
   resubmitHtxProduct,
   updateHtxProduct,
 }
-

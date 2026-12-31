@@ -52,6 +52,8 @@ export class ApprovedHtxGuard implements CanActivate {
       });
     }
 
+    // Gắn bản ghi HTX đã xác thực vào `request` để Controller/Use-case tái sử dụng, không cần query DB lần 2
+    request.cooperative = cooperative;
     return true;
   }
 }

@@ -6,7 +6,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
 import { ProductsQueryRepository } from '../../products/repositories/products-query.repository.js';
 import type { CreateHtxBatchDto } from '../dto/create-htx-batch.dto.js';
 import type { BatchResponse } from '../interfaces/batch.interface.js';
@@ -40,7 +39,6 @@ function isUniqueConstraintError(error: unknown): boolean {
 export class CreateHtxBatchUseCase {
   constructor(
     private readonly configService: ConfigService,
-    private readonly cooperativesQueryRepository: CooperativesQueryRepository,
     private readonly productsQueryRepository: ProductsQueryRepository,
     private readonly batchesCommandRepository: BatchesCommandRepository,
   ) {}
@@ -57,19 +55,10 @@ export class CreateHtxBatchUseCase {
   }
 
   async execute(
-    userId: string,
+    coopId: string,
     productId: string,
     dto: CreateHtxBatchDto,
   ): Promise<BatchResponse> {
-    const cooperative =
-      await this.cooperativesQueryRepository.findByUserId(userId);
-    if (!cooperative) {
-      throw new ForbiddenException({
-        code: 'COOPERATIVE_NOT_FOUND',
-        message: 'Không tìm thấy hồ sơ hợp tác xã của tài khoản này',
-      });
-    }
-
     const product = await this.productsQueryRepository.findById(productId);
     if (!product) {
       throw new NotFoundException({
@@ -78,7 +67,7 @@ export class CreateHtxBatchUseCase {
       });
     }
 
-    if (product.coopId !== cooperative.id) {
+    if (product.coopId !== coopId) {
       throw new ForbiddenException({
         code: 'PRODUCT_FORBIDDEN',
         message: 'Bạn không có quyền nhập lô cho sản phẩm của hợp tác xã khác',

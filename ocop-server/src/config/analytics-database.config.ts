@@ -33,8 +33,11 @@ export default registerAs(
     synchronize: process.env.DB_SYNCHRONIZE === 'true',
     extra: {
       max: 5,
-      idleTimeoutMillis: 30000,
+      idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 10000,
+      query_timeout: 10000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000,
     },
   }),
 );

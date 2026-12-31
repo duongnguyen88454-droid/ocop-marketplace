@@ -1,6 +1,6 @@
 import type { VietnamRegion } from '@/constants/vietnamProvinces'
 import { customizeAxios } from '@/lib/axios'
-import { fetchWithCache } from '@/lib/queryCache'
+import { CACHE_TTL, cacheKeys, fetchWithCache } from '@/lib/cache'
 import type { PaginatedResult } from '@/utils'
 
 import type {
@@ -27,24 +27,30 @@ export interface ListPublicProductsParams {
 export async function getPublicProducts(
   params: ListPublicProductsParams = {},
 ): Promise<PaginatedResult<PublicProductCard>> {
-  const cacheKey = `public-products:${JSON.stringify(params)}`
-  return fetchWithCache(cacheKey, async () => {
-    const { data } = await customizeAxios.get<
-      PaginatedResult<PublicProductCard>
-    >('/products', { params })
-    return data
-  })
+  return fetchWithCache(
+    cacheKeys.publicProducts.list(params),
+    async () => {
+      const { data } = await customizeAxios.get<
+        PaginatedResult<PublicProductCard>
+      >('/products', { params })
+      return data
+    },
+    CACHE_TTL.PUBLIC_DEFAULT,
+  )
 }
 
 // API #8: Lấy chi tiết sản phẩm OCOP công khai (có cache 60s + gộp request trùng)
 export async function getPublicProductDetail(
   productId: string,
 ): Promise<PublicProductDetail> {
-  const cacheKey = `public-product-detail:${productId}`
-  return fetchWithCache(cacheKey, async () => {
-    const { data } = await customizeAxios.get<PublicProductDetail>(
-      `/products/${productId}`,
-    )
-    return data
-  })
+  return fetchWithCache(
+    cacheKeys.publicProducts.detail(productId),
+    async () => {
+      const { data } = await customizeAxios.get<PublicProductDetail>(
+        `/products/${productId}`,
+      )
+      return data
+    },
+    CACHE_TTL.PUBLIC_DEFAULT,
+  )
 }

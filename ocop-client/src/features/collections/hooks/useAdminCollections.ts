@@ -41,25 +41,29 @@ export function useAdminCollections() {
   const fetchCollections = useCallback(async () => {
     setIsLoading(true)
     try {
-      const [pageRes, allRes] = await Promise.all([
-        getAdminCollections({
-          status: tabFilter === 'ALL' ? undefined : tabFilter,
-          page,
-          limit: PAGE_SIZE,
-        }),
-        getAdminCollections({ page: 1, limit: 50 }),
-      ])
+      // Khi đang ở tab ALL trang 1, dùng chung 1 lần gọi (limit=50) thay vì bắn trùng 2 request cùng lúc
+      if (tabFilter === 'ALL' && page === 1) {
+        const allRes = await getAdminCollections({ page: 1, limit: 50 })
+        const all = allRes.items
+        setItems(all.slice(0, PAGE_SIZE))
+        setTotal(allRes.total)
+        setStats({
+          total: allRes.total,
+          open: all.filter((c) => c.computedStatus === 'OPEN').length,
+          live: all.filter((c) => c.computedStatus === 'LIVE').length,
+          pendingProducts: all.reduce((sum, c) => sum + c.pendingCount, 0),
+        })
+        return
+      }
+
+      const pageRes = await getAdminCollections({
+        status: tabFilter === 'ALL' ? undefined : tabFilter,
+        page,
+        limit: PAGE_SIZE,
+      })
 
       setItems(pageRes.items)
       setTotal(pageRes.total)
-
-      const all = allRes.items
-      setStats({
-        total: allRes.total,
-        open: all.filter((c) => c.computedStatus === 'OPEN').length,
-        live: all.filter((c) => c.computedStatus === 'LIVE').length,
-        pendingProducts: all.reduce((sum, c) => sum + c.pendingCount, 0),
-      })
     } catch (error) {
       toast.error(
         getApiErrorMessage(error, 'Không thể tải danh sách chiến dịch'),

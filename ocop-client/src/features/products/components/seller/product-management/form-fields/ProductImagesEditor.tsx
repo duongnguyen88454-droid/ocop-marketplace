@@ -44,6 +44,8 @@ export function ProductImagesEditor({
       <img
         src={src}
         alt={`Ảnh sản phẩm ${index + 1}`}
+        loading="lazy"
+        decoding="async"
         className="h-24 w-full object-cover"
       />
       {index === 0 && (

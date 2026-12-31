@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
-import { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import type { CreateHtxProductDto } from '../dto/create-htx-product.dto.js';
 import { validateAndSortWholesaleTiers } from '../dto/wholesale-tier.dto.js';
 import type { CreateHtxProductResponse } from '../interfaces/htx-product.interface.js';
@@ -17,22 +12,13 @@ import { ProductsCommandRepository } from '../repositories/products-command.repo
 @Injectable()
 export class CreateHtxProductUseCase {
   constructor(
-    private readonly cooperativesQueryRepository: CooperativesQueryRepository,
     private readonly productsCommandRepository: ProductsCommandRepository,
-  ) { }
+  ) {}
 
   async execute(
-    userId: string,
+    coopId: string,
     dto: CreateHtxProductDto,
   ): Promise<CreateHtxProductResponse> {
-    const cooperative =
-      await this.cooperativesQueryRepository.findByUserId(userId);
-    if (!cooperative) {
-      throw new ForbiddenException({
-        code: 'COOPERATIVE_NOT_FOUND',
-        message: 'Không tìm thấy hồ sơ hợp tác xã của tài khoản này',
-      });
-    }
     //Kiểm tra bảng giá đúng với quy định chưa
     const sortedTiers = validateAndSortWholesaleTiers(dto.tiers);
     //Kiểm tra ngày cấp và ngày hết hạn có đúng không
@@ -47,7 +33,7 @@ export class CreateHtxProductUseCase {
 
     const { product, images, tiers, certificate } =
       await this.productsCommandRepository.createProductWithRelations({
-        coopId: cooperative.id,
+        coopId,
         name: dto.name,
         description: dto.description,
         images: dto.images,

@@ -55,7 +55,6 @@ export class CartQueryRepository {
     buyerId: string,
     manager?: EntityManager,
   ): Promise<CartResponse> {
-    const cartRepo = manager ? manager.getRepository(Cart) : this.cartRepo;
     const cartItemRepo = manager
       ? manager.getRepository(CartItem)
       : this.cartItemRepo;
@@ -72,19 +71,14 @@ export class CartQueryRepository {
       ? manager.getRepository(ProductBatch)
       : this.batchRepo;
 
-    // Bước 1: Tìm giỏ hàng hiện tại của Buyer
-    const cart = await cartRepo.findOne({ where: { buyerId } });
-    if (!cart) {
-      return { groups: [], totalItems: 0, estimatedSubtotal: 0 };
-    }
-
-    // Bước 2: Lấy toàn bộ dòng giỏ hàng kèm thông tin sản phẩm, HTX và tài khoản đại diện HTX
+    // Bước 1: Gộp 2 câu `SELECT carts` + `SELECT cart_items` thành 1 câu JOIN trực tiếp theo `buyerId`
     const cartItems = await cartItemRepo
       .createQueryBuilder('item')
+      .innerJoin('item.cart', 'cart')
       .innerJoinAndSelect('item.product', 'product')
       .innerJoinAndSelect('product.cooperative', 'coop')
       .innerJoinAndSelect('coop.user', 'coopUser')
-      .where('item.cartId = :cartId', { cartId: cart.id })
+      .where('cart.buyerId = :buyerId', { buyerId })
       .orderBy('item.createdAt', 'ASC')
       .getMany();
 

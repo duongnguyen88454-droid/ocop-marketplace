@@ -1,4 +1,11 @@
 import { customizeAxios } from '@/lib/axios'
+import {
+  CACHE_PREFIX,
+  CACHE_TTL,
+  cacheKeys,
+  fetchWithCache,
+  invalidateCache,
+} from '@/lib/cache'
 import type { PaginatedResult } from '@/utils'
 
 import type {
@@ -17,29 +24,45 @@ import type {
 
 // --- Public APIs ---
 
-export async function getPublicCollections(): Promise<
-  PublicCollectionSummary[]
-> {
-  const { data } =
-    await customizeAxios.get<PublicCollectionSummary[]>('/collections')
-  return data
+export function getPublicCollections(): Promise<PublicCollectionSummary[]> {
+  return fetchWithCache(
+    cacheKeys.collections.publicList(),
+    async () => {
+      const { data } =
+        await customizeAxios.get<PublicCollectionSummary[]>('/collections')
+      return data
+    },
+    CACHE_TTL.PUBLIC_DEFAULT,
+  )
 }
 
-export async function getPublicCollectionBySlug(
+export function getPublicCollectionBySlug(
   slug: string,
 ): Promise<PublicCollectionDetail> {
-  const { data } = await customizeAxios.get<PublicCollectionDetail>(
-    `/collections/${slug}`,
+  return fetchWithCache(
+    cacheKeys.collections.publicSlug(slug),
+    async () => {
+      const { data } = await customizeAxios.get<PublicCollectionDetail>(
+        `/collections/${slug}`,
+      )
+      return data
+    },
+    CACHE_TTL.PUBLIC_DEFAULT,
   )
-  return data
 }
 
 // --- HTX / Seller APIs ---
 
-export async function getHtxCollections(): Promise<HtxCollectionItem[]> {
-  const { data } =
-    await customizeAxios.get<HtxCollectionItem[]>('/htx/collections')
-  return data
+export function getHtxCollections(): Promise<HtxCollectionItem[]> {
+  return fetchWithCache(
+    cacheKeys.collections.htxList(),
+    async () => {
+      const { data } =
+        await customizeAxios.get<HtxCollectionItem[]>('/htx/collections')
+      return data
+    },
+    CACHE_TTL.MANAGE_DEFAULT,
+  )
 }
 
 export async function submitHtxCollectionProducts(
@@ -50,6 +73,9 @@ export async function submitHtxCollectionProducts(
     `/htx/collections/${collectionId}/products`,
     payload,
   )
+  // Đăng ký chiến dịch sẽ kích hoạt `campaignLock` trên sản phẩm -> xóa cả cache chiến dịch lẫn cache sản phẩm HTX
+  invalidateCache(CACHE_PREFIX.COLLECTIONS)
+  invalidateCache(CACHE_PREFIX.HTX_PRODUCTS)
   return data
 }
 
@@ -60,18 +86,26 @@ export async function withdrawHtxCollectionProduct(
   const { data } = await customizeAxios.patch<CollectionSubmissionItem>(
     `/htx/collections/${collectionId}/products/${productId}/withdraw`,
   )
+  invalidateCache(CACHE_PREFIX.COLLECTIONS)
+  invalidateCache(CACHE_PREFIX.HTX_PRODUCTS)
   return data
 }
 
 // --- Admin APIs ---
 
-export async function getAdminCollections(
+export function getAdminCollections(
   params: ListAdminCollectionsParams = {},
 ): Promise<PaginatedResult<AdminCollectionItem>> {
-  const { data } = await customizeAxios.get<
-    PaginatedResult<AdminCollectionItem>
-  >('/admin/collections', { params })
-  return data
+  return fetchWithCache(
+    cacheKeys.collections.adminList(params),
+    async () => {
+      const { data } = await customizeAxios.get<
+        PaginatedResult<AdminCollectionItem>
+      >('/admin/collections', { params })
+      return data
+    },
+    CACHE_TTL.MANAGE_DEFAULT,
+  )
 }
 
 export async function createAdminCollection(
@@ -81,6 +115,7 @@ export async function createAdminCollection(
     '/admin/collections',
     payload,
   )
+  invalidateCache(CACHE_PREFIX.COLLECTIONS)
   return data
 }
 
@@ -92,18 +127,25 @@ export async function updateAdminCollection(
     `/admin/collections/${collectionId}`,
     payload,
   )
+  invalidateCache(CACHE_PREFIX.COLLECTIONS)
   return data
 }
 
-export async function getAdminCollectionSubmissions(
+export function getAdminCollectionSubmissions(
   collectionId: string,
   status?: CollectionSubmissionStatus,
 ): Promise<CollectionSubmissionItem[]> {
-  const { data } = await customizeAxios.get<CollectionSubmissionItem[]>(
-    `/admin/collections/${collectionId}/submissions`,
-    { params: status ? { status } : undefined },
+  return fetchWithCache(
+    cacheKeys.collections.adminSubmissions(collectionId, status),
+    async () => {
+      const { data } = await customizeAxios.get<CollectionSubmissionItem[]>(
+        `/admin/collections/${collectionId}/submissions`,
+        { params: status ? { status } : undefined },
+      )
+      return data
+    },
+    CACHE_TTL.MANAGE_FAST,
   )
-  return data
 }
 
 export async function reviewAdminCollectionProduct(
@@ -115,6 +157,7 @@ export async function reviewAdminCollectionProduct(
     `/admin/collections/${collectionId}/products/${productId}/review`,
     payload,
   )
+  invalidateCache(CACHE_PREFIX.COLLECTIONS)
+  invalidateCache(CACHE_PREFIX.HTX_PRODUCTS)
   return data
 }
-

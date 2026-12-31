@@ -187,13 +187,13 @@ export class CollectionsCommandRepository {
         this.assertProductEligibility(row, coopId, collection, collectionEndDateStr);
       }
 
-      // Bước 6: Upsert vào bảng collection_products với trạng thái PENDING (cho phép nộp lại nếu trước đó REJECTED/WITHDRAWN)
+      // Bước 6: Upsert hàng loạt vào bảng collection_products với trạng thái PENDING (1 lệnh batch save thay vì N lệnh trong vòng lặp)
       const existingRows = await manager.find(CollectionProduct, {
         where: { collectionId, productId: In(uniqueIds) },
       });
       const existingMap = new Map(existingRows.map((r) => [r.productId, r]));
 
-      for (const pid of uniqueIds) {
+      const entitiesToSave: CollectionProduct[] = uniqueIds.map((pid) => {
         const prev = existingMap.get(pid);
         if (prev) {
           prev.status = 'PENDING';
@@ -201,17 +201,19 @@ export class CollectionsCommandRepository {
           prev.reviewedBy = null;
           prev.reviewedAt = null;
           prev.submittedAt = now;
-          await manager.save(CollectionProduct, prev);
-        } else {
-          const created = manager.create(CollectionProduct, {
-            collectionId,
-            productId: pid,
-            status: 'PENDING',
-            sortOrder: 0,
-            rejectReason: null,
-          });
-          await manager.save(CollectionProduct, created);
+          return prev;
         }
+        return manager.create(CollectionProduct, {
+          collectionId,
+          productId: pid,
+          status: 'PENDING',
+          sortOrder: 0,
+          rejectReason: null,
+        });
+      });
+
+      if (entitiesToSave.length > 0) {
+        await manager.save(CollectionProduct, entitiesToSave);
       }
     });
 

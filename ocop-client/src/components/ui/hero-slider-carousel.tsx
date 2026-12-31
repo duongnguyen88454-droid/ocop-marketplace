@@ -166,6 +166,9 @@ export function HeroSliderCarousel({
             src={activeItem.image}
             alt={activeItem.title}
             draggable={false}
+            fetchPriority={activeIndex === 0 ? 'high' : 'auto'}
+            loading={activeIndex === 0 ? 'eager' : 'lazy'}
+            decoding="async"
             className="h-full w-full object-cover"
           />
 

@@ -5,7 +5,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { CollectionsQueryRepository } from '../../collections/repositories/collections-query.repository.js';
-import { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
 import type { UpdateHtxProductDto } from '../dto/update-htx-product.dto.js';
 import { validateAndSortWholesaleTiers } from '../dto/wholesale-tier.dto.js';
 import type { ProductResponse } from '../interfaces/htx-product.interface.js';
@@ -22,27 +21,25 @@ import { ProductsQueryRepository } from '../repositories/products-query.reposito
 @Injectable()
 export class UpdateHtxProductUseCase {
   constructor(
-    private readonly cooperativesQueryRepository: CooperativesQueryRepository,
     private readonly productsQueryRepository: ProductsQueryRepository,
     private readonly productsCommandRepository: ProductsCommandRepository,
     private readonly collectionsQueryRepository: CollectionsQueryRepository,
   ) {}
 
   async execute(
-    userId: string,
+    coopId: string,
     productId: string,
     dto: UpdateHtxProductDto,
   ): Promise<ProductResponse> {
-    const cooperative =
-      await this.cooperativesQueryRepository.findByUserId(userId);
-    if (!cooperative) {
-      throw new ForbiddenException({
-        code: 'COOPERATIVE_NOT_FOUND',
-        message: 'Không tìm thấy hồ sơ hợp tác xã của tài khoản này',
-      });
-    }
+    // Chạy song song 3 truy vấn đọc hoàn toàn độc lập theo `productId` (giảm 3 đợt mạng xuống 1 đợt)
+    const [existing, activeLock, hasValidCert] = await Promise.all([
+      this.productsQueryRepository.findById(productId),
+      this.collectionsQueryRepository.findActiveLockForProduct(productId),
+      dto.isActive === true
+        ? this.productsQueryRepository.hasValidApprovedCertificate(productId)
+        : Promise.resolve(true),
+    ]);
 
-    const existing = await this.productsQueryRepository.findById(productId);
     if (!existing) {
       throw new NotFoundException({
         code: 'PRODUCT_NOT_FOUND',
@@ -50,7 +47,7 @@ export class UpdateHtxProductUseCase {
       });
     }
 
-    if (existing.coopId !== cooperative.id) {
+    if (existing.coopId !== coopId) {
       throw new ForbiddenException({
         code: 'PRODUCT_FORBIDDEN',
         message: 'Bạn không có quyền sửa sản phẩm của hợp tác xã khác',
@@ -58,8 +55,6 @@ export class UpdateHtxProductUseCase {
     }
 
     // Khóa toàn bộ chỉnh sửa sản phẩm khi đang ở trạng thái PENDING hoặc APPROVED trong chiến dịch chưa kết thúc
-    const activeLock =
-      await this.collectionsQueryRepository.findActiveLockForProduct(productId);
     if (activeLock) {
       const unlockDate = new Date(activeLock.unlockAt).toLocaleDateString(
         'vi-VN',
@@ -75,18 +70,12 @@ export class UpdateHtxProductUseCase {
       });
     }
 
-    if (dto.isActive === true) {
-      const hasValidCert =
-        await this.productsQueryRepository.hasValidApprovedCertificate(
-          productId,
-        );
-      if (!hasValidCert) {
-        throw new ConflictException({
-          code: 'PRODUCT_CERTIFICATE_NOT_VALID',
-          message:
-            'Không thể mở bán sản phẩm khi chưa có chứng nhận OCOP được duyệt còn hiệu lực',
-        });
-      }
+    if (dto.isActive === true && !hasValidCert) {
+      throw new ConflictException({
+        code: 'PRODUCT_CERTIFICATE_NOT_VALID',
+        message:
+          'Không thể mở bán sản phẩm khi chưa có chứng nhận OCOP được duyệt còn hiệu lực',
+      });
     }
 
     const sortedTiers =

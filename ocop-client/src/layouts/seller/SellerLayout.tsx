@@ -13,11 +13,12 @@ import {
 import { Navigate } from 'react-router'
 
 import { useAppSelector } from '@/app/store/hooks'
-import { PageLoader } from '@/components/feedback'
+import { DashboardContentSkeleton } from '@/components/skeletons'
 import { DashboardShell, type SidebarNavItem } from '@/components/sidebar'
 import { BRAND } from '@/config/brand'
 import {
   clearCachedUser,
+  selectAuthInitialized,
   selectCurrentUser,
   setCachedUser,
 } from '@/features/auth'
@@ -43,12 +44,15 @@ const SELLER_NAV_ITEMS: SidebarNavItem[] = [
 // Bố cục chính cho Kênh HTX: kiểm tra trạng thái duyệt trước khi hiển thị DashboardShell toàn cục (shadcn/ui Sidebar)
 export function SellerLayout() {
   const user = useAppSelector(selectCurrentUser)
+  const isInitialized = useAppSelector(selectAuthInitialized)
   const [approvalStatus, setApprovalStatus] = useState<ApprovalStatus | null>(
     null,
   )
   const [isChecking, setIsChecking] = useState(true)
 
   useEffect(() => {
+    if (!isInitialized) return
+
     let cancelled = false
 
     const checkStatus = async () => {
@@ -78,13 +82,11 @@ export function SellerLayout() {
     return () => {
       cancelled = true
     }
-  }, [user])
+  }, [isInitialized, user])
 
-  if (isChecking) {
-    return <PageLoader />
-  }
+  const isVerifyingAccess = !isInitialized || isChecking
 
-  if (approvalStatus !== 'APPROVED') {
+  if (!isVerifyingAccess && approvalStatus !== 'APPROVED') {
     return <Navigate to="/seller/application" replace />
   }
 
@@ -97,6 +99,9 @@ export function SellerLayout() {
       navItems={SELLER_NAV_ITEMS}
       fallbackUserName="Hợp tác xã"
       fallbackUserEmail="HTX"
+      contentOverride={
+        isVerifyingAccess ? <DashboardContentSkeleton /> : undefined
+      }
     />
   )
 }

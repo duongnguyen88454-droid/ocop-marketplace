@@ -118,11 +118,26 @@ export class OrdersCommandRepository {
     const uniqueCartItemIds = Array.from(new Set(dto.cartItemIds));
     const todayVn = getTodayVnDateString();
 
-    const buyerBusiness = await this.dataSource
-      .getRepository(BuyerBusiness)
-      .findOne({ where: { userId: buyerId } });
+    // Bước 1: Chạy song song 2 truy vấn đọc độc lập (`buyerBusiness` và `cartItems`) vì đều chỉ phụ thuộc `buyerId`
+    const [buyerBusiness, cartItems] = await Promise.all([
+      this.dataSource
+        .getRepository(BuyerBusiness)
+        .findOne({ where: { userId: buyerId } }),
+      this.dataSource
+        .getRepository(CartItem)
+        .createQueryBuilder('item')
+        .innerJoinAndSelect('item.cart', 'cart')
+        .innerJoinAndSelect('item.product', 'product')
+        .innerJoinAndSelect('product.cooperative', 'coop')
+        .innerJoinAndSelect('coop.user', 'coopUser')
+        .where('item.id IN (:...itemIds)', { itemIds: uniqueCartItemIds })
+        .andWhere('cart.buyerId = :buyerId', { buyerId })
+        .orderBy('coop.id', 'ASC')
+        .addOrderBy('item.createdAt', 'ASC')
+        .getMany(),
+    ]);
 
-    // Bước 1: Giải quyết địa chỉ & tọa độ giao hàng (ưu tiên DTO, thiếu thì fallback sang buyer_businesses)
+    // Bước 2: Giải quyết địa chỉ & tọa độ giao hàng (ưu tiên DTO, thiếu thì fallback sang buyer_businesses)
     const shippingAddress =
       dto.shippingAddress?.trim() || buyerBusiness?.address?.trim() || '';
     if (!shippingAddress) {
@@ -146,20 +161,6 @@ export class OrdersCommandRepository {
     const destLng: number = rawDestLng;
 
     const provinceCode = dto.provinceCode?.trim() || null;
-
-    // Bước 2: Đọc các dòng giỏ hàng được chọn thuộc sở hữu của Buyer
-    const cartItems = await this.dataSource
-      .getRepository(CartItem)
-      .createQueryBuilder('item')
-      .innerJoinAndSelect('item.cart', 'cart')
-      .innerJoinAndSelect('item.product', 'product')
-      .innerJoinAndSelect('product.cooperative', 'coop')
-      .innerJoinAndSelect('coop.user', 'coopUser')
-      .where('item.id IN (:...itemIds)', { itemIds: uniqueCartItemIds })
-      .andWhere('cart.buyerId = :buyerId', { buyerId })
-      .orderBy('coop.id', 'ASC')
-      .addOrderBy('item.createdAt', 'ASC')
-      .getMany();
 
     if (cartItems.length !== uniqueCartItemIds.length) {
       throw new BadRequestException({
@@ -315,38 +316,39 @@ export class OrdersCommandRepository {
       group.subTotal = Math.round(group.subTotal + lineTotal);
     }
 
-    // Bước 5: Tính phương thức vận chuyển & phí ship mô phỏng cho từng đơn con theo HTX
-    const subOrderSnapshots: CheckoutSubOrderSnapshot[] = [];
-    for (const group of groupedByCoop.values()) {
-      const shipping = await this.shippingCalculator.calculateForSubOrder({
-        origin: { lat: group.originLat, lng: group.originLng },
-        destination: { lat: destLat, lng: destLng },
-        subTotal: group.subTotal,
-        items: group.shippingItems,
-      });
+    // Bước 5: Tính phương thức vận chuyển & phí ship song song cho từng HTX độc lập bằng `Promise.all`
+    const subOrderSnapshots: CheckoutSubOrderSnapshot[] = await Promise.all(
+      Array.from(groupedByCoop.values()).map(async (group) => {
+        const shipping = await this.shippingCalculator.calculateForSubOrder({
+          origin: { lat: group.originLat, lng: group.originLng },
+          destination: { lat: destLat, lng: destLng },
+          subTotal: group.subTotal,
+          items: group.shippingItems,
+        });
 
-      const subTotal = Math.round(group.subTotal);
-      const shippingFee = Math.round(shipping.shippingFee);
-      const totalAmount = Math.round(subTotal + shippingFee);
+        const subTotal = Math.round(group.subTotal);
+        const shippingFee = Math.round(shipping.shippingFee);
+        const totalAmount = Math.round(subTotal + shippingFee);
 
-      subOrderSnapshots.push({
-        coopId: group.coopId,
-        cooperativeName: group.cooperativeName,
-        subTotal,
-        shippingFee,
-        totalAmount,
-        shippingMethod: shipping.shippingMethod,
-        distanceKm: shipping.distanceKm,
-        totalWeightKg: shipping.totalWeightKg,
-        estimatedDays: shipping.estimatedDays,
-        isHighShippingRatio: shipping.isHighShippingRatio,
-        distanceSource: shipping.distanceSource,
-        feeSource: shipping.feeSource,
-        isFallback: shipping.isFallback,
-        shippingNote: shipping.shippingNote,
-        items: group.items,
-      });
-    }
+        return {
+          coopId: group.coopId,
+          cooperativeName: group.cooperativeName,
+          subTotal,
+          shippingFee,
+          totalAmount,
+          shippingMethod: shipping.shippingMethod,
+          distanceKm: shipping.distanceKm,
+          totalWeightKg: shipping.totalWeightKg,
+          estimatedDays: shipping.estimatedDays,
+          isHighShippingRatio: shipping.isHighShippingRatio,
+          distanceSource: shipping.distanceSource,
+          feeSource: shipping.feeSource,
+          isFallback: shipping.isFallback,
+          shippingNote: shipping.shippingNote,
+          items: group.items,
+        };
+      }),
+    );
 
     const subTotal = Math.round(
       subOrderSnapshots.reduce((sum, sub) => sum + sub.subTotal, 0),
@@ -675,24 +677,27 @@ export class OrdersCommandRepository {
         });
         const savedOrder = await manager.save(Order, orderEntity);
 
-        for (
-          let subIdx = 0;
-          subIdx < snapshot.subOrders.length;
-          subIdx += 1
-        ) {
-          const subQuote = snapshot.subOrders[subIdx];
-          const subOrderEntity = manager.create(SubOrder, {
+        // Lưu hàng loạt toàn bộ `SubOrder` rồi lưu hàng loạt `SubOrderItem` (2 lệnh bulk thay vì 2N lệnh trong vòng lặp)
+        const subOrderEntities = snapshot.subOrders.map((subQuote) =>
+          manager.create(SubOrder, {
             orderId: savedOrder.id,
             coopId: subQuote.coopId,
             orderStatus: SubOrderStatus.PENDING,
             shippingMethod: subQuote.shippingMethod,
             subTotal: Math.round(subQuote.subTotal),
             shippingFee: Math.round(subQuote.shippingFee),
-          });
-          const savedSubOrder = await manager.save(SubOrder, subOrderEntity);
+          }),
+        );
+        const savedSubOrders =
+          subOrderEntities.length > 0
+            ? await manager.save(SubOrder, subOrderEntities)
+            : [];
 
-          const itemEntities = (allocationsBySubOrderIndex.get(subIdx) ?? []).map(
-            (alloc) =>
+        const allItemEntities: SubOrderItem[] = [];
+        for (let subIdx = 0; subIdx < savedSubOrders.length; subIdx += 1) {
+          const savedSubOrder = savedSubOrders[subIdx];
+          for (const alloc of allocationsBySubOrderIndex.get(subIdx) ?? []) {
+            allItemEntities.push(
               manager.create(SubOrderItem, {
                 subOrderId: savedSubOrder.id,
                 productId: alloc.productId,
@@ -702,10 +707,11 @@ export class OrdersCommandRepository {
                 unitPrice: alloc.unitPrice,
                 lineTotal: alloc.lineTotal,
               }),
-          );
-          if (itemEntities.length > 0) {
-            await manager.save(SubOrderItem, itemEntities);
+            );
           }
+        }
+        if (allItemEntities.length > 0) {
+          await manager.save(SubOrderItem, allItemEntities);
         }
 
         // Bước 7: Đánh dấu quote đã sử dụng và xóa đúng các dòng giỏ hàng đã đặt

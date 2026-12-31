@@ -1,5 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
+import { invalidateCache } from '@/lib/cache'
+
 import type { User } from './types/auth.types'
 import { clearCachedUser, getCachedUser, setCachedUser } from './utils/authStorage'
 
@@ -17,17 +19,21 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    // Cập nhật thông tin người dùng vào Redux store và localStorage
+    // Cập nhật thông tin người dùng vào Redux store và localStorage (xóa cache nếu đổi sang tài khoản khác)
     setCredentials(state, action: PayloadAction<User>) {
+      if (state.user && state.user.id !== action.payload.id) {
+        invalidateCache()
+      }
       state.user = action.payload
       state.isInitialized = true
       setCachedUser(action.payload)
     },
-    // Xóa thông tin xác thực khỏi Redux store và localStorage
+    // Xóa thông tin xác thực khỏi Redux store, localStorage và dọn sạch toàn bộ RAM cache (Cache Purge on Logout)
     clearAuth(state) {
       state.user = null
       state.isInitialized = true
       clearCachedUser()
+      invalidateCache()
     },
     // Đánh dấu trạng thái xác thực đã được khởi tạo
     setAuthInitialized(state) {

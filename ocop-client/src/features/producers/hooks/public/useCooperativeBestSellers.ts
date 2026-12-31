@@ -1,7 +1,32 @@
 import { useEffect, useState } from 'react'
 
 import { getPublicProducts } from '@/features/products/api/publicProductsApi'
+import type { PublicProductCard } from '@/features/products/types/publicProduct.types'
 import type { RelatedProduct } from '@/types'
+
+// Chuyển danh sách `PublicProductCard` đã tải sẵn sang top sản phẩm bán chạy dạng `RelatedProduct` (không cần gọi API lặp)
+export function toBestSellerRelatedProducts(
+  products: PublicProductCard[],
+  limit = 8,
+): RelatedProduct[] {
+  return [...products]
+    .sort((a, b) => b.soldCount - a.soldCount)
+    .slice(0, limit)
+    .map((card) => ({
+      id: card.id,
+      title: card.name,
+      price: card.minUnitPrice,
+      weightKg: card.weightKg,
+      rating: card.ratingAvg,
+      reviews: card.soldCount,
+      image: card.thumbnailUrl ?? undefined,
+      badge: `OCOP ${card.ocopStar} sao`,
+      provinceCode: card.provinceCode,
+      moq: card.moq,
+      cooperativeName: card.cooperativeName,
+      to: `/products/${card.id}`,
+    }))
+}
 
 interface UseCooperativeBestSellersResult {
   products: RelatedProduct[]

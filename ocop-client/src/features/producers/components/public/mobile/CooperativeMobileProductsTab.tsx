@@ -1,29 +1,33 @@
 import { useMemo, useState } from 'react'
 
-import { useCooperativeBestSellers } from '../../../hooks/public/useCooperativeBestSellers'
+import { toBestSellerRelatedProducts } from '../../../hooks/public/useCooperativeBestSellers'
 import { useCooperativeProducts } from '../../../hooks/public/useCooperativeProducts'
 import { CooperativeMobileBestSellers } from './CooperativeMobileBestSellers'
 import { CooperativeMobileProductFilters } from './CooperativeMobileProductFilters'
 import { CooperativeMobileProductGrid } from './CooperativeMobileProductGrid'
 
 const PAGE_SIZE = 6
+const MAX_BEST_SELLERS = 8
 
 interface CooperativeMobileProductsTabProps {
   coopId: string
 }
 
-// Tab Sản phẩm của HTX trên Mobile: điều phối 3 khối nhỏ (Bán chạy / Bộ lọc / Lưới phân trang)
+// Tab Sản phẩm của HTX trên Mobile: dùng chung 1 API danh sách sản phẩm và tự lọc top 8 bán chạy trong RAM
 export function CooperativeMobileProductsTab({
   coopId,
 }: CooperativeMobileProductsTabProps) {
-  const { products: bestSellers, isLoading: isLoadingBestSellers } =
-    useCooperativeBestSellers(coopId)
   const { products, isLoading: isLoadingProducts } =
     useCooperativeProducts(coopId)
 
   const [keyword, setKeyword] = useState('')
   const [selectedStar, setSelectedStar] = useState<number | null>(null)
   const [page, setPage] = useState(1)
+
+  const bestSellers = useMemo(
+    () => toBestSellerRelatedProducts(products, MAX_BEST_SELLERS),
+    [products],
+  )
 
   const filteredProducts = useMemo(() => {
     const q = keyword.trim().toLowerCase()
@@ -45,7 +49,7 @@ export function CooperativeMobileProductsTab({
     <div className="space-y-5">
       <CooperativeMobileBestSellers
         products={bestSellers}
-        isLoading={isLoadingBestSellers}
+        isLoading={isLoadingProducts}
       />
 
       <div className="space-y-3">

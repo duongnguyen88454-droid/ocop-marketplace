@@ -45,6 +45,8 @@ export function ProductMobileGallery({
         <img
           src={image.imageUrl}
           alt={`${productName} - ảnh ${idx + 1}`}
+          loading={idx === 0 ? 'eager' : 'lazy'}
+          decoding="async"
           className="h-full w-full object-cover"
         />
       </div>

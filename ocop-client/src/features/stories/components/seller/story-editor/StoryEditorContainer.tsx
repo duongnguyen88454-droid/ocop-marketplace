@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { ArrowLeftIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
@@ -10,6 +11,11 @@ import { StoryEditorWorkspace } from './StoryEditorWorkspace'
 export function StoryEditorContainer() {
   const { storyId } = useParams<{ storyId?: string }>()
   const editor = useStoryEditor(storyId)
+
+  // Tải ngầm chunk Markdown Editor (1.4MB) song song ngay khi gọi API để loại bỏ độ trễ nối tiếp
+  useEffect(() => {
+    void import('../../shared/editor/StoryMarkdownEditor')
+  }, [])
 
   if (editor.isLoadingStory) {
     return (

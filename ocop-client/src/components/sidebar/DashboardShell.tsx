@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Outlet } from 'react-router'
 
 import {
@@ -22,6 +23,8 @@ interface DashboardShellProps {
   navItems: SidebarNavItem[]
   fallbackUserName: string
   fallbackUserEmail: string
+  /** Khi cần giữ khung Sidebar/Header hiện ngay và chỉ thay phần nội dung chính bằng Skeleton */
+  contentOverride?: ReactNode
 }
 
 // Khung layout dùng chung cho Admin & Kênh HTX xây trên shadcn/ui Sidebar (thu gọn thành cột icon giống React Pro Sidebar, không che nội dung)
@@ -33,6 +36,7 @@ export function DashboardShell({
   navItems,
   fallbackUserName,
   fallbackUserEmail,
+  contentOverride,
 }: DashboardShellProps) {
   return (
     <TooltipProvider>
@@ -57,7 +61,7 @@ export function DashboardShell({
           </header>
 
           <main className="flex flex-1 flex-col">
-            <Outlet />
+            {contentOverride ?? <Outlet />}
           </main>
         </SidebarInset>
       </SidebarProvider>

@@ -27,13 +27,15 @@ import type {
   PublicStoryDetail,
   PublicStorySummary,
 } from './interfaces/story.interface.js';
-import { CreateStoryUseCase } from './use-cases/create-story.use-case.js';
+import { CreateAdminStoryUseCase } from './use-cases/create-admin-story.use-case.js';
+import { CreateHtxStoryUseCase } from './use-cases/create-htx-story.use-case.js';
 import { GetManageStoryByIdUseCase } from './use-cases/get-manage-story-by-id.use-case.js';
 import { GetPublicStoryBySlugUseCase } from './use-cases/get-public-story-by-slug.use-case.js';
 import { ListManageStoriesUseCase } from './use-cases/list-manage-stories.use-case.js';
 import { ListPublicStoriesUseCase } from './use-cases/list-public-stories.use-case.js';
 import { ReviewStoryUseCase } from './use-cases/review-story.use-case.js';
-import { UpdateStoryUseCase } from './use-cases/update-story.use-case.js';
+import { UpdateAdminStoryUseCase } from './use-cases/update-admin-story.use-case.js';
+import { UpdateHtxStoryUseCase } from './use-cases/update-htx-story.use-case.js';
 
 /**
  * Controller hợp nhất cho phân hệ Câu chuyện HTX (`/api/v1/stories`), khớp 100% `openapi.yaml`.
@@ -50,8 +52,10 @@ export class StoriesController {
     private readonly getPublicStoryBySlugUseCase: GetPublicStoryBySlugUseCase,
     private readonly listManageStoriesUseCase: ListManageStoriesUseCase,
     private readonly getManageStoryByIdUseCase: GetManageStoryByIdUseCase,
-    private readonly createStoryUseCase: CreateStoryUseCase,
-    private readonly updateStoryUseCase: UpdateStoryUseCase,
+    private readonly createHtxStoryUseCase: CreateHtxStoryUseCase,
+    private readonly createAdminStoryUseCase: CreateAdminStoryUseCase,
+    private readonly updateHtxStoryUseCase: UpdateHtxStoryUseCase,
+    private readonly updateAdminStoryUseCase: UpdateAdminStoryUseCase,
     private readonly reviewStoryUseCase: ReviewStoryUseCase,
   ) {}
 
@@ -91,7 +95,7 @@ export class StoriesController {
     return this.getPublicStoryBySlugUseCase.execute(slug);
   }
 
-  // POST /api/v1/stories (tạo câu chuyện mới cho HTX hoặc bài biên tập của ADMIN, trả 201 Created)
+  // POST /api/v1/stories (tạo câu chuyện mới — điều phối sang use-case riêng của HTX hoặc ADMIN, trả 201 Created)
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HTX, Role.ADMIN)
@@ -99,10 +103,13 @@ export class StoriesController {
     @CurrentUser() user: User,
     @Body() dto: CreateStoryDto,
   ): Promise<ManageStoryItem> {
-    return this.createStoryUseCase.execute(user, dto);
+    if (user.role === Role.HTX) {
+      return this.createHtxStoryUseCase.execute(user, dto);
+    }
+    return this.createAdminStoryUseCase.execute(user, dto);
   }
 
-  // PATCH /api/v1/stories/:storyId (chỉnh sửa nội dung, gửi duyệt, tạo pendingPayload hoặc ghim bài viết)
+  // PATCH /api/v1/stories/:storyId (chỉnh sửa/gửi duyệt/ghim — điều phối sang use-case riêng của HTX hoặc ADMIN)
   @Patch(':storyId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.HTX, Role.ADMIN)
@@ -111,7 +118,10 @@ export class StoriesController {
     @Param('storyId', ParseUUIDPipe) storyId: string,
     @Body() dto: UpdateStoryDto,
   ): Promise<ManageStoryItem> {
-    return this.updateStoryUseCase.execute(user, storyId, dto);
+    if (user.role === Role.HTX) {
+      return this.updateHtxStoryUseCase.execute(user, storyId, dto);
+    }
+    return this.updateAdminStoryUseCase.execute(storyId, dto);
   }
 
   // PATCH /api/v1/stories/:storyId/review (ADMIN kiểm duyệt bài viết: APPROVE / REJECT / ARCHIVE)
@@ -126,4 +136,3 @@ export class StoriesController {
     return this.reviewStoryUseCase.execute(admin, storyId, dto);
   }
 }
-

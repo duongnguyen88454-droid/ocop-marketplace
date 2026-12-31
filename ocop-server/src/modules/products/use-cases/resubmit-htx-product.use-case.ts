@@ -4,7 +4,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
 import type { CreateHtxProductDto } from '../dto/create-htx-product.dto.js';
 import { validateAndSortWholesaleTiers } from '../dto/wholesale-tier.dto.js';
 import type { CreateHtxProductResponse } from '../interfaces/htx-product.interface.js';
@@ -20,25 +19,15 @@ import { ProductsQueryRepository } from '../repositories/products-query.reposito
 @Injectable()
 export class ResubmitHtxProductUseCase {
   constructor(
-    private readonly cooperativesQueryRepository: CooperativesQueryRepository,
     private readonly productsQueryRepository: ProductsQueryRepository,
     private readonly productsCommandRepository: ProductsCommandRepository,
   ) {}
 
   async execute(
-    userId: string,
+    coopId: string,
     productId: string,
     dto: CreateHtxProductDto,
   ): Promise<CreateHtxProductResponse> {
-    const cooperative =
-      await this.cooperativesQueryRepository.findByUserId(userId);
-    if (!cooperative) {
-      throw new ForbiddenException({
-        code: 'COOPERATIVE_NOT_FOUND',
-        message: 'Không tìm thấy hồ sơ hợp tác xã của tài khoản này',
-      });
-    }
-
     const existing = await this.productsQueryRepository.findById(productId);
     if (!existing) {
       throw new NotFoundException({
@@ -46,7 +35,7 @@ export class ResubmitHtxProductUseCase {
         message: 'Không tìm thấy sản phẩm',
       });
     }
-    if (existing.coopId !== cooperative.id) {
+    if (existing.coopId !== coopId) {
       throw new ForbiddenException({
         code: 'PRODUCT_FORBIDDEN',
         message: 'Bạn không có quyền nộp lại sản phẩm của hợp tác xã khác',

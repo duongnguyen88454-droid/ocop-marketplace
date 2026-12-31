@@ -24,7 +24,7 @@ export class ReviewStoryUseCase {
     storyId: string,
     dto: ReviewStoryDto,
   ): Promise<ManageStoryItem> {
-    // Bước 1: Tìm bài viết cần kiểm duyệt (không tồn tại -> 404)
+    // Bước 1: Tìm bài viết cần kiểm duyệt kèm `cooperative` & `storyProducts` (không tồn tại -> 404)
     const story = await this.storiesRepo.findById(storyId);
     if (!story) {
       throw new NotFoundException('Không tìm thấy câu chuyện');
@@ -49,8 +49,7 @@ export class ReviewStoryUseCase {
       story.reviewedBy = admin.id;
 
       await this.storiesRepo.save(story);
-      const hydrated = await this.storiesRepo.findById(story.id);
-      return toManageStoryItem(hydrated ?? story);
+      return toManageStoryItem(story);
     }
 
     // Bước 3: HÀNH ĐỘNG ARCHIVE — lưu trữ / gỡ khỏi trang công khai & sitemap.xml
@@ -62,8 +61,7 @@ export class ReviewStoryUseCase {
       story.reviewedBy = admin.id;
 
       await this.storiesRepo.save(story);
-      const hydrated = await this.storiesRepo.findById(story.id);
-      return toManageStoryItem(hydrated ?? story);
+      return toManageStoryItem(story);
     }
 
     // Bước 4: HÀNH ĐỘNG APPROVE — phê duyệt & xuất bản công khai
@@ -101,12 +99,14 @@ export class ReviewStoryUseCase {
     story.reviewedBy = admin.id;
 
     await this.storiesRepo.save(story);
-    // Nếu duyệt bản sửa có thay đổi sản phẩm gắn kèm -> đồng bộ lại bảng trung gian `story_products`
+    // Nếu duyệt bản sửa có thay đổi sản phẩm gắn kèm -> đồng bộ lại bảng trung gian `story_products` và gán vào entity trong RAM
     if (nextProductIds !== null) {
-      await this.storiesRepo.replaceStoryProducts(story.id, nextProductIds);
+      story.storyProducts = await this.storiesRepo.replaceStoryProducts(
+        story.id,
+        nextProductIds,
+      );
     }
 
-    const hydrated = await this.storiesRepo.findById(story.id);
-    return toManageStoryItem(hydrated ?? story);
+    return toManageStoryItem(story);
   }
 }

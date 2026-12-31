@@ -47,6 +47,8 @@ export function AdminCollectionLivePreview({
           <img
             src={item.thumbnailUrl}
             alt={item.name}
+            loading="lazy"
+            decoding="async"
             className="size-full object-cover"
           />
         )}
@@ -84,6 +86,8 @@ export function AdminCollectionLivePreview({
               <img
                 src={bannerUrl}
                 alt={displayTitle}
+                loading="lazy"
+                decoding="async"
                 className="size-full object-cover"
               />
             ) : (

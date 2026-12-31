@@ -3,7 +3,7 @@ import { PackageIcon, ShoppingCartIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
-import { selectCurrentUser } from '@/features/auth'
+import { selectAuthInitialized, selectCurrentUser } from '@/features/auth'
 import { getCart } from '@/features/cart/api/cartApi'
 import {
   clearCartItemCount,
@@ -20,13 +20,16 @@ export function SubNavbar() {
   const dispatch = useAppDispatch()
   const isMobile = useIsMobileDevice()
   const user = useAppSelector(selectCurrentUser)
+  const isInitialized = useAppSelector(selectAuthInitialized)
   const cartItemCount = useAppSelector(selectCartItemCount)
+  const buyerId = user?.role === 'BUYER' ? user.id : null
 
   useEffect(() => {
-    if (!user || user.role !== 'BUYER') {
+    if (!buyerId) {
       dispatch(clearCartItemCount())
       return
     }
+    if (!isInitialized || isMobile) return
 
     let active = true
     const loadCartCount = async () => {
@@ -41,7 +44,7 @@ export function SubNavbar() {
     return () => {
       active = false
     }
-  }, [dispatch, user])
+  }, [buyerId, dispatch, isInitialized, isMobile])
 
   if (isMobile) return null
 

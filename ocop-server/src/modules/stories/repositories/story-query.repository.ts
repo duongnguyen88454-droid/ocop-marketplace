@@ -36,13 +36,29 @@ export class StoryQueryRepository {
   async listPublic(
     query: ListPublicStoriesQueryDto,
   ): Promise<PaginatedResult<PublicStorySummary>> {
-    // Bước 1: Chuẩn hóa tham số phân trang và khởi tạo query chỉ lấy bài PUBLISHED kèm thông tin HTX
+    // Bước 1: Chuẩn hóa tham số phân trang và chỉ SELECT các cột tóm tắt (không kéo cột nặng `content`, `pending_payload`)
     const page = query.page ?? 1;
     const limit = query.limit ?? 12;
 
     const qb = this.storyRepo
       .createQueryBuilder('s')
-      .leftJoinAndSelect('s.cooperative', 'c')
+      .select([
+        's.id',
+        's.title',
+        's.slug',
+        's.coverImage',
+        's.region',
+        's.provinceCode',
+        's.isPinned',
+        's.pinOrder',
+        's.coopId',
+        's.seoDescription',
+        's.publishedAt',
+        's.createdAt',
+        'c.id',
+        'c.cooperativeName',
+      ])
+      .leftJoin('s.cooperative', 'c')
       .where('s.status = :status', { status: 'PUBLISHED' });
 
     // Bước 2: Gắn các bộ lọc tùy chọn theo vùng miền, tỉnh, HTX và từ khóa tiêu đề/tên HTX

@@ -23,9 +23,24 @@ export class CooperativesQueryRepository {
     private readonly coopRepo: Repository<Cooperative>,
   ) {}
 
-  // Dùng cho các module khác (vd: Products, Guard) tìm HTX theo `userId` đang đăng nhập
+  // Dùng cho Guard & các module HTX tìm hồ sơ theo `userId` (chỉ lấy cột nhẹ, bỏ qua `businessLicenseUrl` Base64)
   findByUserId(userId: string): Promise<Cooperative | null> {
-    return this.coopRepo.findOne({ where: { userId } });
+    return this.coopRepo.findOne({
+      where: { userId },
+      select: {
+        id: true,
+        userId: true,
+        cooperativeName: true,
+        provinceCode: true,
+        address: true,
+        destLat: true,
+        destLng: true,
+        approvalStatus: true,
+        rejectReason: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
   }
 
   // Lấy chi tiết hồ sơ HTX kèm thông tin tài khoản người đại diện theo `userId`

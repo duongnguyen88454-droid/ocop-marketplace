@@ -1,5 +1,5 @@
 import { customizeAxios } from '@/lib/axios'
-import { fetchWithCache } from '@/lib/queryCache'
+import { CACHE_TTL, cacheKeys, fetchWithCache } from '@/lib/cache'
 
 import type { PublicCooperativeProfile } from '../types/publicCooperative.types'
 
@@ -7,11 +7,14 @@ import type { PublicCooperativeProfile } from '../types/publicCooperative.types'
 export async function getPublicCooperativeProfile(
   coopId: string,
 ): Promise<PublicCooperativeProfile> {
-  const cacheKey = `public-cooperative:${coopId}`
-  return fetchWithCache(cacheKey, async () => {
-    const { data } = await customizeAxios.get<PublicCooperativeProfile>(
-      `/cooperatives/${coopId}`,
-    )
-    return data
-  })
+  return fetchWithCache(
+    cacheKeys.publicCooperatives.profile(coopId),
+    async () => {
+      const { data } = await customizeAxios.get<PublicCooperativeProfile>(
+        `/cooperatives/${coopId}`,
+      )
+      return data
+    },
+    CACHE_TTL.PUBLIC_DEFAULT,
+  )
 }

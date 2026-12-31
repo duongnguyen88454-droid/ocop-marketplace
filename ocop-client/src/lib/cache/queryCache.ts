@@ -3,7 +3,7 @@ interface CacheEntry<T> {
   expiresAt: number
 }
 
-const DEFAULT_TTL_MS = 60_000 // Cache 60 giây cho dữ liệu công khai (sản phẩm, gian hàng HTX)
+const DEFAULT_TTL_MS = 60_000 // Mặc định cache 60 giây
 const cacheStore = new Map<string, CacheEntry<unknown>>()
 const inFlightStore = new Map<string, Promise<unknown>>()
 
@@ -47,7 +47,7 @@ export function fetchWithCache<T>(
   return promise
 }
 
-// Xóa cache theo prefix khi dữ liệu thay đổi (VD: sau khi tạo đơn/cập nhật sản phẩm)
+// Xóa cache theo prefix khi dữ liệu thay đổi, hoặc xóa trắng toàn bộ khi không truyền prefix (lúc đăng xuất)
 export function invalidateCache(prefix?: string) {
   if (!prefix) {
     cacheStore.clear()

@@ -1,6 +1,5 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { RejectReasonDto } from '../../../common/dto/index.js';
-import { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
 import type { SubOrderResponse } from '../interfaces/order.interface.js';
 import { toSubOrderResponse } from '../mappers/order.mapper.js';
 import { OrdersCommandRepository } from '../repositories/orders-command.repository.js';
@@ -11,26 +10,16 @@ import { OrdersCommandRepository } from '../repositories/orders-command.reposito
 @Injectable()
 export class RejectHtxSubOrderUseCase {
   constructor(
-    private readonly cooperativesQueryRepository: CooperativesQueryRepository,
     private readonly ordersCommandRepository: OrdersCommandRepository,
   ) {}
 
   async execute(
-    userId: string,
+    coopId: string,
     subOrderId: string,
     dto: RejectReasonDto,
   ): Promise<SubOrderResponse> {
-    const cooperative =
-      await this.cooperativesQueryRepository.findByUserId(userId);
-    if (!cooperative) {
-      throw new ForbiddenException({
-        code: 'COOPERATIVE_NOT_FOUND',
-        message: 'Không tìm thấy hồ sơ hợp tác xã của tài khoản này',
-      });
-    }
-
     const updated = await this.ordersCommandRepository.rejectSubOrderWithLock(
-      cooperative.id,
+      coopId,
       subOrderId,
       dto.reason,
     );

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import {
   AccountStatus,
   ApprovalStatus,
@@ -41,6 +41,7 @@ export interface FindPublicProductsParams {
 interface RawPublicProductCardRow {
   id: string;
   name: string;
+  thumbnailUrl: string | null;
   coopId: string;
   cooperativeName: string;
   provinceCode: string;
@@ -52,6 +53,7 @@ interface RawPublicProductCardRow {
   minUnitPrice: string | number;
   moq: string | number;
   availableStock: string | number;
+  totalCount: string | number;
 }
 
 const VALID_SOLD_SUB_ORDER_STATUSES = [
@@ -201,17 +203,20 @@ export class PublicProductsQueryRepository {
       });
     }
 
-    // Bước 4: Đếm tổng số bản ghi khớp bộ lọc trước khi cắt trang (nếu = 0 thì trả rỗng luôn, đỡ tốn query sau)
-    const total = await baseQb.clone().getCount();
-    if (total === 0) {
-      return { items: [], total: 0 };
-    }
+    // Bước 4: Gộp tổng số bản ghi (`COUNT(*) OVER()`) và ảnh đại diện đầu tiên vào 1 lượt SQL duy nhất (giảm từ 3 lượt xuống 1 lượt lên Neon)
+    const thumbnailUrlExpr = `(
+      SELECT pi.image_url
+      FROM product_images pi
+      WHERE pi.product_id = product.id
+      ORDER BY pi.sort_order ASC, pi.created_at ASC
+      LIMIT 1
+    )`;
 
-    // Bước 5: Chọn các cột cần thiết cho thẻ sản phẩm (không kéo description/ảnh Base64 toàn bộ DB)
     const dataQb = baseQb
       .clone()
       .select('product.id', 'id')
       .addSelect('product.name', 'name')
+      .addSelect(thumbnailUrlExpr, 'thumbnailUrl')
       .addSelect('product.coopId', 'coopId')
       .addSelect('coop.cooperativeName', 'cooperativeName')
       .addSelect('coop.provinceCode', 'provinceCode')
@@ -222,7 +227,8 @@ export class PublicProductsQueryRepository {
       .addSelect(soldCountExpr, 'soldCount')
       .addSelect(minUnitPriceExpr, 'minUnitPrice')
       .addSelect(moqExpr, 'moq')
-      .addSelect(availableStockExpr, 'availableStock');
+      .addSelect(availableStockExpr, 'availableStock')
+      .addSelect('COUNT(*) OVER()::int', 'totalCount');
 
     switch (params.sortBy) {
       case 'relevance':
@@ -263,18 +269,22 @@ export class PublicProductsQueryRepository {
         break;
     }
 
-    // Bước 6: Thực thi phân trang rồi chỉ tải 1 ảnh đại diện (sortOrder nhỏ nhất) cho các sản phẩm thuộc trang hiện tại
+    // Bước 5: Thực thi phân trang trong 1 lượt SQL duy nhất
     dataQb.offset((params.page - 1) * params.limit).limit(params.limit);
 
     const rows = await dataQb.getRawMany<RawPublicProductCardRow>();
-    const productIds = rows.map((row) => row.id);
-    const thumbnailByProductId = await this.findThumbnails(productIds);
+    if (rows.length === 0) {
+      const total = params.page > 1 ? await baseQb.clone().getCount() : 0;
+      return { items: [], total };
+    }
 
-    // Bước 7: Chuẩn hóa kiểu số (PostgreSQL trả SUM/MIN dạng string) và làm tròn tiền về VNĐ nguyên
+    const total = Number(rows[0].totalCount ?? 0);
+
+    // Bước 6: Chuẩn hóa kiểu số (PostgreSQL trả SUM/MIN dạng string) và làm tròn tiền về VNĐ nguyên
     const items: PublicProductCard[] = rows.map((row) => ({
       id: row.id,
       name: row.name,
-      thumbnailUrl: thumbnailByProductId.get(row.id) ?? null,
+      thumbnailUrl: row.thumbnailUrl ?? null,
       coopId: row.coopId,
       cooperativeName: row.cooperativeName,
       provinceCode: row.provinceCode,
@@ -298,66 +308,61 @@ export class PublicProductsQueryRepository {
   async findPublicProductDetailById(
     productId: string,
   ): Promise<PublicProductDetail | null> {
-    // Bước 1: Kiểm tra 2 điều kiện đầu tiên (sản phẩm đang mở bán + HTX đã duyệt & tài khoản hoạt động)
+    // Bước 1: Chạy song song 6 truy vấn đọc hoàn toàn độc lập (đều chỉ phụ thuộc `productId` và `todayVn`) -> 1 đợt mạng duy nhất
     const todayVn = getTodayVnDateString();
 
-    const product = await this.productRepo
-      .createQueryBuilder('product')
-      .innerJoinAndSelect('product.cooperative', 'coop')
-      .innerJoin('coop.user', 'coopUser')
-      .where('product.id = :productId', { productId })
-      .andWhere('product.isActive = :isActive', { isActive: true })
-      .andWhere('coop.approvalStatus = :coopApproved', {
-        coopApproved: ApprovalStatus.APPROVED,
-      })
-      .andWhere('coopUser.accountStatus = :userActive', {
-        userActive: AccountStatus.ACTIVE,
-      })
-      .getOne();
+    const [product, validCert, images, tiers, stockRaw, soldRaw] =
+      await Promise.all([
+        this.productRepo
+          .createQueryBuilder('product')
+          .innerJoinAndSelect('product.cooperative', 'coop')
+          .innerJoin('coop.user', 'coopUser')
+          .where('product.id = :productId', { productId })
+          .andWhere('product.isActive = :isActive', { isActive: true })
+          .andWhere('coop.approvalStatus = :coopApproved', {
+            coopApproved: ApprovalStatus.APPROVED,
+          })
+          .andWhere('coopUser.accountStatus = :userActive', {
+            userActive: AccountStatus.ACTIVE,
+          })
+          .getOne(),
+        this.certRepo
+          .createQueryBuilder('cert')
+          .where('cert.productId = :productId', { productId })
+          .andWhere('cert.status = :certApproved', {
+            certApproved: ApprovalStatus.APPROVED,
+          })
+          .andWhere('cert.expiryDate >= :todayVn', { todayVn })
+          .orderBy('cert.createdAt', 'DESC')
+          .getOne(),
+        this.imageRepo.find({
+          where: { productId },
+          order: { sortOrder: 'ASC' },
+        }),
+        this.tierRepo.find({
+          where: { productId },
+          order: { minQuantity: 'ASC' },
+        }),
+        this.batchRepo
+          .createQueryBuilder('pb')
+          .select('COALESCE(SUM(pb.remainingQty), 0)', 'availableStock')
+          .where('pb.productId = :productId', { productId })
+          .andWhere('pb.expiryDate >= :todayVn', { todayVn })
+          .andWhere('pb.remainingQty > 0')
+          .getRawOne<{ availableStock: string | number }>(),
+        this.subOrderItemRepo
+          .createQueryBuilder('soi')
+          .innerJoin('soi.subOrder', 'so')
+          .select('COALESCE(SUM(soi.quantity), 0)', 'soldCount')
+          .where('soi.productId = :productId', { productId })
+          .andWhere('so.orderStatus IN (:...statuses)', {
+            statuses: VALID_SOLD_SUB_ORDER_STATUSES,
+          })
+          .getRawOne<{ soldCount: string | number }>(),
+      ]);
 
-    if (!product) {
-      return null;
-    }
-
-    // Bước 2: Chạy song song 5 truy vấn độc lập: chứng nhận OCOP còn hạn, danh sách ảnh, bậc giá sỉ, tồn kho còn hạn, lượt đã bán
-    const [validCert, images, tiers, stockRaw, soldRaw] = await Promise.all([
-      this.certRepo
-        .createQueryBuilder('cert')
-        .where('cert.productId = :productId', { productId })
-        .andWhere('cert.status = :certApproved', {
-          certApproved: ApprovalStatus.APPROVED,
-        })
-        .andWhere('cert.expiryDate >= :todayVn', { todayVn })
-        .orderBy('cert.createdAt', 'DESC')
-        .getOne(),
-      this.imageRepo.find({
-        where: { productId },
-        order: { sortOrder: 'ASC' },
-      }),
-      this.tierRepo.find({
-        where: { productId },
-        order: { minQuantity: 'ASC' },
-      }),
-      this.batchRepo
-        .createQueryBuilder('pb')
-        .select('COALESCE(SUM(pb.remainingQty), 0)', 'availableStock')
-        .where('pb.productId = :productId', { productId })
-        .andWhere('pb.expiryDate >= :todayVn', { todayVn })
-        .andWhere('pb.remainingQty > 0')
-        .getRawOne<{ availableStock: string | number }>(),
-      this.subOrderItemRepo
-        .createQueryBuilder('soi')
-        .innerJoin('soi.subOrder', 'so')
-        .select('COALESCE(SUM(soi.quantity), 0)', 'soldCount')
-        .where('soi.productId = :productId', { productId })
-        .andWhere('so.orderStatus IN (:...statuses)', {
-          statuses: VALID_SOLD_SUB_ORDER_STATUSES,
-        })
-        .getRawOne<{ soldCount: string | number }>(),
-    ]);
-
-    // Bước 3: Nếu không có chứng nhận OCOP APPROVED còn hiệu lực -> coi như sản phẩm không khả dụng (404)
-    if (!validCert) {
+    // Bước 2: Nếu sản phẩm không tồn tại/chưa mở bán hoặc không có chứng nhận OCOP APPROVED còn hiệu lực -> trả null (404)
+    if (!product || !validCert) {
       return null;
     }
 
@@ -394,27 +399,5 @@ export class PublicProductsQueryRepository {
         expiryDate: validCert.expiryDate,
       },
     };
-  }
-
-  private async findThumbnails(
-    productIds: string[],
-  ): Promise<Map<string, string>> {
-    const map = new Map<string, string>();
-    if (productIds.length === 0) {
-      return map;
-    }
-
-    const images = await this.imageRepo.find({
-      where: { productId: In(productIds) },
-      order: { sortOrder: 'ASC', createdAt: 'ASC' },
-    });
-
-    for (const img of images) {
-      if (!map.has(img.productId)) {
-        map.set(img.productId, img.imageUrl);
-      }
-    }
-
-    return map;
   }
 }

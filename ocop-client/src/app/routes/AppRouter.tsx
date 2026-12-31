@@ -4,9 +4,10 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { PageLoader } from '@/components/feedback'
 import { usePageTracking } from '@/features/analytics'
 import { MainLayout } from '@/layouts/main'
-import { HomePage, NotFoundPage } from '@/pages/common'
+import { NotFoundPage } from '@/pages/common'
 
 import { GuestRoute } from './GuestRoute'
+import { HomeEntryRoute } from './HomeEntryRoute'
 import {
   AdminCertificatesPage,
   AdminCollectionFormPage,
@@ -75,7 +76,7 @@ export function AppRouter() {
           </Route>
 
           <Route element={<MainLayout />}>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<HomeEntryRoute />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/products/:productId" element={<ProductDetailPage />} />
             <Route

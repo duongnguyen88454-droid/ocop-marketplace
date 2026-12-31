@@ -47,6 +47,8 @@ export function ProductDetailGallery({
         <img
           src={image.imageUrl}
           alt={`${productName} - ảnh ${index + 1}`}
+          loading="lazy"
+          decoding="async"
           className="h-full w-full object-cover"
         />
       </button>

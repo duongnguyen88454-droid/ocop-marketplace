@@ -1,19 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import {
   AccountStatus,
   ApprovalStatus,
   SubOrderStatus,
 } from '../../../common/enums/index.js';
 import { getTodayVnDateString } from '../../../common/utils/vn-date.util.js';
-import { ProductImage } from '../../products/entities/product-image.entity.js';
 import { Product } from '../../products/entities/product.entity.js';
 import type { SearchSuggestProductItem } from '../interfaces/search-suggest.interface.js';
 
 interface RawSuggestProductRow {
   id: string;
   name: string;
+  thumbnailUrl: string | null;
   coopId: string;
   cooperativeName: string;
   provinceCode: string;
@@ -40,8 +40,6 @@ export class SearchQueryRepository {
   constructor(
     @InjectRepository(Product)
     private readonly productRepo: Repository<Product>,
-    @InjectRepository(ProductImage)
-    private readonly imageRepo: Repository<ProductImage>,
   ) {}
 
   /**
@@ -75,6 +73,15 @@ export class SearchQueryRepository {
       WHEN public.immutable_unaccent(coop.cooperative_name) LIKE public.immutable_unaccent(:containsKw) ESCAPE '\\' THEN 40
       ELSE 0
     END`;
+
+    // Subquery lấy đúng 1 ảnh đại diện đầu tiên ngay trong cùng câu SQL (giảm từ 2 lượt xuống 1 lượt lên Neon)
+    const thumbnailUrlExpr = `(
+      SELECT pi.image_url
+      FROM product_images pi
+      WHERE pi.product_id = product.id
+      ORDER BY pi.sort_order ASC
+      LIMIT 1
+    )`;
 
     // Truy vấn lọc 3 điều kiện công khai (SP đang bán, HTX đã duyệt & hoạt động, chứng nhận OCOP còn hạn)
     // kết hợp điều kiện khớp tên SP hoặc tên HTX rồi sắp xếp theo điểm ưu tiên + tie-breaker
@@ -111,6 +118,7 @@ export class SearchQueryRepository {
       )
       .select('product.id', 'id')
       .addSelect('product.name', 'name')
+      .addSelect(thumbnailUrlExpr, 'thumbnailUrl')
       .addSelect('product.coopId', 'coopId')
       .addSelect('coop.cooperativeName', 'cooperativeName')
       .addSelect('coop.provinceCode', 'provinceCode')
@@ -123,21 +131,11 @@ export class SearchQueryRepository {
       .limit(limit)
       .getRawMany<RawSuggestProductRow>();
 
-    // Không có kết quả thì dừng sớm, đỡ tốn thêm 1 query lấy ảnh
-    if (rows.length === 0) {
-      return [];
-    }
-
-    // Chỉ tải ảnh đại diện cho tối đa 5 sản phẩm đã lọc được
-    const thumbnailByProductId = await this.findThumbnails(
-      rows.map((row) => row.id),
-    );
-
     // Ép kiểu số (do PostgreSQL trả raw aggregate dạng string) và làm tròn giá về VNĐ
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
-      thumbnailUrl: thumbnailByProductId.get(row.id) ?? null,
+      thumbnailUrl: row.thumbnailUrl ?? null,
       coopId: row.coopId,
       cooperativeName: row.cooperativeName,
       provinceCode: row.provinceCode,
@@ -206,26 +204,4 @@ export class SearchQueryRepository {
    *   }));
    * }
    */
-
-  /**
-   * 4. LẤY ẢNH ĐẠI DIỆN (THUMBNAIL) THEO LÔ
-   * Gom toàn bộ `productIds` vào 1 câu truy vấn `IN (...)` duy nhất (tránh lỗi N+1 query),
-   * chọn ảnh có `sortOrder` nhỏ nhất cho mỗi sản phẩm.
-   */
-  private async findThumbnails(
-    productIds: string[],
-  ): Promise<Map<string, string>> {
-    const images = await this.imageRepo.find({
-      where: { productId: In(productIds) },
-      order: { sortOrder: 'ASC' },
-    });
-
-    const thumbnailMap = new Map<string, string>();
-    for (const img of images) {
-      if (!thumbnailMap.has(img.productId)) {
-        thumbnailMap.set(img.productId, img.imageUrl);
-      }
-    }
-    return thumbnailMap;
-  }
 }
