@@ -1236,6 +1236,59 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /products/{productId}/reviews:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Danh sách đánh giá công khai và thống kê sao của sản phẩm
+      security: []
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum: [newest, high, low]
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Review'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                  summary:
+                    type: object
+                    properties:
+                      averageRating:
+                        type: number
+                      totalReviews:
+                        type: integer
+                      fiveStarCount:
+                        type: integer
+                      fiveStarRate:
+                        type: number
   /cooperatives/{coopId}:
     get:
       tags:
@@ -4924,45 +4977,137 @@ paths:
               - subject
               - content
               - seasonTag
+  /admin/analytics/overview:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: KPI tổng quan Dashboard Admin BI (kết hợp neondb & ocop_analytics)
+      description: '**Vai trò:** ADMIN. Hỗ trợ Cross-filtering qua `from`, `to`, `region`, `provinceCode`, `coopId`, `channel`, `isPerishable`, `ocopStar`.'
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: region
+        in: query
+        schema:
+          type: string
+          enum: [NORTH, CENTRAL, SOUTH]
+      - name: provinceCode
+        in: query
+        schema:
+          type: string
+      - name: coopId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: channel
+        in: query
+        schema:
+          type: string
+      - name: isPerishable
+        in: query
+        schema:
+          type: boolean
+      - name: ocopStar
+        in: query
+        schema:
+          type: string
+          enum: ['3', '4', '5']
+      responses:
+        '200':
+          description: Thành công
+  /admin/analytics/time-series:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Chuỗi thời gian doanh thu, phí sàn, số đơn & đơn hủy (Time-series)
+      description: '**Vai trò:** ADMIN.'
+      parameters:
+      - name: granularity
+        in: query
+        schema:
+          type: string
+          enum: [day, week]
+      - name: from
+        in: query
+        schema:
+          type: string
+      - name: to
+        in: query
+        schema:
+          type: string
+      - name: provinceCode
+        in: query
+        schema:
+          type: string
+      - name: coopId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: channel
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Thành công
   /admin/analytics/provinces:
     get:
       tags:
       - Marketing & thống kê
-      summary: Dữ liệu bản đồ
+      summary: Dữ liệu bản đồ Choropleth 34 tỉnh/thành (supply / demand / traffic)
       responses:
         '200':
           description: Thành công
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    provinceCode:
-                      type: string
-                    value:
-                      type: number
-                  required:
-                  - provinceCode
-                  - value
+                type: object
+                properties:
+                  metric:
+                    type: string
+                    enum: [supply, demand, traffic]
+                  range:
+                    type: object
+                  maxValue:
+                    type: number
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        provinceCode:
+                          type: string
+                        provinceName:
+                          type: string
+                        region:
+                          type: string
+                        value:
+                          type: number
+                        orderCount:
+                          type: integer
+                        secondaryCount:
+                          type: integer
+                      required:
+                      - provinceCode
+                      - provinceName
+                      - region
+                      - value
         '401':
           description: Access token không dùng được
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              examples:
-                ACCESS_TOKEN_EXPIRED:
-                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                  value:
-                    code: ACCESS_TOKEN_EXPIRED
-                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                ACCESS_TOKEN_INVALID:
-                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
-                  value:
-                    code: ACCESS_TOKEN_INVALID
-                    message: 'Thiếu hoặc sai token: đăng nhập lại'
         '403':
           description: Không đủ quyền
           content:
@@ -4975,6 +5120,7 @@ paths:
         in: query
         schema:
           type: string
+          enum: [supply, demand, traffic]
       - name: from
         in: query
         schema:
@@ -4983,49 +5129,68 @@ paths:
         in: query
         schema:
           type: string
+      - name: region
+        in: query
+        schema:
+          type: string
+          enum: [NORTH, CENTRAL, SOUTH]
+      - name: channel
+        in: query
+        schema:
+          type: string
   /admin/analytics/cooperatives:
     get:
       tags:
       - Marketing & thống kê
-      summary: Dữ liệu biểu đồ 4 góc phần tư
+      summary: Dữ liệu biểu đồ Scatter Plot 4 góc phần tư hiệu suất HTX
       responses:
         '200':
           description: Thành công
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    coopId:
-                      type: string
-                      format: uuid
-                    revenue:
-                      type: number
-                    fiveStarRate:
-                      type: number
-                  required:
-                  - coopId
-                  - revenue
-                  - fiveStarRate
+                type: object
+                properties:
+                  range:
+                    type: object
+                  thresholds:
+                    type: object
+                    properties:
+                      avgRevenue:
+                        type: number
+                      avgFiveStarRate:
+                        type: number
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        coopId:
+                          type: string
+                          format: uuid
+                        cooperativeName:
+                          type: string
+                        provinceCode:
+                          type: string
+                        revenue:
+                          type: number
+                        fiveStarRate:
+                          type: number
+                        avgRating:
+                          type: number
+                        reviewCount:
+                          type: integer
+                        cleanOrderRate:
+                          type: number
+                        quadrant:
+                          type: string
+                          enum: [LEADER, POTENTIAL, QUALITY_RISK, NEEDS_BOOST]
         '401':
           description: Access token không dùng được
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              examples:
-                ACCESS_TOKEN_EXPIRED:
-                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                  value:
-                    code: ACCESS_TOKEN_EXPIRED
-                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                ACCESS_TOKEN_INVALID:
-                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
-                  value:
-                    code: ACCESS_TOKEN_INVALID
-                    message: 'Thiếu hoặc sai token: đăng nhập lại'
         '403':
           description: Không đủ quyền
           content:
@@ -5042,6 +5207,254 @@ paths:
         in: query
         schema:
           type: string
+      - name: provinceCode
+        in: query
+        schema:
+          type: string
+      - name: channel
+        in: query
+        schema:
+          type: string
+  /admin/analytics/funnel:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Phễu chuyển đổi 5 bước & hiệu quả nguồn Marketing (ocop_analytics)
+      description: '**Vai trò:** ADMIN.'
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: string
+      - name: to
+        in: query
+        schema:
+          type: string
+      - name: provinceCode
+        in: query
+        schema:
+          type: string
+      - name: coopId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: channel
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Thành công
+  /admin/analytics/security-alerts:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Giám sát an toàn vận hành (lỗi thanh toán, hủy bất thường, click ảo, đăng nhập lạ)
+      description: '**Vai trò:** ADMIN.'
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: string
+      - name: to
+        in: query
+        schema:
+          type: string
+      - name: provinceCode
+        in: query
+        schema:
+          type: string
+      - name: coopId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+  /admin/analytics/drill-down:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Drill-down danh sách đơn hàng / sản phẩm / sự cố an toàn từ biểu đồ
+      description: '**Vai trò:** ADMIN.'
+      parameters:
+      - name: type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum: [orders, products, security]
+      - name: date
+        in: query
+        schema:
+          type: string
+      - name: alertCategory
+        in: query
+        schema:
+          type: string
+          enum: [payment_failed, order_cancelled, bot_traffic, login_anomaly]
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Thành công
+  /htx/analytics/overview:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Dashboard Seller HTX — KPI tổng quan doanh thu thuần, ví, tồn lô FEFO & traffic 2-DB
+      description: '**Vai trò:** HTX (đã được duyệt). Dữ liệu luôn giới hạn theo HTX hiện tại.'
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: string
+          example: '2026-12-01'
+      - name: to
+        in: query
+        schema:
+          type: string
+          example: '2027-01-01'
+      - name: productId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: channel
+        in: query
+        schema:
+          type: string
+      - name: isPerishable
+        in: query
+        schema:
+          type: boolean
+      - name: ocopStar
+        in: query
+        schema:
+          type: string
+          enum: ['3', '4', '5']
+      responses:
+        '200':
+          description: Thành công
+  /htx/analytics/time-series:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Dashboard Seller HTX — Xu hướng doanh thu thuần, phí sàn & đơn con theo ngày/tuần
+      description: '**Vai trò:** HTX (đã được duyệt).'
+      parameters:
+      - name: granularity
+        in: query
+        schema:
+          type: string
+          enum: [day, week]
+          default: day
+      - name: from
+        in: query
+        schema:
+          type: string
+      - name: to
+        in: query
+        schema:
+          type: string
+      - name: productId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: channel
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Thành công
+  /htx/analytics/products:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Dashboard Seller HTX — Hiệu suất doanh số, đánh giá, tồn kho FEFO & tỷ lệ thêm giỏ từng sản phẩm
+      description: '**Vai trò:** HTX (đã được duyệt).'
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: string
+      - name: to
+        in: query
+        schema:
+          type: string
+      - name: productId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: channel
+        in: query
+        schema:
+          type: string
+      - name: isPerishable
+        in: query
+        schema:
+          type: boolean
+      - name: ocopStar
+        in: query
+        schema:
+          type: string
+          enum: ['3', '4', '5']
+      responses:
+        '200':
+          description: Thành công
+  /htx/analytics/funnel-and-destinations:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Dashboard Seller HTX — Phễu chuyển đổi sản phẩm, kênh Marketing & thị trường tỉnh thành mua sỉ
+      description: '**Vai trò:** HTX (đã được duyệt).'
+      parameters:
+      - name: from
+        in: query
+        schema:
+          type: string
+      - name: to
+        in: query
+        schema:
+          type: string
+      - name: productId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: channel
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Thành công
+  /htx/analytics/alerts-and-batches:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Dashboard Seller HTX — Đơn chờ xác nhận SLA 24h, lô cận/quá hạn FEFO, khiếu nại & escrow
+      description: '**Vai trò:** HTX (đã được duyệt).'
+      parameters:
+      - name: productId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
   /sub-orders/{subOrderId}/reviews:
     post:
       tags:
@@ -5050,6 +5463,10 @@ paths:
       responses:
         '201':
           description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -5136,6 +5553,38 @@ components:
       required:
       - code
       - message
+    Review:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subOrderId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        buyerId:
+          type: string
+          format: uuid
+        buyerName:
+          type: string
+          nullable: true
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, subOrderId, productId, buyerId, rating, createdAt]
     User:
       type: object
       properties:

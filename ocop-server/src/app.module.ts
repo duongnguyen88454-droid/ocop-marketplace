@@ -22,6 +22,7 @@ import { DisputesModule } from './modules/disputes/disputes.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
+import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { StoriesModule } from './modules/stories/stories.module.js';
 import { UploadsModule } from './modules/uploads/uploads.module.js';
@@ -61,6 +62,7 @@ import { UsersModule } from './modules/users/users.module.js';
     OrdersModule,
     PaymentsModule,
     DisputesModule,
+    ReviewsModule,
     UploadsModule,
     AnalyticsModule,
     SearchModule,

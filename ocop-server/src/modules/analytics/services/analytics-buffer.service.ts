@@ -6,7 +6,9 @@ import {
 } from '@nestjs/common';
 import type {
   IngestTrafficEventsResult,
+  InternalSecurityEventType,
   NormalizedTrafficEvent,
+  TrafficDeviceType,
 } from '../interfaces/analytics-event.interface.js';
 import { AnalyticsRepository } from '../repositories/analytics.repository.js';
 
@@ -75,6 +77,48 @@ export class AnalyticsBufferService implements OnModuleInit, OnModuleDestroy {
     }
 
     return { accepted: toAccept.length, dropped };
+  }
+
+  // Bước 3B (Nội bộ server): ghi sự kiện bảo mật đăng nhập (LOGIN_SUCCESS / LOGIN_FAILED) vào buffer ocop_analytics
+  trackSecurityEvent(input: {
+    eventType: InternalSecurityEventType;
+    email: string;
+    userId?: string | null;
+    ipAddress?: string | null;
+    userAgent?: string | null;
+    reason?: string | null;
+  }): void {
+    const ua = input.userAgent?.toLowerCase() ?? '';
+    const deviceType: TrafficDeviceType =
+      /mobile|android|iphone|ipad/.test(ua) ? 'MOBILE' : 'DESKTOP';
+    const ip = input.ipAddress?.trim() || 'unknown';
+    const now = new Date();
+
+    this.enqueue([
+      {
+        occurredAt: now,
+        visitorId: `ip:${ip}`.slice(0, 64),
+        sessionId: `auth:${ip}:${now.toISOString().slice(0, 16)}`.slice(0, 64),
+        userId: input.userId ?? null,
+        eventType: input.eventType,
+        path: '/api/v1/auth/login',
+        referrer: null,
+        productId: null,
+        coopId: null,
+        orderId: null,
+        provinceCode: null,
+        utmSource: 'auth',
+        utmMedium: input.eventType === 'LOGIN_FAILED' ? 'failed' : 'success',
+        utmCampaign: input.reason ?? null,
+        deviceType,
+        metadata: {
+          email: input.email.trim().toLowerCase(),
+          ipAddress: ip,
+          userAgent: input.userAgent ?? null,
+          reason: input.reason ?? null,
+        },
+      },
+    ]);
   }
 
   // Bước 4 (Xả dữ liệu xuống Neon): cắt từng lô 100 sự kiện và ghi 1 câu Bulk INSERT
