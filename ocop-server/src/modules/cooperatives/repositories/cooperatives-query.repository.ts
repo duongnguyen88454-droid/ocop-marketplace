@@ -1,11 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import {
-  AccountStatus,
-  ApprovalStatus,
-  SubOrderStatus,
-} from '../../../common/enums/index.js';
+import { AccountStatus, ApprovalStatus } from '../../../common/enums/index.js';
 import { getTodayVnDateString } from '../../../common/utils/vn-date.util.js';
-import { SubOrderItem } from '../../orders/entities/sub-order-item.entity.js';
 import { Product } from '../../products/entities/product.entity.js';
 import type { PublicCooperativeProfile } from '../interfaces/cooperative-public.interface.js';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -98,7 +93,7 @@ export class CooperativesQueryRepository {
    * API #9: Lấy hồ sơ gian hàng công khai của HTX.
    * - Chỉ trả kết quả khi `approvalStatus = APPROVED` và tài khoản đại diện `ACTIVE`.
    * - `totalProducts`: đếm sản phẩm thỏa đủ 3 điều kiện mở bán công khai (active + HTX duyệt + OCOP còn hạn UTC+7).
-   * - `totalSoldCount`: tổng số lượng đã bán từ các đơn con ở trạng thái CONFIRMED / SHIPPING / DELIVERED.
+   * - `totalSoldCount`: tổng `products.sold_count` của HTX (1 nguồn sự thật thống nhất với `#7`, `#8`, `#22` và `ODR REFUND`).
    * - `avgRating`, `storySlug`: tạm trả `null` ở Tuần 1 (chưa có bảng `reviews` và `stories`).
    */
   async findPublicProfileById(
@@ -122,7 +117,6 @@ export class CooperativesQueryRepository {
 
     const todayVn = getTodayVnDateString();
     const productRepo = this.coopRepo.manager.getRepository(Product);
-    const subOrderItemRepo = this.coopRepo.manager.getRepository(SubOrderItem);
 
     const [totalProducts, soldRaw] = await Promise.all([
       productRepo
@@ -143,18 +137,10 @@ export class CooperativesQueryRepository {
           },
         )
         .getCount(),
-      subOrderItemRepo
-        .createQueryBuilder('soi')
-        .innerJoin('soi.subOrder', 'so')
-        .select('COALESCE(SUM(soi.quantity), 0)', 'totalSoldCount')
-        .where('so.coopId = :coopId', { coopId })
-        .andWhere('so.orderStatus IN (:...statuses)', {
-          statuses: [
-            SubOrderStatus.CONFIRMED,
-            SubOrderStatus.SHIPPING,
-            SubOrderStatus.DELIVERED,
-          ],
-        })
+      productRepo
+        .createQueryBuilder('product')
+        .select('COALESCE(SUM(product.soldCount), 0)', 'totalSoldCount')
+        .where('product.coopId = :coopId', { coopId })
         .getRawOne<{ totalSoldCount: string | number }>(),
     ]);
 

@@ -1,15 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import {
-  AccountStatus,
-  ApprovalStatus,
-  SubOrderStatus,
-} from '../../../common/enums/index.js';
+import { AccountStatus, ApprovalStatus } from '../../../common/enums/index.js';
 import { getTodayVnDateString } from '../../../common/utils/vn-date.util.js';
 import { ProductBatch } from '../../batches/entities/product-batch.entity.js';
 import { OcopCertificate } from '../../certificates/entities/ocop-certificate.entity.js';
-import { SubOrderItem } from '../../orders/entities/sub-order-item.entity.js';
 import { escapeSqlLike } from '../../search/repositories/search-query.repository.js';
 import type { PublicProductSortBy } from '../dto/list-public-products.query.dto.js';
 import { ProductImage } from '../entities/product-image.entity.js';
@@ -56,12 +51,6 @@ interface RawPublicProductCardRow {
   totalCount: string | number;
 }
 
-const VALID_SOLD_SUB_ORDER_STATUSES = [
-  SubOrderStatus.CONFIRMED,
-  SubOrderStatus.SHIPPING,
-  SubOrderStatus.DELIVERED,
-];
-
 /**
  * Repository chuyên trách truy vấn ĐỌC công khai (Storefront Buyer) cho sản phẩm OCOP.
  * Tách riêng khỏi `ProductsQueryRepository` (của Seller/HTX) để giữ code gọn và dễ bảo trì.
@@ -79,8 +68,6 @@ export class PublicProductsQueryRepository {
     private readonly certRepo: Repository<OcopCertificate>,
     @InjectRepository(ProductBatch)
     private readonly batchRepo: Repository<ProductBatch>,
-    @InjectRepository(SubOrderItem)
-    private readonly subOrderItemRepo: Repository<SubOrderItem>,
   ) {}
 
   /**
@@ -91,8 +78,8 @@ export class PublicProductsQueryRepository {
    *    - `product.is_active = true`
    *    - HTX `APPROVED` và tài khoản HTX `ACTIVE`
    *    - Sản phẩm có chứng nhận OCOP `APPROVED` và `expiry_date >= hôm nay (UTC+7)`
-   * 2. Tính động `minUnitPrice`, `moq`, `soldCount` (từ đơn CONFIRMED/SHIPPING/DELIVERED),
-   *    và `availableStock` (từ các lô còn hạn và remaining_qty > 0).
+   * 2. Đọc `soldCount` thống nhất từ `products.sold_count` (tăng tại `#22 deliver`, giảm tại `ODR REFUND`)
+   *    cùng `minUnitPrice`, `moq`, và `availableStock` (từ các lô còn hạn và remaining_qty > 0).
    * 3. Lọc theo `minPrice`/`maxPrice`, sắp xếp và phân trang bằng `OFFSET`/`LIMIT`.
    * 4. Chỉ tải `thumbnailUrl` (ảnh `sortOrder` nhỏ nhất) cho các sản phẩm thuộc trang hiện tại.
    */
@@ -102,12 +89,12 @@ export class PublicProductsQueryRepository {
     // Bước 1: Lấy ngày hôm nay theo múi giờ Việt Nam (UTC+7) để đối chiếu hạn sử dụng OCOP và lô hàng
     const todayVn = getTodayVnDateString();
 
-    // Các subquery tính động trực tiếp trên SQL để vừa hiển thị vừa hỗ trợ lọc/sắp xếp theo giá & lượt bán
+    // Các subquery tính động giá sỉ, MOQ, tồn kho lô; `soldCount` đọc thống nhất từ `products.sold_count`
     const minUnitPriceExpr =
       '(SELECT COALESCE(MIN(wt.unit_price), 0) FROM wholesale_tiers wt WHERE wt.product_id = product.id)';
     const moqExpr =
       '(SELECT COALESCE(MIN(wt.min_quantity), 1) FROM wholesale_tiers wt WHERE wt.product_id = product.id)';
-    const soldCountExpr = `(SELECT COALESCE(SUM(soi.quantity), 0) FROM sub_order_items soi INNER JOIN sub_orders so ON so.id = soi.sub_order_id WHERE soi.product_id = product.id AND so.order_status IN ('${SubOrderStatus.CONFIRMED}', '${SubOrderStatus.SHIPPING}', '${SubOrderStatus.DELIVERED}'))`;
+    const soldCountExpr = 'product.soldCount';
     const availableStockExpr =
       '(SELECT COALESCE(SUM(pb.remaining_qty), 0) FROM product_batches pb WHERE pb.product_id = product.id AND pb.expiry_date >= :todayVn AND pb.remaining_qty > 0)';
 
@@ -311,55 +298,45 @@ export class PublicProductsQueryRepository {
     // Bước 1: Chạy song song 6 truy vấn đọc hoàn toàn độc lập (đều chỉ phụ thuộc `productId` và `todayVn`) -> 1 đợt mạng duy nhất
     const todayVn = getTodayVnDateString();
 
-    const [product, validCert, images, tiers, stockRaw, soldRaw] =
-      await Promise.all([
-        this.productRepo
-          .createQueryBuilder('product')
-          .innerJoinAndSelect('product.cooperative', 'coop')
-          .innerJoin('coop.user', 'coopUser')
-          .where('product.id = :productId', { productId })
-          .andWhere('product.isActive = :isActive', { isActive: true })
-          .andWhere('coop.approvalStatus = :coopApproved', {
-            coopApproved: ApprovalStatus.APPROVED,
-          })
-          .andWhere('coopUser.accountStatus = :userActive', {
-            userActive: AccountStatus.ACTIVE,
-          })
-          .getOne(),
-        this.certRepo
-          .createQueryBuilder('cert')
-          .where('cert.productId = :productId', { productId })
-          .andWhere('cert.status = :certApproved', {
-            certApproved: ApprovalStatus.APPROVED,
-          })
-          .andWhere('cert.expiryDate >= :todayVn', { todayVn })
-          .orderBy('cert.createdAt', 'DESC')
-          .getOne(),
-        this.imageRepo.find({
-          where: { productId },
-          order: { sortOrder: 'ASC' },
-        }),
-        this.tierRepo.find({
-          where: { productId },
-          order: { minQuantity: 'ASC' },
-        }),
-        this.batchRepo
-          .createQueryBuilder('pb')
-          .select('COALESCE(SUM(pb.remainingQty), 0)', 'availableStock')
-          .where('pb.productId = :productId', { productId })
-          .andWhere('pb.expiryDate >= :todayVn', { todayVn })
-          .andWhere('pb.remainingQty > 0')
-          .getRawOne<{ availableStock: string | number }>(),
-        this.subOrderItemRepo
-          .createQueryBuilder('soi')
-          .innerJoin('soi.subOrder', 'so')
-          .select('COALESCE(SUM(soi.quantity), 0)', 'soldCount')
-          .where('soi.productId = :productId', { productId })
-          .andWhere('so.orderStatus IN (:...statuses)', {
-            statuses: VALID_SOLD_SUB_ORDER_STATUSES,
-          })
-          .getRawOne<{ soldCount: string | number }>(),
-      ]);
+    const [product, validCert, images, tiers, stockRaw] = await Promise.all([
+      this.productRepo
+        .createQueryBuilder('product')
+        .innerJoinAndSelect('product.cooperative', 'coop')
+        .innerJoin('coop.user', 'coopUser')
+        .where('product.id = :productId', { productId })
+        .andWhere('product.isActive = :isActive', { isActive: true })
+        .andWhere('coop.approvalStatus = :coopApproved', {
+          coopApproved: ApprovalStatus.APPROVED,
+        })
+        .andWhere('coopUser.accountStatus = :userActive', {
+          userActive: AccountStatus.ACTIVE,
+        })
+        .getOne(),
+      this.certRepo
+        .createQueryBuilder('cert')
+        .where('cert.productId = :productId', { productId })
+        .andWhere('cert.status = :certApproved', {
+          certApproved: ApprovalStatus.APPROVED,
+        })
+        .andWhere('cert.expiryDate >= :todayVn', { todayVn })
+        .orderBy('cert.createdAt', 'DESC')
+        .getOne(),
+      this.imageRepo.find({
+        where: { productId },
+        order: { sortOrder: 'ASC' },
+      }),
+      this.tierRepo.find({
+        where: { productId },
+        order: { minQuantity: 'ASC' },
+      }),
+      this.batchRepo
+        .createQueryBuilder('pb')
+        .select('COALESCE(SUM(pb.remainingQty), 0)', 'availableStock')
+        .where('pb.productId = :productId', { productId })
+        .andWhere('pb.expiryDate >= :todayVn', { todayVn })
+        .andWhere('pb.remainingQty > 0')
+        .getRawOne<{ availableStock: string | number }>(),
+    ]);
 
     // Bước 2: Nếu sản phẩm không tồn tại/chưa mở bán hoặc không có chứng nhận OCOP APPROVED còn hiệu lực -> trả null (404)
     if (!product || !validCert) {
@@ -380,7 +357,7 @@ export class PublicProductsQueryRepository {
       isPerishable: product.isPerishable,
       ocopStar: product.ocopStar ?? validCert.starRating,
       ratingAvg: Number(product.ratingAvg ?? 0),
-      soldCount: Math.round(Number(soldRaw?.soldCount ?? 0)),
+      soldCount: Math.round(Number(product.soldCount ?? 0)),
       tiers: tiers.map((tier) => ({
         minQuantity: tier.minQuantity,
         unitPrice: Math.round(Number(tier.unitPrice)),

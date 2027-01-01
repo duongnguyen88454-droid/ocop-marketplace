@@ -53,6 +53,10 @@ export class Order {
   @Column({ name: 'total_amount', type: 'double precision' })
   totalAmount: number;
 
+  @Index('idx_orders_payment_status_expires_at', [
+    'paymentStatus',
+    'paymentExpiresAt',
+  ])
   @Column({
     name: 'payment_status',
     type: 'enum',
@@ -61,6 +65,31 @@ export class Order {
     default: OrderPaymentStatus.UNPAID,
   })
   paymentStatus: OrderPaymentStatus;
+
+  // Hạn chót thanh toán (mặc định tạo đơn + 15 phút) cho Cronjob tự hủy đơn quá hạn
+  @Column({ name: 'payment_expires_at', type: 'timestamptz', nullable: true })
+  paymentExpiresAt: Date | null;
+
+  // Ảnh chụp thông tin xuất hóa đơn VAT B2B tại thời điểm đặt đơn
+  @Column({ name: 'require_vat_invoice', type: 'boolean', default: false })
+  requireVatInvoice: boolean;
+
+  @Column({
+    name: 'vat_company_name',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+  })
+  vatCompanyName: string | null;
+
+  @Column({ name: 'vat_tax_code', type: 'varchar', length: 50, nullable: true })
+  vatTaxCode: string | null;
+
+  @Column({ name: 'vat_address', type: 'text', nullable: true })
+  vatAddress: string | null;
+
+  @Column({ name: 'vat_email', type: 'varchar', length: 255, nullable: true })
+  vatEmail: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

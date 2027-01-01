@@ -2863,7 +2863,7 @@ paths:
     post:
       tags:
       - Thanh toán & Escrow
-      summary: Tạo liên kết thanh toán
+      summary: Tạo phiên thanh toán (VietQR động / VNPay Sandbox)
       responses:
         '201':
           description: Thành công
@@ -2875,15 +2875,25 @@ paths:
                   paymentId:
                     type: string
                     format: uuid
+                  method:
+                    type: string
+                    enum: [VIETQR, VNPAY]
+                  amount:
+                    type: number
                   paymentUrl:
                     type: string
                     format: uri
+                    nullable: true
+                  qrPayload:
+                    type: string
+                    nullable: true
                   expiresAt:
                     type: string
                     format: date-time
                 required:
                 - paymentId
-                - paymentUrl
+                - method
+                - amount
                 - expiresAt
         '400':
           description: Dữ liệu không hợp lệ
@@ -2947,6 +2957,60 @@ paths:
                   - VIETQR
               required:
               - method
+  /orders/{orderId}/payments/status:
+    get:
+      tags:
+      - Thanh toán & Escrow
+      summary: Kiểm tra trạng thái thanh toán đơn tổng
+      description: '**Vai trò:** BUYER (chủ đơn). FE dùng để polling trạng thái thanh toán Pay-First và xem phiên payment mới nhất.'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderId:
+                    type: string
+                    format: uuid
+                  orderCode:
+                    type: string
+                  paymentStatus:
+                    type: string
+                    enum: [UNPAID, PENDING, PAID, FAILED, REFUNDED, PARTIALLY_REFUNDED]
+                  paymentExpiresAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                  latestPayment:
+                    type: object
+                    nullable: true
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /payments/vnpay/ipn:
     get:
       tags:
@@ -2991,6 +3055,97 @@ paths:
         in: query
         schema:
           type: string
+  /payments/vietqr/webhook:
+    post:
+      tags:
+      - Thanh toán & Escrow
+      summary: Webhook biến động giao dịch từ VietQR động
+      security: []
+      description: Không dùng JWT; xác thực chữ ký HMAC hoặc `x-vietqr-secret`, đối chiếu số tiền và ghi sổ SplitLedger idempotent. Trùng kênh hoặc quá TTL sẽ chuyển sang OVERPAYMENT + tạo Refund.
+      parameters:
+      - name: x-vietqr-signature
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-vietqr-secret
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                txnRef:
+                  type: string
+                amount:
+                  type: number
+                gatewayTxnNo:
+                  type: string
+                status:
+                  type: string
+                  enum: [PAID, FAILED]
+              required:
+              - txnRef
+              - amount
+              - status
+      responses:
+        '200':
+          description: Đã tiếp nhận & xử lý
+        '401':
+          description: Chữ ký webhook không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /sub-orders/{subOrderId}/confirm-receipt:
+    post:
+      tags:
+      - Thanh toán & Escrow
+      summary: Buyer xác nhận đã nhận đủ hàng tốt (giải ngân sớm)
+      description: '**Vai trò:** BUYER (chủ đơn). Ghi `buyerConfirmedAt`, đóng cửa sổ khiếu nại ODR và giải ngân ngay từ `escrow_balance` sang `wallet_balance`.'
+      parameters:
+      - name: subOrderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubOrder'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Chưa giao, đã xác nhận hoặc đang bị đóng băng ODR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /htx/wallet:
     get:
       tags:
@@ -3008,9 +3163,12 @@ paths:
                     type: number
                   availableBalance:
                     type: number
+                  bankAccount:
+                    $ref: '#/components/schemas/HtxBankAccount'
                 required:
                 - escrowBalance
                 - availableBalance
+                - bankAccount
         '401':
           description: Access token không dùng được
           content:
@@ -3089,6 +3247,91 @@ paths:
         in: query
         schema:
           type: integer
+      - name: bucket
+        in: query
+        schema:
+          type: string
+          enum: [ESCROW, AVAILABLE]
+      - name: entryType
+        in: query
+        schema:
+          type: string
+          enum: [ESCROW_CREDIT, ESCROW_RELEASE, ESCROW_REFUND_DEDUCT, PAYOUT_HOLD, PAYOUT_REVERSAL]
+  /htx/bank-account:
+    patch:
+      tags:
+      - Thanh toán & Escrow
+      summary: HTX khai báo/cập nhật STK ngân hàng pháp nhân nhận chi trả tuần
+      description: '**Vai trò:** HTX (đã duyệt).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HtxBankAccount'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HtxBankAccount'
+  /htx/payout-batches:
+    get:
+      tags:
+      - Thanh toán & Escrow
+      summary: HTX xem danh sách bảng kê đối soát tuần (SOA)
+      description: '**Vai trò:** HTX (đã duyệt).'
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [PENDING_TRANSFER, PAID, CANCELLED]
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PayoutBatch'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+  /htx/payout-batches/{batchId}:
+    get:
+      tags:
+      - Thanh toán & Escrow
+      summary: HTX xem chi tiết bảng kê đối soát tuần (SOA)
+      description: '**Vai trò:** HTX (đã duyệt, chủ sở hữu bảng kê).'
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutBatchDetail'
   /sub-orders/{subOrderId}/disputes:
     post:
       tags:
@@ -3160,7 +3403,9 @@ paths:
                   type: string
                 evidenceUrl:
                   type: string
-                  format: uri
+                batchCode:
+                  type: string
+                  nullable: true
               required:
               - reason
               - evidenceUrl
@@ -3214,6 +3459,12 @@ paths:
         in: query
         schema:
           type: string
+          enum: [OPEN, UNDER_REVIEW, RESOLVED]
+      - name: decision
+        in: query
+        schema:
+          type: string
+          enum: [RELEASE, REFUND, PARTIAL_REFUND]
       - name: page
         in: query
         schema:
@@ -3222,6 +3473,26 @@ paths:
         in: query
         schema:
           type: integer
+  /disputes/{disputeId}:
+    get:
+      tags:
+      - Khiếu nại (ODR)
+      summary: Chi tiết khiếu nại ODR
+      description: '**Vai trò:** BUYER, HTX, ADMIN (chỉ xem được hồ sơ thuộc phạm vi của mình).'
+      parameters:
+      - name: disputeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
   /admin/disputes/{disputeId}/resolve:
     post:
       tags:
@@ -3302,6 +3573,294 @@ paths:
               required:
               - decision
               - note
+  /admin/refunds:
+    get:
+      tags:
+      - Thanh toán & Escrow
+      summary: Admin xem hàng đợi phiếu hoàn tiền
+      description: '**Vai trò:** ADMIN.'
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [PENDING, PROCESSING, COMPLETED, REJECTED]
+      - name: reasonType
+        in: query
+        schema:
+          type: string
+          enum: [HTX_REJECTED_AFTER_PAID, HTX_CONFIRM_TIMEOUT, DISPUTE_REFUND, DISPUTE_PARTIAL_REFUND, OVERPAYMENT]
+      - name: orderId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Refund'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+  /admin/refunds/{refundId}/complete:
+    post:
+      tags:
+      - Thanh toán & Escrow
+      summary: Admin xác nhận đã hoàn tiền cho Buyer
+      description: '**Vai trò:** ADMIN.'
+      parameters:
+      - name: refundId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refundRef:
+                  type: string
+                adminNote:
+                  type: string
+              required:
+              - refundRef
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+  /admin/payout-batches/generate:
+    post:
+      tags:
+      - Thanh toán & Escrow
+      summary: Admin chốt kỳ tuần lập bảng kê SOA & trừ ví khả dụng
+      description: '**Vai trò:** ADMIN.'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                periodStart:
+                  type: string
+                  format: date
+                periodEnd:
+                  type: string
+                  format: date
+                coopIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                note:
+                  type: string
+      responses:
+        '201':
+          description: Thành công
+  /admin/payout-batches:
+    get:
+      tags:
+      - Thanh toán & Escrow
+      summary: Admin xem danh sách bảng kê chi trả tuần (SOA)
+      description: '**Vai trò:** ADMIN.'
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [PENDING_TRANSFER, PAID, CANCELLED]
+      - name: coopId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PayoutBatch'
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+  /admin/payout-batches/{batchId}:
+    get:
+      tags:
+      - Thanh toán & Escrow
+      summary: Admin xem chi tiết bảng kê đối soát tuần (SOA)
+      description: '**Vai trò:** ADMIN.'
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutBatchDetail'
+  /admin/payout-batches/{batchId}/mark-paid:
+    post:
+      tags:
+      - Thanh toán & Escrow
+      summary: Admin xác nhận đã chuyển khoản lệnh Payout tuần
+      description: '**Vai trò:** ADMIN.'
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bankRef:
+                  type: string
+                note:
+                  type: string
+              required:
+              - bankRef
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutBatch'
+  /admin/payout-batches/{batchId}/cancel:
+    post:
+      tags:
+      - Thanh toán & Escrow
+      summary: Admin hủy lệnh Payout chưa chuyển & hoàn tiền PAYOUT_REVERSAL
+      description: '**Vai trò:** ADMIN.'
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+              required:
+              - note
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutBatch'
+  /demo/payments/{txnRef}/simulate-paid:
+    post:
+      tags:
+      - Thanh toán & Escrow
+      summary: '[Demo] Giả lập thanh toán PAID thành công (ENABLE_PAYMENT_DEMO_TOOLS=true)'
+      description: '**Vai trò:** BUYER (chủ đơn) hoặc ADMIN. Chỉ mở khi ENABLE_PAYMENT_DEMO_TOOLS=true.'
+      parameters:
+      - name: txnRef
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Thành công
+        '403':
+          description: Công cụ Demo đang tắt hoặc sai chủ đơn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /demo/payments/sub-orders/{subOrderId}/fast-forward-escrow:
+    post:
+      tags:
+      - Thanh toán & Escrow
+      summary: '[Demo] Tua nhanh 48h Escrow về quá khứ (ENABLE_PAYMENT_DEMO_TOOLS=true)'
+      description: '**Vai trò:** ADMIN. Chỉ mở khi ENABLE_PAYMENT_DEMO_TOOLS=true.'
+      parameters:
+      - name: subOrderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                autoRelease:
+                  type: boolean
+      responses:
+        '200':
+          description: Thành công
+  /demo/payments/cron/run:
+    post:
+      tags:
+      - Thanh toán & Escrow
+      summary: '[Demo] Chạy tay ngay 4 Cronjob Payment/SLA/Escrow (ENABLE_PAYMENT_DEMO_TOOLS=true)'
+      description: '**Vai trò:** ADMIN. Chỉ mở khi ENABLE_PAYMENT_DEMO_TOOLS=true.'
+      responses:
+        '200':
+          description: Thành công
   /admin/shipping-routes:
     get:
       tags:
@@ -5636,7 +6195,20 @@ components:
         subOrderId:
           type: string
           format: uuid
+          nullable: true
+        payoutBatchId:
+          type: string
+          format: uuid
+          nullable: true
+        bucket:
+          type: string
+          enum: [ESCROW, AVAILABLE]
+        entryType:
+          type: string
+          enum: [ESCROW_CREDIT, ESCROW_RELEASE, ESCROW_REFUND_DEDUCT, PAYOUT_HOLD, PAYOUT_REVERSAL]
         amount:
+          type: number
+        balanceAfter:
           type: number
         status:
           type: string
@@ -5645,15 +6217,152 @@ components:
           - FROZEN
           - RELEASED
           - REFUNDED
+        note:
+          type: string
+          nullable: true
         createdAt:
           type: string
           format: date-time
       required:
       - id
-      - subOrderId
+      - bucket
+      - entryType
       - amount
+      - balanceAfter
       - status
       - createdAt
+    HtxBankAccount:
+      type: object
+      properties:
+        bankName:
+          type: string
+          nullable: true
+        bankAccountNumber:
+          type: string
+          nullable: true
+        bankAccountHolder:
+          type: string
+          nullable: true
+        bankBranch:
+          type: string
+          nullable: true
+    Refund:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        orderCode:
+          type: string
+          nullable: true
+        subOrderId:
+          type: string
+          format: uuid
+          nullable: true
+        paymentId:
+          type: string
+          format: uuid
+          nullable: true
+        buyerId:
+          type: string
+          format: uuid
+        amount:
+          type: number
+        reasonType:
+          type: string
+          enum: [HTX_REJECTED_AFTER_PAID, HTX_CONFIRM_TIMEOUT, DISPUTE_REFUND, DISPUTE_PARTIAL_REFUND, OVERPAYMENT]
+        status:
+          type: string
+          enum: [PENDING, PROCESSING, COMPLETED, REJECTED]
+        refundRef:
+          type: string
+          nullable: true
+        adminNote:
+          type: string
+          nullable: true
+        processedBy:
+          type: string
+          format: uuid
+          nullable: true
+        processedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, orderId, buyerId, amount, reasonType, status, createdAt]
+    PayoutBatch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        coopId:
+          type: string
+          format: uuid
+        cooperativeName:
+          type: string
+          nullable: true
+        statementCode:
+          type: string
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        totalAmount:
+          type: number
+        bankSnapshot:
+          type: object
+        status:
+          type: string
+          enum: [PENDING_TRANSFER, PAID, CANCELLED]
+        bankRef:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        createdBy:
+          type: string
+          format: uuid
+        paidBy:
+          type: string
+          format: uuid
+          nullable: true
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, coopId, statementCode, periodStart, periodEnd, totalAmount, bankSnapshot, status, createdBy, createdAt]
+    PayoutBatchDetail:
+      allOf:
+      - $ref: '#/components/schemas/PayoutBatch'
+      - type: object
+        properties:
+          ledgerItems:
+            type: array
+            items:
+              type: object
+          payoutTransactions:
+            type: array
+            items:
+              type: object
+        required: [ledgerItems, payoutTransactions]
     Dispute:
       type: object
       properties:
@@ -5663,20 +6372,52 @@ components:
         subOrderId:
           type: string
           format: uuid
+        buyerId:
+          type: string
+          format: uuid
         reason:
           type: string
+        evidenceUrl:
+          type: string
+        batchCode:
+          type: string
+          nullable: true
         status:
           type: string
           enum:
           - OPEN
+          - UNDER_REVIEW
           - RESOLVED
+        decision:
+          type: string
+          nullable: true
+          enum: [RELEASE, REFUND, PARTIAL_REFUND]
+        refundAmount:
+          type: number
+          nullable: true
+        adminNote:
+          type: string
+          nullable: true
+        resolvedBy:
+          type: string
+          format: uuid
+          nullable: true
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
         createdAt:
+          type: string
+          format: date-time
+        updatedAt:
           type: string
           format: date-time
       required:
       - id
       - subOrderId
+      - buyerId
       - reason
+      - evidenceUrl
       - status
       - createdAt
     StoryStatus:

@@ -216,7 +216,6 @@ describe('Orders Read Module (Cụm 4 Đọc: #16–#18)', () => {
     });
 
     it('API #18: trả danh sách đơn con của HTX kèm orderCode và batchCode FEFO', async () => {
-      mockCoopsQueryRepo.findByUserId.mockResolvedValueOnce({ id: 'coop-1' });
       mockOrdersQueryRepo.findHtxSubOrders.mockResolvedValueOnce({
         items: [
           {
@@ -227,7 +226,7 @@ describe('Orders Read Module (Cụm 4 Đọc: #16–#18)', () => {
         total: 1,
       });
 
-      const res = await listHtxSubOrdersUseCase.execute('htx-user-1', {
+      const res = await listHtxSubOrdersUseCase.execute('coop-1', {
         status: SubOrderStatus.PENDING,
         keyword: 'Trà',
       });
