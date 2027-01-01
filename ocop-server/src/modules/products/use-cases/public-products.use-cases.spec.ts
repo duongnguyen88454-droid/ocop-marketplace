@@ -4,12 +4,10 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import {
   AccountStatus,
   ApprovalStatus,
-  SubOrderStatus,
 } from '../../../common/enums/index.js';
 import { getTodayVnDateString } from '../../../common/utils/vn-date.util.js';
 import { ProductBatch } from '../../batches/entities/product-batch.entity.js';
 import { OcopCertificate } from '../../certificates/entities/ocop-certificate.entity.js';
-import { SubOrderItem } from '../../orders/entities/sub-order-item.entity.js';
 import { ProductImage } from '../entities/product-image.entity.js';
 import { Product } from '../entities/product.entity.js';
 import { WholesaleTier } from '../entities/wholesale-tier.entity.js';
@@ -86,7 +84,7 @@ describe('PublicProducts UseCases & QueryRepository', () => {
     getDetailUseCase = module.get(GetPublicProductDetailUseCase);
   });
 
-  it('API #7: dùng giá trị mặc định (page=1, limit=12, sortBy=newest) và truyền đúng các bộ lọc', async () => {
+  it('API #7: dùng giá trị mặc định (page=1, limit=12, sortBy=relevance khi có keyword) và truyền đúng các bộ lọc', async () => {
     const sampleCard = {
       id: 'prod-1',
       name: 'Trà Shan Tuyết',
@@ -120,11 +118,12 @@ describe('PublicProducts UseCases & QueryRepository', () => {
       keyword: 'Trà',
       ocopStar: 5,
       provinceCode: '15',
+      region: undefined,
       coopId: undefined,
       isPerishable: false,
       minPrice: 100000,
       maxPrice: 250000,
-      sortBy: 'newest',
+      sortBy: 'relevance',
       page: 1,
       limit: 12,
     });
@@ -187,11 +186,11 @@ describe('PublicProducts UseCases & QueryRepository', () => {
 
   it('Repository #7: lọc đủ 3 điều kiện công khai theo UTC+7 và gắn thumbnail có sortOrder nhỏ nhất', async () => {
     const qb = createMockQueryBuilder({
-      getCount: vi.fn().mockResolvedValueOnce(1),
       getRawMany: vi.fn().mockResolvedValueOnce([
         {
           id: 'prod-1',
           name: 'Cà phê Arabica',
+          thumbnailUrl: 'https://img/first.jpg',
           coopId: 'coop-1',
           cooperativeName: 'HTX Cầu Đất',
           provinceCode: '68',
@@ -203,16 +202,10 @@ describe('PublicProducts UseCases & QueryRepository', () => {
           minUnitPrice: '150000',
           moq: '5',
           availableStock: '120',
+          totalCount: 1,
         },
       ]),
     });
-
-    const imageRepo = {
-      find: vi.fn().mockResolvedValueOnce([
-        { productId: 'prod-1', imageUrl: 'https://img/first.jpg', sortOrder: 0 },
-        { productId: 'prod-1', imageUrl: 'https://img/second.jpg', sortOrder: 1 },
-      ]),
-    };
 
     const repoModule: TestingModule = await Test.createTestingModule({
       providers: [
@@ -221,11 +214,10 @@ describe('PublicProducts UseCases & QueryRepository', () => {
           provide: getRepositoryToken(Product),
           useValue: { createQueryBuilder: vi.fn().mockReturnValue(qb) },
         },
-        { provide: getRepositoryToken(ProductImage), useValue: imageRepo },
+        { provide: getRepositoryToken(ProductImage), useValue: {} },
         { provide: getRepositoryToken(WholesaleTier), useValue: {} },
         { provide: getRepositoryToken(OcopCertificate), useValue: {} },
         { provide: getRepositoryToken(ProductBatch), useValue: {} },
-        { provide: getRepositoryToken(SubOrderItem), useValue: {} },
       ],
     }).compile();
 
@@ -288,9 +280,6 @@ describe('PublicProducts UseCases & QueryRepository', () => {
     const batchQb = createMockQueryBuilder({
       getRawOne: vi.fn().mockResolvedValueOnce({ availableStock: '100' }),
     });
-    const soldQb = createMockQueryBuilder({
-      getRawOne: vi.fn().mockResolvedValueOnce({ soldCount: '25' }),
-    });
 
     const repoModule: TestingModule = await Test.createTestingModule({
       providers: [
@@ -315,10 +304,6 @@ describe('PublicProducts UseCases & QueryRepository', () => {
           provide: getRepositoryToken(ProductBatch),
           useValue: { createQueryBuilder: vi.fn().mockReturnValue(batchQb) },
         },
-        {
-          provide: getRepositoryToken(SubOrderItem),
-          useValue: { createQueryBuilder: vi.fn().mockReturnValue(soldQb) },
-        },
       ],
     }).compile();
 
@@ -326,15 +311,5 @@ describe('PublicProducts UseCases & QueryRepository', () => {
     const detail = await repo.findPublicProductDetailById('prod-1');
 
     expect(detail).toBeNull();
-    expect(soldQb.andWhere).toHaveBeenCalledWith(
-      'so.orderStatus IN (:...statuses)',
-      {
-        statuses: [
-          SubOrderStatus.CONFIRMED,
-          SubOrderStatus.SHIPPING,
-          SubOrderStatus.DELIVERED,
-        ],
-      },
-    );
   });
 });

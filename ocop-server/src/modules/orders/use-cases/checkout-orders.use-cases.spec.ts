@@ -264,6 +264,15 @@ describe('Checkout & FEFO Order Module (Cụm 3: #14–#15)', () => {
               }),
             };
           }
+          if (entity === CartItem) {
+            return {
+              createQueryBuilder: vi
+                .fn()
+                .mockReturnValue(
+                  createChainQb({ getMany: vi.fn().mockResolvedValueOnce([]) }),
+                ),
+            };
+          }
           throw new Error('Unexpected entity');
         }),
       };
@@ -544,6 +553,12 @@ describe('Checkout & FEFO Order Module (Cụm 3: #14–#15)', () => {
           return { ...(data as Record<string, unknown>), id: 'order-created' };
         }
         if (entity === SubOrder) {
+          if (Array.isArray(data)) {
+            return data.map((row, idx) => ({
+              ...(row as Record<string, unknown>),
+              id: `sub-created-${idx}`,
+            }));
+          }
           return { ...(data as Record<string, unknown>), id: 'sub-created' };
         }
         if (entity === SubOrderItem) {

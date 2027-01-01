@@ -28,6 +28,20 @@ export class CreateOrderUseCase {
       });
     }
 
+    if (dto.requireVatInvoice) {
+      if (
+        !dto.vatCompanyName?.trim() ||
+        !dto.vatTaxCode?.trim() ||
+        !dto.vatEmail?.trim()
+      ) {
+        throw new BadRequestException({
+          code: 'INVALID_VAT_INFO',
+          message:
+            'Khi yêu cầu xuất hóa đơn VAT cần nhập đủ tên công ty, mã số thuế và email nhận hóa đơn',
+        });
+      }
+    }
+
     const order = await this.ordersCommandRepository.createOrderFromQuote(
       buyerId,
       idempotencyKey,

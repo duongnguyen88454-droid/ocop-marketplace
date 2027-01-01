@@ -6,10 +6,15 @@ import { CartItem } from '../cart/entities/cart-item.entity.js';
 import { Cart } from '../cart/entities/cart.entity.js';
 import { OcopCertificate } from '../certificates/entities/ocop-certificate.entity.js';
 import { CooperativesModule } from '../cooperatives/cooperatives.module.js';
+import { Refund } from '../payments/entities/refund.entity.js';
+import { SplitLedger } from '../payments/entities/split-ledger.entity.js';
+import { WalletTransaction } from '../payments/entities/wallet-transaction.entity.js';
 import { Product } from '../products/entities/product.entity.js';
 import { WholesaleTier } from '../products/entities/wholesale-tier.entity.js';
 import { BuyerBusiness } from '../users/entities/buyer-business.entity.js';
+import { Cooperative } from '../users/entities/cooperative.entity.js';
 import { UsersModule } from '../users/users.module.js';
+import { BuyerSubOrdersController } from './buyer-sub-orders.controller.js';
 import { CheckoutController } from './checkout.controller.js';
 import { CheckoutQuote } from './entities/checkout-quote.entity.js';
 import { Order } from './entities/order.entity.js';
@@ -25,12 +30,15 @@ import {
 } from './shipping/distance.provider.js';
 import { ShippingCalculator } from './shipping/shipping.calculator.js';
 import { ConfirmHtxSubOrderUseCase } from './use-cases/confirm-htx-sub-order.use-case.js';
+import { ConfirmSubOrderReceiptUseCase } from './use-cases/confirm-sub-order-receipt.use-case.js';
 import { CreateOrderUseCase } from './use-cases/create-order.use-case.js';
+import { DeliverHtxSubOrderUseCase } from './use-cases/deliver-htx-sub-order.use-case.js';
 import { GetOrderDetailUseCase } from './use-cases/get-order-detail.use-case.js';
 import { ListBuyerOrdersUseCase } from './use-cases/list-buyer-orders.use-case.js';
 import { ListHtxSubOrdersUseCase } from './use-cases/list-htx-sub-orders.use-case.js';
 import { PreviewCheckoutUseCase } from './use-cases/preview-checkout.use-case.js';
 import { RejectHtxSubOrderUseCase } from './use-cases/reject-htx-sub-order.use-case.js';
+import { ShipHtxSubOrderUseCase } from './use-cases/ship-htx-sub-order.use-case.js';
 
 @Module({
   imports: [
@@ -46,12 +54,21 @@ import { RejectHtxSubOrderUseCase } from './use-cases/reject-htx-sub-order.use-c
       WholesaleTier,
       OcopCertificate,
       BuyerBusiness,
+      Cooperative,
+      SplitLedger,
+      WalletTransaction,
+      Refund,
     ]),
     AuthModule,
     UsersModule,
     CooperativesModule,
   ],
-  controllers: [OrdersController, HtxSubOrdersController, CheckoutController],
+  controllers: [
+    OrdersController,
+    HtxSubOrdersController,
+    BuyerSubOrdersController,
+    CheckoutController,
+  ],
   providers: [
     {
       provide: DISTANCE_PROVIDER,
@@ -67,6 +84,9 @@ import { RejectHtxSubOrderUseCase } from './use-cases/reject-htx-sub-order.use-c
     ListHtxSubOrdersUseCase,
     ConfirmHtxSubOrderUseCase,
     RejectHtxSubOrderUseCase,
+    ShipHtxSubOrderUseCase,
+    DeliverHtxSubOrderUseCase,
+    ConfirmSubOrderReceiptUseCase,
   ],
   exports: [
     TypeOrmModule,

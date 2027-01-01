@@ -150,14 +150,24 @@ describe('Cart Module (Cụm 2: #10–#13)', () => {
 
   describe('CartQueryRepository (#10)', () => {
     it('trả giỏ rỗng khi Buyer chưa từng tạo bản ghi carts', async () => {
+      const emptyCartItemQb = createChainQb({
+        innerJoin: vi.fn().mockReturnThis(),
+        getMany: vi.fn().mockResolvedValueOnce([]),
+      });
+      emptyCartItemQb.innerJoin.mockReturnValue(emptyCartItemQb);
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           CartQueryRepository,
           {
             provide: getRepositoryToken(Cart),
-            useValue: { findOne: vi.fn().mockResolvedValueOnce(null) },
+            useValue: {},
           },
-          { provide: getRepositoryToken(CartItem), useValue: {} },
+          {
+            provide: getRepositoryToken(CartItem),
+            useValue: {
+              createQueryBuilder: vi.fn().mockReturnValue(emptyCartItemQb),
+            },
+          },
           { provide: getRepositoryToken(ProductImage), useValue: {} },
           { provide: getRepositoryToken(WholesaleTier), useValue: {} },
           { provide: getRepositoryToken(OcopCertificate), useValue: {} },
@@ -230,8 +240,10 @@ describe('Cart Module (Cụm 2: #10–#13)', () => {
       ];
 
       const cartItemQb = createChainQb({
+        innerJoin: vi.fn().mockReturnThis(),
         getMany: vi.fn().mockResolvedValueOnce(cartItems),
       });
+      cartItemQb.innerJoin.mockReturnValue(cartItemQb);
       const certQb = createChainQb({
         getRawMany: vi
           .fn()

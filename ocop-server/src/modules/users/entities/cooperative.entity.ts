@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -10,10 +11,13 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { ApprovalStatus } from '../../../common/enums/index.js';
+import { bigintNumberTransformer } from '../../../common/utils/bigint-transformer.js';
 import { Product } from '../../products/entities/product.entity.js';
 import { User } from './user.entity.js';
 
 @Entity('cooperatives')
+@Check('chk_cooperatives_wallet_balance_non_negative', '"wallet_balance" >= 0')
+@Check('chk_cooperatives_escrow_balance_non_negative', '"escrow_balance" >= 0')
 export class Cooperative {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -49,6 +53,46 @@ export class Cooperative {
 
   @Column({ name: 'reject_reason', type: 'text', nullable: true })
   rejectReason: string | null;
+
+  // Số dư ví nội bộ của HTX (VNĐ nguyên, BIGINT)
+  @Column({
+    name: 'wallet_balance',
+    type: 'bigint',
+    default: '0',
+    transformer: bigintNumberTransformer,
+  })
+  walletBalance: number;
+
+  @Column({
+    name: 'escrow_balance',
+    type: 'bigint',
+    default: '0',
+    transformer: bigintNumberTransformer,
+  })
+  escrowBalance: number;
+
+  // Thông tin tài khoản ngân hàng pháp nhân HTX phục vụ Weekly Batch Payout
+  @Column({ name: 'bank_name', type: 'varchar', length: 150, nullable: true })
+  bankName: string | null;
+
+  @Column({
+    name: 'bank_account_number',
+    type: 'varchar',
+    length: 50,
+    nullable: true,
+  })
+  bankAccountNumber: string | null;
+
+  @Column({
+    name: 'bank_account_holder',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+  })
+  bankAccountHolder: string | null;
+
+  @Column({ name: 'bank_branch', type: 'varchar', length: 255, nullable: true })
+  bankBranch: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
