@@ -3,8 +3,8 @@ import {
   CarouselContent,
   CarouselItem,
 } from '@/components/ui/carousel'
-import { ProductCard } from '@/components/ui/product-card'
-import { ProductCardSkeleton } from '@/components/ui/product-card-skeleton'
+import { ProductCard } from '@/components/common'
+import { ProductCardSkeleton } from '@/components/common'
 import type { RelatedProduct } from '@/types'
 
 interface CooperativeMobileBestSellersProps {

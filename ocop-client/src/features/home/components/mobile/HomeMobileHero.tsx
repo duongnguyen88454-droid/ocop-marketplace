@@ -1,4 +1,4 @@
-import { HeroSliderCarousel } from '@/components/ui/hero-slider-carousel'
+import { HeroSliderCarousel } from '@/components/common'
 
 import { useHomeHeroSlides } from '../../hooks/useHomeHeroSlides'
 

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { RelatedProductsBlock } from '@/components/related-products'
+import { RelatedProductsBlock } from '@/components/common'
 import type { RelatedProductTab } from '@/types'
 
 import { toBestSellerRelatedProducts } from '../../../hooks/public/useCooperativeBestSellers'

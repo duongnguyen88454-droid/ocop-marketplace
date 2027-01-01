@@ -82,6 +82,7 @@ export class CreateCollectionUseCase {
       minOcopStar: dto.minOcopStar ?? null,
       minAvailableStock: dto.minAvailableStock ?? null,
       isActive,
+      showOnHero: dto.showOnHero ?? true,
       publishedAt: isActive ? now : null,
     });
 

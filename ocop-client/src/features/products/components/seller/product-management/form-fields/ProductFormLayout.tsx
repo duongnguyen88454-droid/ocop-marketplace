@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { CollapsibleSection } from '@/components/ui/collapsible-section'
+import { CollapsibleSection } from '@/components/common'
 import { Spinner } from '@/components/ui/spinner'
 
 import type { WholesaleTierItem } from '../../../../types/product.types'

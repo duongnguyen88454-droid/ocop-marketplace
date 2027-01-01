@@ -1,5 +1,5 @@
-import { CertificateManagement } from '../components/admin/certificate-management'
+import { AdminCertificatesView } from '../components/admin/certificate-management'
 
 export function AdminCertificatesPage() {
-  return <CertificateManagement />
+  return <AdminCertificatesView />
 }

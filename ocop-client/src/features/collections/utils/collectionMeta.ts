@@ -1,4 +1,33 @@
-import type { CollectionComputedStatus } from '../types/collection.types'
+import type {
+  CollectionComputedStatus,
+  CollectionSubmissionStatus,
+} from '../types/collection.types'
+
+export const SUBMISSION_STATUS_META: Record<
+  CollectionSubmissionStatus,
+  { label: string; dotClass: string; textClass: string }
+> = {
+  PENDING: {
+    label: 'Chờ duyệt',
+    dotClass: 'bg-amber-500',
+    textClass: 'text-amber-700',
+  },
+  APPROVED: {
+    label: 'Đã duyệt',
+    dotClass: 'bg-primary',
+    textClass: 'text-primary',
+  },
+  REJECTED: {
+    label: 'Từ chối',
+    dotClass: 'bg-destructive',
+    textClass: 'text-destructive',
+  },
+  WITHDRAWN: {
+    label: 'Đã rút',
+    dotClass: 'bg-muted-foreground/60',
+    textClass: 'text-muted-foreground',
+  },
+}
 
 export const COLLECTION_STATUS_META: Record<
   CollectionComputedStatus,

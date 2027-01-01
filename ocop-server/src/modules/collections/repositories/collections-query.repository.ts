@@ -277,11 +277,12 @@ export class CollectionsQueryRepository {
 
     return {
       ...toPublicCollectionSummary(collection, mapped.length),
+      layoutConfig: collection.layoutConfig ?? null,
       products: mapped,
     };
   }
 
-  // Lấy danh sách phân trang toàn bộ chiến dịch cho Admin (tính trạng thái động và lọc theo status nếu có)
+  // Lấy danh sách phân trang chiến dịch cho Admin trực tiếp bằng SQL WHERE + LIMIT/OFFSET (tránh kéo toàn bộ chiến dịch ENDED lên RAM)
   async listAdmin(query: ListAdminCollectionsQueryDto): Promise<{
     items: AdminCollectionItem[];
     page: number;
@@ -291,33 +292,72 @@ export class CollectionsQueryRepository {
     const limit = query.limit ?? 10;
     const now = new Date();
 
-    // Bước 1: Tải toàn bộ chiến dịch và bộ đếm PENDING/APPROVED tương ứng
-    const allCollections = await this.collectionRepo.find({
-      order: { priority: 'ASC', createdAt: 'DESC' },
-    });
+    // Bước 1: Dựng điều kiện lọc theo 7 trạng thái vòng đời (hoặc ACTIVE = loại trừ ENDED) ngay tại PostgreSQL
+    const qb = this.collectionRepo
+      .createQueryBuilder('c')
+      .orderBy('c.priority', 'ASC')
+      .addOrderBy('c.createdAt', 'DESC');
 
+    switch (query.status) {
+      case 'ACTIVE':
+        qb.where('(c.isActive = false OR c.endDate > :now)', { now });
+        break;
+      case 'DRAFT':
+        qb.where('c.isActive = false AND c.publishedAt IS NULL');
+        break;
+      case 'DISABLED':
+        qb.where('c.isActive = false AND c.publishedAt IS NOT NULL');
+        break;
+      case 'ENDED':
+        qb.where('c.isActive = true AND c.endDate <= :now', { now });
+        break;
+      case 'LIVE':
+        qb.where('c.isActive = true AND c.startDate <= :now AND c.endDate > :now', {
+          now,
+        });
+        break;
+      case 'UPCOMING':
+        qb.where(
+          'c.isActive = true AND c.endDate > :now AND c.startDate > :now AND c.registrationStart > :now',
+          { now },
+        );
+        break;
+      case 'OPEN':
+        qb.where(
+          'c.isActive = true AND c.startDate > :now AND c.registrationStart <= :now AND c.registrationDeadline >= :now',
+          { now },
+        );
+        break;
+      case 'SCHEDULED':
+        qb.where(
+          'c.isActive = true AND c.startDate > :now AND c.registrationDeadline < :now',
+          { now },
+        );
+        break;
+      default:
+        break;
+    }
+
+    // Bước 2: Cắt trang bằng SQL SKIP/TAKE và đếm tổng trong 1 lượt
+    const [pageCollections, total] = await qb
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+
+    // Bước 3: Chỉ đếm PENDING/APPROVED cho đúng các bản ghi trên trang hiện tại
     const counts = await this.getCountsByCollectionIds(
-      allCollections.map((c) => c.id),
+      pageCollections.map((c) => c.id),
     );
 
-    // Bước 2: Tính computedStatus động theo thời điểm hiện tại, lọc theo query.status rồi cắt trang
-    const mapped = allCollections
-      .map((c) =>
-        toAdminCollectionItem(
-          c,
-          counts.get(c.id) ?? { pendingCount: 0, approvedCount: 0 },
-          now,
-        ),
-      )
-      .filter((item) => !query.status || item.computedStatus === query.status);
+    const items = pageCollections.map((c) =>
+      toAdminCollectionItem(
+        c,
+        counts.get(c.id) ?? { pendingCount: 0, approvedCount: 0 },
+        now,
+      ),
+    );
 
-    const total = mapped.length;
-    const start = (page - 1) * limit;
-    return {
-      items: mapped.slice(start, start + limit),
-      page,
-      total,
-    };
+    return { items, page, total };
   }
 
   // Lấy danh sách chiến dịch đang kích hoạt cho HTX kèm sản phẩm HTX đã nộp (ẩn chiến dịch ENDED nếu HTX chưa từng tham gia)
@@ -349,6 +389,7 @@ export class CollectionsQueryRepository {
             LIMIT 1
           ) AS thumbnail_url,
           c.cooperative_name,
+          c.province_code,
           p.ocop_star,
           COALESCE(
             (
@@ -361,6 +402,12 @@ export class CollectionsQueryRepository {
             0
           ) AS available_stock,
           (SELECT MIN(wt.min_quantity) FROM wholesale_tiers wt WHERE wt.product_id = p.id) AS moq,
+          (SELECT MIN(wt.unit_price) FROM wholesale_tiers wt WHERE wt.product_id = p.id) AS wholesale_price,
+          p.weight_kg,
+          p.description,
+          oc.decision_number AS ocop_decision_number,
+          oc.expiry_date::text AS ocop_cert_expiry,
+          oc.cert_file_url AS ocop_cert_file_url,
           cp.status,
           cp.sort_order,
           cp.reject_reason,
@@ -368,11 +415,18 @@ export class CollectionsQueryRepository {
         FROM collection_products cp
         INNER JOIN products p ON p.id = cp.product_id
         INNER JOIN cooperatives c ON c.id = p.coop_id
+        LEFT JOIN LATERAL (
+          SELECT decision_number, expiry_date, cert_file_url
+          FROM ocop_certificates
+          WHERE product_id = p.id AND status = $3
+          ORDER BY expiry_date DESC, created_at DESC
+          LIMIT 1
+        ) oc ON true
         WHERE cp.collection_id = ANY($1::uuid[])
           AND p.coop_id = $2
         ORDER BY cp.submitted_at DESC
         `,
-        [collectionIds, coopId],
+        [collectionIds, coopId, ApprovalStatus.APPROVED],
       ) as Promise<SubmissionRawRow[]>,
     ]);
 
@@ -399,12 +453,12 @@ export class CollectionsQueryRepository {
       );
   }
 
-  // Lấy danh sách sản phẩm HTX đã nộp vào 1 chiến dịch (hỗ trợ lọc theo status)
+  // Lấy danh sách sản phẩm HTX đã nộp vào 1 chiến dịch (kèm giá sỉ, mô tả & giấy chứng nhận OCOP mới nhất)
   async listSubmissions(
     collectionId: string,
     status?: CollectionSubmissionStatus,
   ): Promise<CollectionSubmissionItem[]> {
-    const params: unknown[] = [collectionId];
+    const params: unknown[] = [collectionId, ApprovalStatus.APPROVED];
     let statusFilter = '';
     if (status) {
       params.push(status);
@@ -425,6 +479,7 @@ export class CollectionsQueryRepository {
           LIMIT 1
         ) AS thumbnail_url,
         c.cooperative_name,
+        c.province_code,
         p.ocop_star,
         COALESCE(
           (
@@ -437,6 +492,12 @@ export class CollectionsQueryRepository {
           0
         ) AS available_stock,
         (SELECT MIN(wt.min_quantity) FROM wholesale_tiers wt WHERE wt.product_id = p.id) AS moq,
+        (SELECT MIN(wt.unit_price) FROM wholesale_tiers wt WHERE wt.product_id = p.id) AS wholesale_price,
+        p.weight_kg,
+        p.description,
+        oc.decision_number AS ocop_decision_number,
+        oc.expiry_date::text AS ocop_cert_expiry,
+        oc.cert_file_url AS ocop_cert_file_url,
         cp.status,
         cp.sort_order,
         cp.reject_reason,
@@ -444,6 +505,13 @@ export class CollectionsQueryRepository {
       FROM collection_products cp
       INNER JOIN products p ON p.id = cp.product_id
       INNER JOIN cooperatives c ON c.id = p.coop_id
+      LEFT JOIN LATERAL (
+        SELECT decision_number, expiry_date, cert_file_url
+        FROM ocop_certificates
+        WHERE product_id = p.id AND status = $2
+        ORDER BY expiry_date DESC, created_at DESC
+        LIMIT 1
+      ) oc ON true
       WHERE cp.collection_id = $1
         ${statusFilter}
       ORDER BY cp.sort_order ASC, cp.submitted_at DESC
@@ -473,6 +541,7 @@ export class CollectionsQueryRepository {
           LIMIT 1
         ) AS thumbnail_url,
         c.cooperative_name,
+        c.province_code,
         p.ocop_star,
         COALESCE(
           (
@@ -485,6 +554,12 @@ export class CollectionsQueryRepository {
           0
         ) AS available_stock,
         (SELECT MIN(wt.min_quantity) FROM wholesale_tiers wt WHERE wt.product_id = p.id) AS moq,
+        (SELECT MIN(wt.unit_price) FROM wholesale_tiers wt WHERE wt.product_id = p.id) AS wholesale_price,
+        p.weight_kg,
+        p.description,
+        oc.decision_number AS ocop_decision_number,
+        oc.expiry_date::text AS ocop_cert_expiry,
+        oc.cert_file_url AS ocop_cert_file_url,
         cp.status,
         cp.sort_order,
         cp.reject_reason,
@@ -492,10 +567,17 @@ export class CollectionsQueryRepository {
       FROM collection_products cp
       INNER JOIN products p ON p.id = cp.product_id
       INNER JOIN cooperatives c ON c.id = p.coop_id
+      LEFT JOIN LATERAL (
+        SELECT decision_number, expiry_date, cert_file_url
+        FROM ocop_certificates
+        WHERE product_id = p.id AND status = $3
+        ORDER BY expiry_date DESC, created_at DESC
+        LIMIT 1
+      ) oc ON true
       WHERE cp.collection_id = $1 AND cp.product_id = $2
       LIMIT 1
       `,
-      [collectionId, productId],
+      [collectionId, productId, ApprovalStatus.APPROVED],
     )) as SubmissionRawRow[];
 
     return rows[0] ? toCollectionSubmissionItem(rows[0]) : null;

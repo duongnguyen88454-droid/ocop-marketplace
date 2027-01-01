@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 
 import type { AccountStatus } from '@/features/auth'
+import { usePaginatedFilterState } from '@/hooks'
 import { getApiErrorMessage } from '@/utils'
 
-import { getAdminUsers, updateAdminUserStatus } from '../api/adminUsersApi'
+import { getAdminUsers } from '../api/adminUsersApi'
 import type {
   AdminUsersFilter,
   AdminUserSummary,
   ManagedUserRole,
 } from '../types/user.types'
+import { useAdminUserStatusToggle } from './useAdminUserStatusToggle'
 
 const PAGE_LIMIT = 8
 
@@ -19,28 +21,16 @@ const INITIAL_FILTER: AdminUsersFilter = {
   status: 'ALL',
 }
 
-// Hook quản lý trạng thái danh sách người dùng và kết nối API quản trị người dùng
+// Hook quản lý danh sách & bộ lọc trang Quản lý người dùng (tách mutation sang useAdminUserStatusToggle)
 export function useAdminUsers() {
   const [users, setUsers] = useState<AdminUserSummary[]>([])
   const [total, setTotal] = useState(0)
-  const [filter, setFilter] = useState<AdminUsersFilter>(INITIAL_FILTER)
-  const [appliedFilter, setAppliedFilter] =
-    useState<AdminUsersFilter>(INITIAL_FILTER)
-  const [page, setPage] = useState(1)
-  const [reloadKey, setReloadKey] = useState(0)
-  const [loadedKey, setLoadedKey] = useState('')
-  const [updatingUserIds, setUpdatingUserIds] = useState<string[]>([])
 
-  const requestKey = JSON.stringify({
-    keyword: appliedFilter.keyword,
-    role: appliedFilter.role,
-    status: appliedFilter.status,
-    page,
-    reloadKey,
-  })
-  const isLoading = loadedKey !== requestKey
+  const paging = usePaginatedFilterState(INITIAL_FILTER)
+  const { appliedFilter, page, requestKey, markLoaded } = paging
+  const { updatingUserIds, handleToggleStatus } =
+    useAdminUserStatusToggle(setUsers)
 
-  // Gọi GET /admin/users khi người dùng bấm Tìm kiếm, Xóa lọc hoặc chuyển trang
   useEffect(() => {
     let cancelled = false
 
@@ -66,9 +56,7 @@ export function useAdminUsers() {
           )
         }
       } finally {
-        if (!cancelled) {
-          setLoadedKey(requestKey)
-        }
+        if (!cancelled) markLoaded(requestKey)
       }
     }
 
@@ -80,102 +68,28 @@ export function useAdminUsers() {
     appliedFilter.keyword,
     appliedFilter.role,
     appliedFilter.status,
+    markLoaded,
     page,
-    reloadKey,
     requestKey,
   ])
-
-  // Cập nhật từ khóa đang nhập (chưa gọi API cho đến khi bấm Tìm kiếm)
-  const handleKeywordChange = (keyword: string) => {
-    setFilter((prev) => ({ ...prev, keyword }))
-  }
-
-  // Cập nhật vai trò đang chọn (chưa gọi API cho đến khi bấm Tìm kiếm)
-  const handleRoleChange = (role: ManagedUserRole | 'ALL') => {
-    setFilter((prev) => ({ ...prev, role }))
-  }
-
-  // Cập nhật trạng thái đang chọn (chưa gọi API cho đến khi bấm Tìm kiếm)
-  const handleStatusChange = (status: AccountStatus | 'ALL') => {
-    setFilter((prev) => ({ ...prev, status }))
-  }
-
-  // Áp dụng bộ lọc hiện tại và gọi API GET /admin/users
-  const handleSearch = () => {
-    setAppliedFilter({ ...filter, keyword: filter.keyword.trim() })
-    setPage(1)
-    setReloadKey((prev) => prev + 1)
-  }
-
-  // Xóa toàn bộ bộ lọc về mặc định và gọi lại API từ trang 1
-  const handleResetFilter = () => {
-    setFilter(INITIAL_FILTER)
-    setAppliedFilter(INITIAL_FILTER)
-    setPage(1)
-    setReloadKey((prev) => prev + 1)
-  }
-
-  // Optimistic UI: đổi trạng thái ngay tại 0ms, nếu API lỗi thì hoàn tác (rollback)
-  const handleToggleStatus = async (targetUser: AdminUserSummary) => {
-    if (updatingUserIds.includes(targetUser.id)) return
-
-    const previousStatus = targetUser.accountStatus
-    const nextStatus: 'ACTIVE' | 'SUSPENDED' =
-      previousStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'
-
-    setUpdatingUserIds((prev) => [...prev, targetUser.id])
-    setUsers((prev) =>
-      prev.map((item) =>
-        item.id === targetUser.id ? { ...item, accountStatus: nextStatus } : item,
-      ),
-    )
-
-    try {
-      const updated = await updateAdminUserStatus(targetUser.id, nextStatus)
-
-      setUsers((prev) =>
-        prev.map((item) =>
-          item.id === updated.id
-            ? { ...item, accountStatus: updated.accountStatus }
-            : item,
-        ),
-      )
-
-      if (updated.accountStatus === 'SUSPENDED') {
-        toast.success(`Đã cấm tài khoản ${targetUser.fullName}.`)
-      } else {
-        toast.success(`Đã mở khóa tài khoản ${targetUser.fullName}.`)
-      }
-    } catch (error) {
-      setUsers((prev) =>
-        prev.map((item) =>
-          item.id === targetUser.id
-            ? { ...item, accountStatus: previousStatus }
-            : item,
-        ),
-      )
-      toast.error(
-        getApiErrorMessage(error, 'Không thể cập nhật trạng thái tài khoản.'),
-      )
-    } finally {
-      setUpdatingUserIds((prev) => prev.filter((id) => id !== targetUser.id))
-    }
-  }
 
   return {
     paginatedUsers: users,
     totalFiltered: total,
-    isLoading,
+    isLoading: paging.isLoading,
     updatingUserIds,
-    filter,
-    page,
+    filter: paging.filter,
+    page: paging.page,
     limit: PAGE_LIMIT,
-    setPage,
-    handleKeywordChange,
-    handleRoleChange,
-    handleStatusChange,
-    handleSearch,
-    handleResetFilter,
+    setPage: paging.setPage,
+    handleKeywordChange: (keyword: string) =>
+      paging.setFilterField('keyword', keyword),
+    handleRoleChange: (role: ManagedUserRole | 'ALL') =>
+      paging.setFilterField('role', role),
+    handleStatusChange: (status: AccountStatus | 'ALL') =>
+      paging.setFilterField('status', status),
+    handleSearch: paging.handleSearch,
+    handleResetFilter: paging.handleResetFilter,
     handleToggleStatus,
   }
 }

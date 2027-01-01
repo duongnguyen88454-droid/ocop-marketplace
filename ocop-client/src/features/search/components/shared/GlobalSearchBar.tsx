@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { SearchBar } from '@/components/ui/search-bar'
+import { SearchBar } from '@/components/common'
 import { trackEvent } from '@/features/analytics'
 
 import { useRecentSearches } from '../../hooks/useRecentSearches'

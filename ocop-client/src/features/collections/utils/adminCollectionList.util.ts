@@ -55,7 +55,7 @@ export function computeAdminCollectionsStats(
   }
 }
 
-// Lọc danh sách Bộ sưu tập theo tab trạng thái và từ khóa tìm kiếm (tên, nhãn dịp lễ, slug)
+// Lọc danh sách Bộ sưu tập theo tab trạng thái (ACTIVE loại trừ ENDED) và từ khóa tìm kiếm
 export function filterAdminCollections(
   items: AdminCollectionItem[],
   tabFilter: AdminCollectionTabFilter,
@@ -63,7 +63,9 @@ export function filterAdminCollections(
 ): AdminCollectionItem[] {
   const normalizedKeyword = searchKeyword.trim().toLowerCase()
   return items.filter((item) => {
-    if (tabFilter !== 'ALL' && item.computedStatus !== tabFilter) {
+    if (tabFilter === 'ACTIVE') {
+      if (item.computedStatus === 'ENDED') return false
+    } else if (item.computedStatus !== tabFilter) {
       return false
     }
     if (!normalizedKeyword) return true

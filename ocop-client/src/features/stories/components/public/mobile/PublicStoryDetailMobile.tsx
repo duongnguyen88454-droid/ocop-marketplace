@@ -1,7 +1,7 @@
 import { ArrowLeftIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
-import { usePublicStoryDetail } from '../../../hooks/usePublicStoryDetail'
+import { usePublicStoryDetail } from '../../../hooks/public/usePublicStoryDetail'
 import { StoryMarkdownRenderer } from '../../shared/StoryMarkdownRenderer'
 import {
   StoryDetailCoopBanner,

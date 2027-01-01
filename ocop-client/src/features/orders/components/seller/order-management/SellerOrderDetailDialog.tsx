@@ -17,7 +17,7 @@ import {
   SHIPPING_METHOD_LABELS,
   SUB_ORDER_STATUS_META,
 } from '../../../utils/orderStatusConfig'
-import { SubOrderItemRow } from '../../shared/buyer-orders/SubOrderItemRow'
+import { SubOrderItemRow } from '../../shared/SubOrderItemRow'
 
 interface SellerOrderDetailDialogProps {
   order: SubOrder | null

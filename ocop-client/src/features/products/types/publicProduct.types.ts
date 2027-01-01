@@ -85,3 +85,20 @@ export interface ProductDetailProps {
   onAddToCart?: (productId: string, quantity: number) => void | Promise<void>
   className?: string
 }
+
+export interface ProductMacroRegionOption {
+  value: 'NORTH' | 'CENTRAL' | 'SOUTH'
+  label: string
+  count: number
+}
+
+export interface ProductRegionOption {
+  value: string
+  label: string
+  count: number
+}
+
+export interface ProductStarOption {
+  star: number
+  count: number
+}

@@ -1,4 +1,4 @@
-import { PaginationBar } from '@/components/ui/pagination-bar'
+import { PaginationBar } from '@/components/common'
 
 import { useCooperativeStories } from '../../../hooks/public/useCooperativeStories'
 import { CooperativeStoryCard } from './story/CooperativeStoryCard'

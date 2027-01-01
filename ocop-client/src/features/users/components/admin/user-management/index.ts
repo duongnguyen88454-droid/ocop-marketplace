@@ -1,2 +1,2 @@
-export { UserManagement } from './UserManagement'
+export { AdminUsersView } from './AdminUsersView'
 

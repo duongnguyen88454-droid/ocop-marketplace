@@ -1,4 +1,4 @@
-import { Base64ImageUpload } from '@/components/upload/Base64ImageUpload'
+import { CloudImageUpload } from '@/components/common'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -99,7 +99,7 @@ export function ProductCertificateFields({
         </div>
       </div>
 
-      <Base64ImageUpload
+      <CloudImageUpload
         id={`${idPrefix}-file`}
         folder="certificates"
         value={certFileUrl}

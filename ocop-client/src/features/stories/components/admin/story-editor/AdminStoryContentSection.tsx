@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
-import { Base64ImageUpload } from '@/components/upload/Base64ImageUpload'
+import { CloudImageUpload } from '@/components/common'
 
 import { MAX_STORY_IMAGES } from '../../../types/story.types'
 
@@ -53,7 +53,7 @@ export function AdminStoryContentSection({
         <Label htmlFor="admin-story-cover" className="text-xs font-semibold">
           Ảnh bìa câu chuyện (tỷ lệ ngang 16:9)
         </Label>
-        <Base64ImageUpload
+        <CloudImageUpload
           id="admin-story-cover"
           folder="stories"
           value={coverImage}

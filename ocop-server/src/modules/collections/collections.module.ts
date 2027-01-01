@@ -21,6 +21,7 @@ import { ListHtxCollectionsUseCase } from './use-cases/list-htx-collections.use-
 import { ListPublicCollectionsUseCase } from './use-cases/list-public-collections.use-case.js';
 import { ReorderCollectionProductsUseCase } from './use-cases/reorder-collection-products.use-case.js';
 import { ReviewCollectionProductUseCase } from './use-cases/review-collection-product.use-case.js';
+import { SaveCollectionLayoutUseCase } from './use-cases/save-collection-layout.use-case.js';
 import { SubmitCollectionProductsUseCase } from './use-cases/submit-collection-products.use-case.js';
 import { UpdateCollectionUseCase } from './use-cases/update-collection.use-case.js';
 import { WithdrawCollectionProductUseCase } from './use-cases/withdraw-collection-product.use-case.js';
@@ -53,6 +54,7 @@ import { WithdrawCollectionProductUseCase } from './use-cases/withdraw-collectio
     ListCollectionSubmissionsUseCase,
     ReviewCollectionProductUseCase,
     ReorderCollectionProductsUseCase,
+    SaveCollectionLayoutUseCase,
   ],
   exports: [CollectionsQueryRepository],
 })

@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router'
 
-import { PageLoader } from '@/components/feedback'
+import { PageLoader } from '@/components/common'
 
 import { useHtxApplication } from '../../../hooks/seller/useHtxApplication'
 import { HtxApplicationNotFound } from './HtxApplicationNotFound'

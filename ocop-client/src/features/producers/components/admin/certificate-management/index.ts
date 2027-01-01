@@ -1,2 +1,2 @@
-export { CertificateManagement } from './CertificateManagement'
+export { AdminCertificatesView } from './AdminCertificatesView'
 

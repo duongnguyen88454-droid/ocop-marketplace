@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
 import { ProductCardSkeleton } from '@/components/skeletons'
-import { PaginationBar } from '@/components/ui/pagination-bar'
-import { ProductCard } from '@/components/ui/product-card'
+import { PaginationBar } from '@/components/common'
+import { ProductCard } from '@/components/common'
 import type { PublicProductCard } from '@/features/products/types/publicProduct.types'
 
 const PAGE_SIZE = 6

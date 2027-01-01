@@ -7,7 +7,7 @@ import {
 
 import { cn } from '@/lib/utils'
 
-import type { AdminStoriesStats } from '../../../hooks/useAdminStories'
+import type { AdminStoriesStats } from '../../../hooks/admin/useAdminStories'
 
 interface AdminStoriesStatsBarProps {
   stats: AdminStoriesStats
@@ -77,4 +77,3 @@ export function AdminStoriesStatsBar({ stats }: AdminStoriesStatsBarProps) {
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{statCards}</div>
   )
 }
-

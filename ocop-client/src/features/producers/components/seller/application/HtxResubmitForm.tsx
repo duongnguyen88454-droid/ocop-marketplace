@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router'
 
 import { AddressLocationPicker } from '@/components/map/AddressLocationPicker'
 import type { Coordinates } from '@/types/geo.types'
-import { Base64ImageUpload } from '@/components/upload/Base64ImageUpload'
+import { CloudImageUpload } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ProvinceSelect } from '@/components/ui/province-select'
+import { ProvinceSelect } from '@/components/common'
 import { Spinner } from '@/components/ui/spinner'
 import { useLogout } from '@/features/auth'
 
@@ -141,7 +141,7 @@ export function HtxResubmitForm({
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="resubmit-license">Ảnh giấy phép kinh doanh</Label>
-        <Base64ImageUpload
+        <CloudImageUpload
           id="resubmit-license"
           folder="licenses"
           value={businessLicenseUrl}

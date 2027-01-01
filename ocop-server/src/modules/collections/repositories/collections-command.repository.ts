@@ -13,6 +13,7 @@ import type { ReviewCollectionProductDto } from '../dto/review-collection-produc
 import { CollectionProduct } from '../entities/collection-product.entity.js';
 import { Collection } from '../entities/collection.entity.js';
 import type {
+  CollectionLayoutConfig,
   CollectionSubmissionItem,
   DeletedCollectionResult,
 } from '../interfaces/collection.interface.js';
@@ -74,6 +75,7 @@ export class CollectionsCommandRepository {
       existing.minAvailableStock = patch.minAvailableStock;
     }
     if (patch.isActive !== undefined) existing.isActive = patch.isActive;
+    if (patch.showOnHero !== undefined) existing.showOnHero = patch.showOnHero;
     if (patch.publishedAt !== undefined) existing.publishedAt = patch.publishedAt;
 
     return this.collectionRepo.save(existing);
@@ -591,6 +593,71 @@ export class CollectionsCommandRepository {
     });
 
     return this.queryRepo.listSubmissions(collectionId, 'APPROVED');
+  }
+
+  /**
+   * Admin lưu JSON bố cục trang sự kiện (`collections.layout_config`) và đồng bộ `sort_order` các sản phẩm đã duyệt
+   * trong cùng 1 DB Transaction (`pessimistic_write` khóa ghi tránh 2 Admin ghi đè lẫn nhau).
+   */
+  async saveLayoutInTransaction(
+    collectionId: string,
+    layoutConfig: CollectionLayoutConfig | null,
+    productIds?: string[],
+  ): Promise<Collection> {
+    return this.dataSource.transaction(async (manager) => {
+      // Bước 1: Khóa ghi bản ghi chiến dịch (404 nếu không tồn tại)
+      const collection = await manager.findOne(Collection, {
+        where: { id: collectionId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!collection) {
+        throw new NotFoundException({
+          code: 'COLLECTION_NOT_FOUND',
+          message: 'Không tìm thấy chiến dịch',
+        });
+      }
+
+      // Bước 2: Chặn sửa bố cục khi chiến dịch đã kết thúc (ENDED -> 409)
+      if (collection.isActive && new Date() >= collection.endDate) {
+        throw new ConflictException({
+          code: 'COLLECTION_ALREADY_ENDED',
+          message: 'Chiến dịch đã kết thúc nên không thể chỉnh sửa bố cục trang',
+        });
+      }
+
+      // Bước 3: Lưu cột layout_config (JSONB)
+      collection.layoutConfig = layoutConfig;
+      const saved = await manager.save(Collection, collection);
+
+      // Bước 4: Nếu có gửi kèm danh sách productIds -> đồng bộ luôn sort_order cho các SP đã APPROVED
+      if (productIds && productIds.length > 0) {
+        const uniqueIds = Array.from(new Set(productIds));
+        const approvedRows = await manager.find(CollectionProduct, {
+          where: {
+            collectionId,
+            status: 'APPROVED',
+            productId: In(uniqueIds),
+          },
+        });
+        const rowByProductId = new Map(
+          approvedRows.map((r) => [r.productId, r]),
+        );
+
+        const toSave: CollectionProduct[] = [];
+        for (let index = 0; index < uniqueIds.length; index += 1) {
+          const row = rowByProductId.get(uniqueIds[index]);
+          if (row) {
+            row.sortOrder = index;
+            toSave.push(row);
+          }
+        }
+        if (toSave.length > 0) {
+          await manager.save(CollectionProduct, toSave);
+        }
+      }
+
+      return saved;
+    });
   }
 }
 

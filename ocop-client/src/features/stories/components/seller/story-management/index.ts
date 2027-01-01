@@ -1,2 +1,2 @@
-export { SellerStoryManagement } from './SellerStoryManagement'
+export { SellerStoriesView } from './SellerStoriesView'
 

@@ -1,21 +1,17 @@
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 
+import { usePaginatedFilterState } from '@/hooks'
 import { getApiErrorMessage } from '@/utils'
 
-import {
-  approveCertificate,
-  getAdminCertificateDetail,
-  getAdminCertificates,
-  rejectCertificate,
-} from '../../api/adminCertificatesApi'
+import { getAdminCertificates } from '../../api/adminCertificatesApi'
 import type {
   AdminCertificatesFilter,
   ApprovalStatus,
-  OcopCertificateDetail,
   OcopCertificateSummary,
   OcopStarRating,
 } from '../../types/producer.types'
+import { useCertificateDetailDialog } from './useCertificateDetailDialog'
 
 const PAGE_LIMIT = 8
 
@@ -25,33 +21,15 @@ const INITIAL_FILTER: AdminCertificatesFilter = {
   starRating: 'ALL',
 }
 
-// Hook quản lý state và kết nối API thật cho trang Duyệt chứng nhận OCOP
+// Hook quản lý danh sách & bộ lọc trang Duyệt chứng nhận OCOP (tách popup chi tiết sang useCertificateDetailDialog)
 export function useAdminCertificates() {
   const [certificates, setCertificates] = useState<OcopCertificateSummary[]>([])
   const [total, setTotal] = useState(0)
-  const [filter, setFilter] = useState<AdminCertificatesFilter>(INITIAL_FILTER)
-  const [appliedFilter, setAppliedFilter] =
-    useState<AdminCertificatesFilter>(INITIAL_FILTER)
-  const [page, setPage] = useState(1)
-  const [reloadKey, setReloadKey] = useState(0)
-  const [loadedKey, setLoadedKey] = useState('')
 
-  const [isDetailOpen, setIsDetailOpen] = useState(false)
-  const [isDetailLoading, setIsDetailLoading] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [selectedCertificate, setSelectedCertificate] =
-    useState<OcopCertificateDetail | null>(null)
+  const paging = usePaginatedFilterState(INITIAL_FILTER)
+  const { appliedFilter, page, requestKey, markLoaded } = paging
+  const detail = useCertificateDetailDialog(() => paging.refresh(false))
 
-  const requestKey = JSON.stringify({
-    keyword: appliedFilter.keyword,
-    starRating: appliedFilter.starRating,
-    status: appliedFilter.status,
-    page,
-    reloadKey,
-  })
-  const isLoading = loadedKey !== requestKey
-
-  // Gọi GET /admin/certificates khi bấm Tìm kiếm, Xóa lọc hoặc chuyển trang
   useEffect(() => {
     let cancelled = false
 
@@ -79,9 +57,7 @@ export function useAdminCertificates() {
           )
         }
       } finally {
-        if (!cancelled) {
-          setLoadedKey(requestKey)
-        }
+        if (!cancelled) markLoaded(requestKey)
       }
     }
 
@@ -93,143 +69,27 @@ export function useAdminCertificates() {
     appliedFilter.keyword,
     appliedFilter.starRating,
     appliedFilter.status,
+    markLoaded,
     page,
-    reloadKey,
     requestKey,
   ])
-
-  // Cập nhật từ khóa đang nhập (chưa gọi API cho đến khi bấm Tìm kiếm)
-  const handleKeywordChange = (keyword: string) => {
-    setFilter((prev) => ({ ...prev, keyword }))
-  }
-
-  // Cập nhật trạng thái đang chọn (chưa gọi API cho đến khi bấm Tìm kiếm)
-  const handleStatusChange = (status: ApprovalStatus | 'ALL') => {
-    setFilter((prev) => ({ ...prev, status }))
-  }
-
-  // Cập nhật hạng sao đang chọn (chưa gọi API cho đến khi bấm Tìm kiếm)
-  const handleStarRatingChange = (starRating: OcopStarRating | 'ALL') => {
-    setFilter((prev) => ({ ...prev, starRating }))
-  }
-
-  // Áp dụng bộ lọc hiện tại và gọi API GET /admin/certificates
-  const handleSearch = () => {
-    setAppliedFilter({ ...filter, keyword: filter.keyword.trim() })
-    setPage(1)
-    setReloadKey((prev) => prev + 1)
-  }
-
-  // Xóa toàn bộ bộ lọc về mặc định và gọi lại API từ trang 1
-  const handleResetFilter = () => {
-    setFilter(INITIAL_FILTER)
-    setAppliedFilter(INITIAL_FILTER)
-    setPage(1)
-    setReloadKey((prev) => prev + 1)
-  }
-
-  // Mở popup ngay tại 0ms kèm spinner, rồi gọi GET /admin/certificates/:certificateId lấy ảnh chứng nhận
-  const handleOpenDetail = async (certificateId: string) => {
-    setIsDetailOpen(true)
-    setSelectedCertificate(null)
-    setIsDetailLoading(true)
-
-    try {
-      const detail = await getAdminCertificateDetail(certificateId)
-      setSelectedCertificate(detail)
-    } catch (error) {
-      toast.error(
-        getApiErrorMessage(error, 'Không thể tải chi tiết chứng nhận OCOP.'),
-      )
-      setIsDetailOpen(false)
-    } finally {
-      setIsDetailLoading(false)
-    }
-  }
-
-  // Đóng popup xem chi tiết chứng nhận OCOP (chặn đóng khi đang gửi duyệt/từ chối)
-  const handleCloseDetail = () => {
-    if (isSubmitting) return
-    setIsDetailOpen(false)
-    setSelectedCertificate(null)
-  }
-
-  // Gọi POST /admin/certificates/:certificateId/approve để duyệt chứng nhận và mở bán sản phẩm
-  const handleApprove = async (certificateId: string) => {
-    if (isSubmitting) return
-    setIsSubmitting(true)
-
-    const productName = selectedCertificate?.productName ?? ''
-
-    try {
-      await approveCertificate(certificateId)
-      toast.success(
-        productName
-          ? `Đã duyệt chứng nhận OCOP và mở bán sản phẩm "${productName}".`
-          : 'Đã duyệt chứng nhận OCOP và mở bán sản phẩm.',
-      )
-      setIsDetailOpen(false)
-      setSelectedCertificate(null)
-      setReloadKey((prev) => prev + 1)
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Không thể duyệt chứng nhận OCOP.'))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  // Gọi POST /admin/certificates/:certificateId/reject để từ chối chứng nhận kèm lý do bắt buộc
-  const handleReject = async (certificateId: string, reason: string) => {
-    if (isSubmitting) return
-
-    const trimmedReason = reason.trim()
-    if (!trimmedReason) {
-      toast.error('Vui lòng nhập lý do từ chối.')
-      return
-    }
-
-    setIsSubmitting(true)
-    const productName = selectedCertificate?.productName ?? ''
-
-    try {
-      await rejectCertificate(certificateId, trimmedReason)
-      toast.success(
-        productName
-          ? `Đã từ chối chứng nhận OCOP của sản phẩm "${productName}".`
-          : 'Đã từ chối chứng nhận OCOP.',
-      )
-      setIsDetailOpen(false)
-      setSelectedCertificate(null)
-      setReloadKey((prev) => prev + 1)
-    } catch (error) {
-      toast.error(
-        getApiErrorMessage(error, 'Không thể từ chối chứng nhận OCOP.'),
-      )
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
 
   return {
     paginatedCertificates: certificates,
     totalFiltered: total,
-    isLoading,
-    isDetailOpen,
-    isDetailLoading,
-    isSubmitting,
-    filter,
-    page,
+    isLoading: paging.isLoading,
+    filter: paging.filter,
+    page: paging.page,
     limit: PAGE_LIMIT,
-    selectedCertificate,
-    setPage,
-    handleKeywordChange,
-    handleStatusChange,
-    handleStarRatingChange,
-    handleSearch,
-    handleResetFilter,
-    handleOpenDetail,
-    handleCloseDetail,
-    handleApprove,
-    handleReject,
+    setPage: paging.setPage,
+    handleKeywordChange: (keyword: string) =>
+      paging.setFilterField('keyword', keyword),
+    handleStatusChange: (status: ApprovalStatus | 'ALL') =>
+      paging.setFilterField('status', status),
+    handleStarRatingChange: (starRating: OcopStarRating | 'ALL') =>
+      paging.setFilterField('starRating', starRating),
+    handleSearch: paging.handleSearch,
+    handleResetFilter: paging.handleResetFilter,
+    ...detail,
   }
 }

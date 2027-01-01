@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 
 import { useAppSelector } from '@/app/store/hooks'
-import { PageLoader } from '@/components/feedback'
+import { PageLoader } from '@/components/common'
 import {
   selectAuthInitialized,
   selectCurrentUser,

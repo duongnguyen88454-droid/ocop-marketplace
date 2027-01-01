@@ -14,7 +14,7 @@ export function toIsoDateString(value: Date | string): string {
     : new Date(value).toISOString();
 }
 
-// Ánh xạ 1 dòng raw SQL từ bảng collection_products sang chuẩn API CollectionSubmissionItem
+// Ánh xạ 1 dòng raw SQL từ bảng collection_products sang chuẩn API CollectionSubmissionItem (kèm giá sỉ, mô tả & chứng nhận OCOP)
 export function toCollectionSubmissionItem(
   row: SubmissionRawRow,
 ): CollectionSubmissionItem {
@@ -24,9 +24,16 @@ export function toCollectionSubmissionItem(
     productName: row.product_name,
     thumbnailUrl: row.thumbnail_url,
     cooperativeName: row.cooperative_name,
+    provinceCode: row.province_code,
     ocopStar: row.ocop_star ?? 3,
     availableStock: Number(row.available_stock ?? 0),
     moq: Number(row.moq ?? 1),
+    wholesalePrice: Number(row.wholesale_price ?? 0),
+    weightKg: Number(row.weight_kg ?? 0),
+    description: row.description ?? '',
+    ocopDecisionNumber: row.ocop_decision_number ?? null,
+    ocopCertExpiry: row.ocop_cert_expiry ?? null,
+    ocopCertFileUrl: row.ocop_cert_file_url ?? null,
     status: row.status,
     sortOrder: Number(row.sort_order ?? 0),
     rejectReason: row.reject_reason,
@@ -79,13 +86,14 @@ export function toPublicCollectionSummary(
     bannerUrl: collection.bannerUrl,
     seasonTag: collection.seasonTag,
     priority: collection.priority,
+    showOnHero: collection.showOnHero,
     startDate: collection.startDate.toISOString(),
     endDate: collection.endDate.toISOString(),
     productCount,
   };
 }
 
-// Chuyển entity Collection sang dữ liệu quản trị (AdminCollectionItem) kèm trạng thái động và bộ đếm duyệt
+// Chuyển entity Collection sang dữ liệu quản trị (AdminCollectionItem) kèm trạng thái động, layoutConfig và bộ đếm duyệt
 export function toAdminCollectionItem(
   collection: Collection,
   counts: { pendingCount: number; approvedCount: number },
@@ -102,9 +110,9 @@ export function toAdminCollectionItem(
     publishedAt: collection.publishedAt
       ? collection.publishedAt.toISOString()
       : null,
+    layoutConfig: collection.layoutConfig ?? null,
     computedStatus: computeCollectionStatus(collection, now),
     pendingCount: counts.pendingCount,
     approvedCount: counts.approvedCount,
   };
 }
-

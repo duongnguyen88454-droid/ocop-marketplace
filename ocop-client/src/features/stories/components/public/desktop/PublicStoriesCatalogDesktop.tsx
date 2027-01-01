@@ -1,15 +1,15 @@
 import { BookOpenTextIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { PaginationBar } from '@/components/ui/pagination-bar'
-import { SearchBar } from '@/components/ui/search-bar'
+import { PaginationBar } from '@/components/common'
+import { SearchBar } from '@/components/common'
 import {
   VIETNAM_REGION_OPTIONS,
   type VietnamRegion,
 } from '@/constants/vietnamProvinces'
 import { cn } from '@/lib/utils'
 
-import { usePublicStories } from '../../../hooks/usePublicStories'
+import { usePublicStories } from '../../../hooks/public/usePublicStories'
 import { StoriesPageSkeleton } from '../shared/StoriesPageSkeleton'
 import { StoryCard } from '../shared/StoryCard'
 import { StoryFeaturedCard } from '../shared/StoryFeaturedCard'

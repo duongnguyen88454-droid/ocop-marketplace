@@ -4,8 +4,10 @@ import { cn } from '@/lib/utils'
 import { getProvinceDisplayName } from '@/constants/vietnamProvinces'
 import { MOCK_PAYMENT_METHODS } from '@/mocks'
 
-import type { CheckoutReceiverForm } from '../../../hooks/useCheckoutFlow'
-import type { PaymentMethodId } from '../../../types/cart.types'
+import type {
+  CheckoutReceiverForm,
+  PaymentMethodId,
+} from '../../../types/cart.types'
 
 const PAYMENT_ICONS: Record<PaymentMethodId, typeof LandmarkIcon> = {
   BANK_TRANSFER_ESCROW: LandmarkIcon,

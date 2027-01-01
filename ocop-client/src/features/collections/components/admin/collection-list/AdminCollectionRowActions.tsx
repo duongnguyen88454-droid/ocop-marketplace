@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
   ClipboardListIcon,
   PencilIcon,
@@ -19,7 +20,36 @@ interface AdminCollectionRowActionsProps {
   onDeleteDraft: (collection: AdminCollectionItem) => void
 }
 
-// Cụm nút thao tác 1 hàng gọn theo đúng trạng thái vòng đời
+interface ActionBtnProps {
+  label: string
+  icon: ReactNode
+  variant?: 'default' | 'outline'
+  className?: string
+  onClick: () => void
+}
+
+function RowActionBtn({
+  label,
+  icon,
+  variant = 'outline',
+  className,
+  onClick,
+}: ActionBtnProps) {
+  return (
+    <Button
+      type="button"
+      variant={variant}
+      size="xs"
+      className={className ? `rounded-lg ${className}` : 'rounded-lg'}
+      onClick={onClick}
+    >
+      {icon}
+      <span>{label}</span>
+    </Button>
+  )
+}
+
+// Cụm nút thao tác 1 hàng gọn theo đúng trạng thái vòng đời bộ sưu tập
 export function AdminCollectionRowActions({
   collection,
   onEdit,
@@ -30,124 +60,74 @@ export function AdminCollectionRowActions({
 }: AdminCollectionRowActionsProps) {
   const status = collection.computedStatus
 
-  if (status === 'DRAFT') {
-    return (
-      <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
-        <Button
-          type="button"
-          size="xs"
-          className="rounded-lg"
-          onClick={() => onPublishDraft(collection)}
-        >
-          <PlayIcon className="size-3.5" />
-          <span>Mở</span>
-        </Button>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          className="rounded-lg"
-          onClick={() => onEdit(collection)}
-        >
-          <PencilIcon className="size-3.5" />
-          <span>Sửa</span>
-        </Button>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          className="rounded-lg border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={() => onDeleteDraft(collection)}
-        >
-          <Trash2Icon className="size-3.5" />
-          <span>Xóa</span>
-        </Button>
-      </div>
-    )
-  }
-
-  if (status === 'ENDED') {
-    return (
-      <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          className="rounded-lg"
-          onClick={() => onManageSubmissions(collection)}
-        >
-          <ClipboardListIcon className="size-3.5" />
-          <span>Xem</span>
-        </Button>
-      </div>
-    )
-  }
-
-  if (status === 'DISABLED') {
-    return (
-      <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          className="rounded-lg border-primary/35 text-primary hover:bg-primary/10 hover:text-primary"
-          onClick={() => onToggleActive(collection)}
-        >
-          <PowerIcon className="size-3.5" />
-          <span>Bật</span>
-        </Button>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          className="rounded-lg"
-          onClick={() => onEdit(collection)}
-        >
-          <PencilIcon className="size-3.5" />
-          <span>Sửa</span>
-        </Button>
-      </div>
-    )
-  }
-
   return (
     <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
-      <Button
-        type="button"
-        variant="outline"
-        size="xs"
-        className="rounded-lg"
-        onClick={() => onManageSubmissions(collection)}
-      >
-        <ClipboardListIcon className="size-3.5" />
-        <span>Duyệt SP</span>
-      </Button>
+      {status === 'DRAFT' && (
+        <>
+          <RowActionBtn
+            variant="default"
+            label="Mở"
+            icon={<PlayIcon className="size-3.5" />}
+            onClick={() => onPublishDraft(collection)}
+          />
+          <RowActionBtn
+            label="Sửa"
+            icon={<PencilIcon className="size-3.5" />}
+            onClick={() => onEdit(collection)}
+          />
+          <RowActionBtn
+            label="Xóa"
+            icon={<Trash2Icon className="size-3.5" />}
+            className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => onDeleteDraft(collection)}
+          />
+        </>
+      )}
 
-      <Button
-        type="button"
-        variant="outline"
-        size="xs"
-        className="rounded-lg"
-        onClick={() => onEdit(collection)}
-      >
-        <PencilIcon className="size-3.5" />
-        <span>Sửa</span>
-      </Button>
+      {status === 'ENDED' && (
+        <RowActionBtn
+          label="Xem"
+          icon={<ClipboardListIcon className="size-3.5" />}
+          onClick={() => onManageSubmissions(collection)}
+        />
+      )}
 
-      <Button
-        type="button"
-        variant="outline"
-        size="xs"
-        className="rounded-lg text-muted-foreground hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
-        onClick={() => onToggleActive(collection)}
-      >
-        <PowerIcon className="size-3.5" />
-        <span>Tắt</span>
-      </Button>
+      {status === 'DISABLED' && (
+        <>
+          <RowActionBtn
+            label="Bật"
+            icon={<PowerIcon className="size-3.5" />}
+            className="border-primary/35 text-primary hover:bg-primary/10 hover:text-primary"
+            onClick={() => onToggleActive(collection)}
+          />
+          <RowActionBtn
+            label="Sửa"
+            icon={<PencilIcon className="size-3.5" />}
+            onClick={() => onEdit(collection)}
+          />
+        </>
+      )}
+
+      {status !== 'DRAFT' && status !== 'ENDED' && status !== 'DISABLED' && (
+        <>
+          <RowActionBtn
+            label="Duyệt SP"
+            icon={<ClipboardListIcon className="size-3.5" />}
+            onClick={() => onManageSubmissions(collection)}
+          />
+          <RowActionBtn
+            label="Sửa"
+            icon={<PencilIcon className="size-3.5" />}
+            onClick={() => onEdit(collection)}
+          />
+          <RowActionBtn
+            label="Tắt"
+            icon={<PowerIcon className="size-3.5" />}
+            className="text-muted-foreground hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => onToggleActive(collection)}
+          />
+        </>
+      )}
     </div>
   )
 }
-

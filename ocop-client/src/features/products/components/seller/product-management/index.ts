@@ -1,2 +1,2 @@
-export { ProductManagement } from './ProductManagement'
+export { SellerProductsView } from './SellerProductsView'
 

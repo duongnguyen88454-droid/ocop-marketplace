@@ -2,7 +2,10 @@ import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 import type { CollectionComputedStatus } from '../interfaces/collection.interface.js';
 
-const COMPUTED_STATUSES: CollectionComputedStatus[] = [
+export type AdminCollectionStatusFilter = 'ACTIVE' | CollectionComputedStatus;
+
+const COMPUTED_STATUSES: AdminCollectionStatusFilter[] = [
+  'ACTIVE',
   'DRAFT',
   'UPCOMING',
   'OPEN',
@@ -15,7 +18,7 @@ const COMPUTED_STATUSES: CollectionComputedStatus[] = [
 export class ListAdminCollectionsQueryDto {
   @IsOptional()
   @IsIn(COMPUTED_STATUSES)
-  status?: CollectionComputedStatus;
+  status?: AdminCollectionStatusFilter;
 
   @IsOptional()
   @Type(() => Number)

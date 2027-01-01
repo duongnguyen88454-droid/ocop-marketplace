@@ -4249,6 +4249,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /admin/collections/{collectionId}/layout:
+    patch:
+      tags:
+      - Marketing & thống kê
+      summary: Admin lưu bố cục Puck Page Builder & đồng bộ thứ tự sản phẩm
+      description: '**Vai trò:** ADMIN. Lưu JSON `layoutConfig` vào bảng `collections` và đồng bộ `sortOrder` của `productIds` trong cùng 1 Transaction. Chặn `409` nếu chiến dịch đã `ENDED`.'
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                layoutConfig:
+                  type: object
+                  nullable: true
+                productIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Lưu bố cục thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCollectionItem'
+        '404':
+          description: Không tìm thấy chiến dịch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Chiến dịch đã kết thúc nên không thể sửa bố cục
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /admin/collections/{collectionId}/products/reorder:
     patch:
       tags:
@@ -5953,6 +6000,8 @@ components:
           $ref: '#/components/schemas/CollectionSeasonTag'
         priority:
           type: integer
+        showOnHero:
+          type: boolean
         startDate:
           type: string
           format: date-time
@@ -5961,12 +6010,15 @@ components:
           format: date-time
         productCount:
           type: integer
-      required: [id, slug, title, seasonTag, priority, startDate, endDate, productCount]
+      required: [id, slug, title, seasonTag, priority, showOnHero, startDate, endDate, productCount]
     PublicCollectionDetail:
       allOf:
       - $ref: '#/components/schemas/PublicCollectionSummary'
       - type: object
         properties:
+          layoutConfig:
+            type: object
+            nullable: true
           products:
             type: array
             items:
@@ -5977,7 +6029,7 @@ components:
                   format: uuid
                 sortOrder:
                   type: integer
-        required: [products]
+        required: [layoutConfig, products]
     AdminCollectionItem:
       allOf:
       - $ref: '#/components/schemas/PublicCollectionSummary'
@@ -6003,13 +6055,16 @@ components:
             type: string
             format: date-time
             nullable: true
+          layoutConfig:
+            type: object
+            nullable: true
           computedStatus:
             $ref: '#/components/schemas/CollectionComputedStatus'
           pendingCount:
             type: integer
           approvedCount:
             type: integer
-        required: [registrationStart, registrationDeadline, maxProductsPerCoop, isActive, publishedAt, computedStatus]
+        required: [registrationStart, registrationDeadline, maxProductsPerCoop, isActive, publishedAt, layoutConfig, computedStatus]
     CollectionSubmissionItem:
       type: object
       properties:
@@ -6021,7 +6076,12 @@ components:
           format: uuid
         productName:
           type: string
+        thumbnailUrl:
+          type: string
+          nullable: true
         cooperativeName:
+          type: string
+        provinceCode:
           type: string
         ocopStar:
           type: integer
@@ -6029,6 +6089,22 @@ components:
           type: integer
         moq:
           type: integer
+        wholesalePrice:
+          type: number
+        weightKg:
+          type: number
+        description:
+          type: string
+        ocopDecisionNumber:
+          type: string
+          nullable: true
+        ocopCertExpiry:
+          type: string
+          format: date
+          nullable: true
+        ocopCertFileUrl:
+          type: string
+          nullable: true
         status:
           $ref: '#/components/schemas/CollectionSubmissionStatus'
         sortOrder:
@@ -6039,7 +6115,7 @@ components:
         submittedAt:
           type: string
           format: date-time
-      required: [collectionId, productId, status, sortOrder, submittedAt]
+      required: [collectionId, productId, productName, cooperativeName, provinceCode, ocopStar, availableStock, moq, wholesalePrice, weightKg, description, status, sortOrder, submittedAt]
     TrafficEventInput:
       type: object
       properties:

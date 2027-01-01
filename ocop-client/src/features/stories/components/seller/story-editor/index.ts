@@ -1,2 +1,2 @@
-export { StoryEditorContainer } from './StoryEditorContainer'
+export { SellerStoryEditorView } from './SellerStoryEditorView'
 

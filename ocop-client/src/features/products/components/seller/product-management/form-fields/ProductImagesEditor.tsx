@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { XIcon } from 'lucide-react'
 
-import { Base64ImageUpload } from '@/components/upload/Base64ImageUpload'
+import { CloudImageUpload } from '@/components/common'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -83,7 +83,7 @@ export function ProductImagesEditor({
       )}
 
       {images.length < MAX_IMAGES && (
-        <Base64ImageUpload
+        <CloudImageUpload
           key={uploadKey}
           id={`${idPrefix}-image-${uploadKey}`}
           folder="products"

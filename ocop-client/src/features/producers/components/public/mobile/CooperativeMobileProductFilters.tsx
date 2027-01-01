@@ -1,4 +1,4 @@
-import { SearchBar } from '@/components/ui/search-bar'
+import { SearchBar } from '@/components/common'
 import { cn } from '@/lib/utils'
 
 const STAR_FILTERS: { value: number | null; label: string }[] = [

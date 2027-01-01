@@ -10,14 +10,14 @@ const COLLECTION_STATUS_TABS: {
   value: AdminCollectionTabFilter
   label: string
 }[] = [
-  { value: 'ALL', label: 'Tất cả' },
-  { value: 'DRAFT', label: 'Bản nháp' },
-  { value: 'UPCOMING', label: 'Chưa mở ĐK' },
-  { value: 'OPEN', label: 'Mở đăng ký' },
-  { value: 'SCHEDULED', label: 'Chờ lên sóng' },
+  { value: 'ACTIVE', label: 'Đang hoạt động' },
+  { value: 'DRAFT', label: 'Nháp' },
+  { value: 'UPCOMING', label: 'Chờ mở ĐK' },
+  { value: 'OPEN', label: 'Mở ĐK' },
+  { value: 'SCHEDULED', label: 'Chờ chạy' },
   { value: 'LIVE', label: 'Đang chạy' },
-  { value: 'ENDED', label: 'Đã kết thúc' },
   { value: 'DISABLED', label: 'Đã tắt' },
+  { value: 'ENDED', label: 'Kết thúc' },
 ]
 
 interface AdminCollectionsFilterBarProps {
@@ -41,7 +41,7 @@ export function AdminCollectionsFilterBar({
   const tabButtons = COLLECTION_STATUS_TABS.map((tab) => {
     const active = tabFilter === tab.value
     const label =
-      tab.value === 'ALL' ? `${tab.label} ${totalCount}` : tab.label
+      tab.value === 'ACTIVE' ? `${tab.label} ${totalCount}` : tab.label
 
     return (
       <button

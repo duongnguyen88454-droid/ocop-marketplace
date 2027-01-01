@@ -1,2 +1,2 @@
-export { AdminStoryReviewContainer } from './AdminStoryReviewContainer'
+export { AdminStoryReviewView } from './AdminStoryReviewView'
 

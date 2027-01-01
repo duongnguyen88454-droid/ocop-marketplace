@@ -2,8 +2,10 @@ import { ArrowLeftIcon } from 'lucide-react'
 
 import type { CheckoutQuote } from '@/features/orders/types/order.types'
 
-import type { CheckoutReceiverForm } from '../../../hooks/useCheckoutFlow'
-import type { PaymentMethodId } from '../../../types/cart.types'
+import type {
+  CheckoutReceiverForm,
+  PaymentMethodId,
+} from '../../../types/cart.types'
 import { PaymentMethodSelector } from './PaymentMethodSelector'
 import { PaymentOrderSummary } from './PaymentOrderSummary'
 

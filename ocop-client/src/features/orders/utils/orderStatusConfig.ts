@@ -4,7 +4,7 @@ import type {
   SubOrderStatus,
 } from '@/features/orders/types/order.types'
 
-import type { BuyerOrderStatusFilter } from '../hooks/useBuyerOrders'
+import type { BuyerOrderStatusFilter } from '../hooks/buyer/useBuyerOrders'
 
 export const ORDER_STATUS_TABS: Array<{
   value: BuyerOrderStatusFilter

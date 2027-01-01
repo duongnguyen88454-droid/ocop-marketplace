@@ -72,5 +72,9 @@ export class UpdateCollectionDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  showOnHero?: boolean;
 }
 

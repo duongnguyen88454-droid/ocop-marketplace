@@ -23,6 +23,7 @@
   "menuAccent": "subtle",
   "registries": {
     "@reactframe": "https://reactframe.com/r/{name}.json",
-    "@shadcnblocks": "https://shadcnblocks.com/r/{name}.json"
+    "@shadcnblocks": "https://shadcnblocks.com/r/{name}.json",
+    "@blocks-so": "https://blocks.so/r/{name}.json"
   }
 }

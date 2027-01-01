@@ -1,4 +1,4 @@
-import { SearchBar } from '@/components/ui/search-bar'
+import { SearchBar } from '@/components/common'
 
 import type { ProductSortOption } from '../../../types/publicProduct.types'
 import { ProductFiltersHeader } from '../shared/product-filters'

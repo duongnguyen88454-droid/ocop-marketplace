@@ -1,2 +1,2 @@
-export { CooperativeManagement } from './CooperativeManagement'
+export { AdminCooperativesView } from './AdminCooperativesView'
 

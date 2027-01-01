@@ -1,6 +1,6 @@
-import { PaginationBar } from '@/components/ui/pagination-bar'
-import { ProductCard } from '@/components/ui/product-card'
-import { ProductCardSkeleton } from '@/components/ui/product-card-skeleton'
+import { PaginationBar } from '@/components/common'
+import { ProductCard } from '@/components/common'
+import { ProductCardSkeleton } from '@/components/common'
 
 import type { PublicProductCard } from '../../../../types/publicProduct.types'
 

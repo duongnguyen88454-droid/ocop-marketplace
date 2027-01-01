@@ -7,7 +7,7 @@ import {
   ApprovalRejectSection,
 } from '@/components/approval'
 import { Badge } from '@/components/ui/badge'
-import { CollapsibleSection } from '@/components/ui/collapsible-section'
+import { CollapsibleSection } from '@/components/common'
 import {
   Dialog,
   DialogContent,

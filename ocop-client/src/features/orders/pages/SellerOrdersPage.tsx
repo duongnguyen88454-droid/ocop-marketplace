@@ -1,6 +1,6 @@
-import { OrderManagement } from '../components/seller/order-management'
+import { SellerOrdersView } from '../components/seller/order-management'
 
 // Trang quản lý đơn hàng sỉ của HTX (/seller/orders)
 export function SellerOrdersPage() {
-  return <OrderManagement />
+  return <SellerOrdersView />
 }

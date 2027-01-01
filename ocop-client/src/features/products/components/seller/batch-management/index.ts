@@ -1,2 +1,2 @@
-export { BatchManagement } from './BatchManagement'
+export { SellerBatchesView } from './SellerBatchesView'
 export { ProductBatchesView } from './ProductBatchesView'

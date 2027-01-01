@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 
-import { PageLoader } from '@/components/feedback'
+import { PageLoader } from '@/components/common'
 import { usePageTracking } from '@/features/analytics'
 import { MainLayout } from '@/layouts/main'
 import { NotFoundPage } from '@/pages/common'
@@ -12,6 +12,7 @@ import {
   AdminCertificatesPage,
   AdminCollectionFormPage,
   AdminCollectionsPage,
+  AdminCollectionSubmissionsPage,
   AdminCooperativesPage,
   AdminDashboardPage,
   AdminDisputesPage,
@@ -33,14 +34,19 @@ import {
   LoginPage,
   ProductDetailPage,
   ProductsPage,
+  PublicCollectionPage,
+  PublicStoriesPage,
   PublicStoryDetailPage,
   RegisterBuyerPage,
   RegisterHtxPage,
   SellerApplicationPage,
   SellerBatchesPage,
+  SellerCollectionDetailPage,
+  SellerCollectionsPage,
   SellerDashboardPage,
   SellerDisputesPage,
   SellerLayout,
+  SellerMarketingPage,
   SellerOrdersPage,
   SellerPage,
   SellerProductBatchesPage,
@@ -48,7 +54,6 @@ import {
   SellerStoriesPage,
   SellerStoryEditorPage,
   SellerWalletPage,
-  StoriesPage,
 } from './lazyPages'
 import { RoleRoute } from './RoleRoute'
 
@@ -80,8 +85,12 @@ export function AppRouter() {
               path="/cooperatives/:coopId"
               element={<CooperativeDetailPage />}
             />
-            <Route path="/stories" element={<StoriesPage />} />
+            <Route path="/stories" element={<PublicStoriesPage />} />
             <Route path="/stories/:slug" element={<PublicStoryDetailPage />} />
+            <Route
+              path="/collections/:slug"
+              element={<PublicCollectionPage />}
+            />
             <Route path="/articles" element={<ArticlesPage />} />
             <Route path="/trace/:batchCode" element={<BatchTracePage />} />
 
@@ -117,6 +126,12 @@ export function AppRouter() {
                 path="stories/:storyId/edit"
                 element={<SellerStoryEditorPage />}
               />
+              <Route path="marketing" element={<SellerMarketingPage />} />
+              <Route path="collections" element={<SellerCollectionsPage />} />
+              <Route
+                path="collections/:collectionId"
+                element={<SellerCollectionDetailPage />}
+              />
               <Route path="wallet" element={<SellerWalletPage />} />
               <Route path="disputes" element={<SellerDisputesPage />} />
             </Route>
@@ -151,6 +166,10 @@ export function AppRouter() {
               <Route
                 path="marketing/collections/:collectionId/edit"
                 element={<AdminCollectionFormPage />}
+              />
+              <Route
+                path="marketing/collections/:collectionId/submissions"
+                element={<AdminCollectionSubmissionsPage />}
               />
             </Route>
           </Route>

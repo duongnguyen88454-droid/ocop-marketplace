@@ -21,6 +21,7 @@ import { ListAdminCollectionsQueryDto } from './dto/list-admin-collections.query
 import { ListCollectionSubmissionsQueryDto } from './dto/list-collection-submissions.query.dto.js';
 import { ReorderCollectionProductsDto } from './dto/reorder-collection-products.dto.js';
 import { ReviewCollectionProductDto } from './dto/review-collection-product.dto.js';
+import { SaveCollectionLayoutDto } from './dto/save-collection-layout.dto.js';
 import { UpdateCollectionDto } from './dto/update-collection.dto.js';
 import type {
   AdminCollectionItem,
@@ -34,6 +35,7 @@ import { ListAdminCollectionsUseCase } from './use-cases/list-admin-collections.
 import { ListCollectionSubmissionsUseCase } from './use-cases/list-collection-submissions.use-case.js';
 import { ReorderCollectionProductsUseCase } from './use-cases/reorder-collection-products.use-case.js';
 import { ReviewCollectionProductUseCase } from './use-cases/review-collection-product.use-case.js';
+import { SaveCollectionLayoutUseCase } from './use-cases/save-collection-layout.use-case.js';
 import { UpdateCollectionUseCase } from './use-cases/update-collection.use-case.js';
 
 /**
@@ -54,6 +56,7 @@ export class AdminCollectionsController {
     private readonly listSubmissionsUseCase: ListCollectionSubmissionsUseCase,
     private readonly reviewProductUseCase: ReviewCollectionProductUseCase,
     private readonly reorderProductsUseCase: ReorderCollectionProductsUseCase,
+    private readonly saveLayoutUseCase: SaveCollectionLayoutUseCase,
   ) {}
 
   // GET /api/v1/admin/collections (danh sách phân trang tất cả chiến dịch kèm trạng thái động & bộ đếm)
@@ -104,6 +107,15 @@ export class AdminCollectionsController {
     @Query() query: ListCollectionSubmissionsQueryDto,
   ): Promise<CollectionSubmissionItem[]> {
     return this.listSubmissionsUseCase.execute(collectionId, query);
+  }
+
+  // PATCH /api/v1/admin/collections/:collectionId/layout (lưu JSON bố cục Puck Page Builder & đồng bộ sortOrder trong 1 Transaction)
+  @Patch(':collectionId/layout')
+  saveLayout(
+    @Param('collectionId', new ParseUUIDPipe()) collectionId: string,
+    @Body() dto: SaveCollectionLayoutDto,
+  ): Promise<AdminCollectionItem> {
+    return this.saveLayoutUseCase.execute(collectionId, dto);
   }
 
   // PATCH /api/v1/admin/collections/:collectionId/products/reorder (sắp xếp hàng loạt thứ tự hiển thị sản phẩm đã duyệt)

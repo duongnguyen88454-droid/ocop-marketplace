@@ -21,6 +21,9 @@ export type CollectionSubmissionStatus =
 
 export type CollectionReviewAction = 'APPROVE' | 'REJECT'
 
+// Cấu trúc JSON bố cục Puck Page Builder lưu trong cột `collections.layout_config`
+export type CollectionLayoutConfig = Record<string, unknown>
+
 export interface PublicCollectionSummary {
   id: string
   slug: string
@@ -29,6 +32,7 @@ export interface PublicCollectionSummary {
   bannerUrl: string | null
   seasonTag: CollectionSeasonTag
   priority: number
+  showOnHero: boolean
   startDate: string
   endDate: string
   productCount: number
@@ -40,6 +44,7 @@ export interface PublicCollectionProductItem extends PublicProductCard {
 }
 
 export interface PublicCollectionDetail extends PublicCollectionSummary {
+  layoutConfig: CollectionLayoutConfig | null
   products: PublicCollectionProductItem[]
 }
 
@@ -51,6 +56,7 @@ export interface AdminCollectionItem extends PublicCollectionSummary {
   minAvailableStock: number | null
   isActive: boolean
   publishedAt: string | null
+  layoutConfig: CollectionLayoutConfig | null
   computedStatus: CollectionComputedStatus
   pendingCount: number
   approvedCount: number
@@ -67,9 +73,16 @@ export interface CollectionSubmissionItem {
   productName: string
   thumbnailUrl: string | null
   cooperativeName: string
+  provinceCode: string
   ocopStar: number
   availableStock: number
   moq: number
+  wholesalePrice: number
+  weightKg: number
+  description: string
+  ocopDecisionNumber: string | null
+  ocopCertExpiry: string | null
+  ocopCertFileUrl: string | null
   status: CollectionSubmissionStatus
   sortOrder: number
   rejectReason: string | null
@@ -102,6 +115,7 @@ export interface CreateCollectionPayload {
   minOcopStar?: 3 | 4 | 5 | null
   minAvailableStock?: number | null
   isActive?: boolean
+  showOnHero?: boolean
 }
 
 export interface UpdateCollectionPayload {
@@ -118,10 +132,11 @@ export interface UpdateCollectionPayload {
   minOcopStar?: 3 | 4 | 5 | null
   minAvailableStock?: number | null
   isActive?: boolean
+  showOnHero?: boolean
 }
 
 export interface ListAdminCollectionsParams {
-  status?: CollectionComputedStatus
+  status?: AdminCollectionTabFilter
   page?: number
   limit?: number
 }
@@ -136,13 +151,17 @@ export interface ReviewCollectionProductPayload {
   rejectReason?: string
 }
 
+export interface SaveCollectionLayoutPayload {
+  layoutConfig: CollectionLayoutConfig | null
+  productIds?: string[]
+}
+
 export interface AdminCollectionFormValues {
   title: string
   slug: string
   description: string
   bannerUrl: string
   seasonTag: CollectionSeasonTag
-  priority: string
   registrationStart: string
   registrationDeadline: string
   startDate: string
@@ -150,9 +169,10 @@ export interface AdminCollectionFormValues {
   maxProductsPerCoop: string
   minOcopStar: string
   minAvailableStock: string
+  showOnHero: boolean
 }
 
-export type AdminCollectionTabFilter = 'ALL' | CollectionComputedStatus
+export type AdminCollectionTabFilter = 'ACTIVE' | CollectionComputedStatus
 
 export interface AdminCollectionsStats {
   total: number
@@ -161,4 +181,41 @@ export interface AdminCollectionsStats {
   scheduled: number
   live: number
   pendingProducts: number
+}
+
+export type AdminCollectionFormErrors = Partial<
+  Record<keyof AdminCollectionFormValues, string>
+>
+
+export type SellerCollectionTabFilter =
+  | 'ACTIVE'
+  | 'OPEN'
+  | 'UPCOMING'
+  | 'SCHEDULED'
+  | 'LIVE'
+  | 'ENDED'
+
+export type AdminCollectionWorkspaceTab = 'MODERATION' | 'BUILDER'
+
+export type AdminSubmissionStatusTab = CollectionSubmissionStatus
+
+export type AdminSubmissionProductItem = CollectionSubmissionItem
+
+export interface SellerCollectionsStats {
+  open: number
+  live: number
+  myApproved: number
+  myPending: number
+}
+
+export interface SellerSelectableProduct {
+  id: string
+  name: string
+  thumbnailUrl: string | null
+  ocopStar: number
+  hasApprovedCertificate: boolean
+  ocopExpiryDate: string | null
+  availableStock: number
+  moq: number
+  isActive: boolean
 }

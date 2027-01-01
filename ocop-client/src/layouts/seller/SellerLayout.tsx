@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import {
   AlertTriangleIcon,
   BarChart3Icon,
-  BookOpenTextIcon,
   BoxesIcon,
   LayoutDashboardIcon,
+  MegaphoneIcon,
   PackageIcon,
   ShoppingBagIcon,
   WalletIcon,
@@ -13,7 +13,7 @@ import { Navigate } from 'react-router'
 
 import { useAppSelector } from '@/app/store/hooks'
 import { DashboardContentSkeleton } from '@/components/skeletons'
-import { DashboardShell, type SidebarNavItem } from '@/components/sidebar'
+import { DashboardShell } from '@/components/sidebar'
 import { BRAND } from '@/config/brand'
 import {
   clearCachedUser,
@@ -22,6 +22,7 @@ import {
   setCachedUser,
 } from '@/features/auth'
 import { getMyHtxApplication } from '@/features/producers'
+import type { SidebarNavItem } from '@/types'
 import type { ApprovalStatus } from '@/utils'
 
 const SELLER_NAV_ITEMS: SidebarNavItem[] = [
@@ -30,7 +31,11 @@ const SELLER_NAV_ITEMS: SidebarNavItem[] = [
   { to: '/seller/products', label: 'Quản lý sản phẩm', icon: PackageIcon },
   { to: '/seller/batches', label: 'Kho & Lô hàng', icon: BoxesIcon },
   { to: '/seller/orders', label: 'Đơn hàng sỉ', icon: ShoppingBagIcon },
-  { to: '/seller/stories', label: 'Câu chuyện HTX', icon: BookOpenTextIcon },
+  {
+    to: '/seller/marketing',
+    label: 'Quảng bá sản phẩm',
+    icon: MegaphoneIcon,
+  },
   { to: '/seller/wallet', label: 'Ví & Doanh thu', icon: WalletIcon },
   { to: '/seller/disputes', label: 'Khiếu nại (ODR)', icon: AlertTriangleIcon },
 ]

@@ -19,6 +19,7 @@ import type {
   PublicCollectionDetail,
   PublicCollectionSummary,
   ReviewCollectionProductPayload,
+  SaveCollectionLayoutPayload,
   SubmitCollectionProductsPayload,
   UpdateCollectionPayload,
 } from '../types/collection.types'
@@ -195,6 +196,18 @@ export async function reorderAdminCollectionProducts(
   const { data } = await customizeAxios.patch<CollectionSubmissionItem[]>(
     `/admin/collections/${collectionId}/products/reorder`,
     { productIds },
+  )
+  invalidateCache(CACHE_PREFIX.COLLECTIONS)
+  return data
+}
+
+export async function saveAdminCollectionLayout(
+  collectionId: string,
+  payload: SaveCollectionLayoutPayload,
+): Promise<AdminCollectionItem> {
+  const { data } = await customizeAxios.patch<AdminCollectionItem>(
+    `/admin/collections/${collectionId}/layout`,
+    payload,
   )
   invalidateCache(CACHE_PREFIX.COLLECTIONS)
   return data

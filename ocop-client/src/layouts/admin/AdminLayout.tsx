@@ -1,7 +1,6 @@
 import {
   AwardIcon,
   BarChart3Icon,
-  BookOpenTextIcon,
   Building2Icon,
   LayoutDashboardIcon,
   MegaphoneIcon,
@@ -10,8 +9,9 @@ import {
   UsersIcon,
 } from 'lucide-react'
 
-import { DashboardShell, type SidebarNavItem } from '@/components/sidebar'
+import { DashboardShell } from '@/components/sidebar'
 import { BRAND } from '@/config/brand'
+import type { SidebarNavItem } from '@/types'
 
 const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
   { to: '/admin', label: 'Tổng quan', icon: LayoutDashboardIcon, end: true },
@@ -25,7 +25,6 @@ const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
   },
   { to: '/admin/disputes', label: 'Phân xử khiếu nại', icon: ScaleIcon },
   { to: '/admin/shipping-routes', label: 'Tuyến xe lạnh', icon: TruckIcon },
-  { to: '/admin/stories', label: 'Câu chuyện HTX', icon: BookOpenTextIcon },
   {
     to: '/admin/marketing',
     label: 'Quảng bá sản phẩm',

@@ -63,3 +63,16 @@ export interface PaymentMethodOption {
   badge?: string
 }
 
+export interface CheckoutReceiverForm {
+  receiverName: string
+  receiverPhone: string
+  shippingAddress: string
+  provinceCode: string
+  note: string
+}
+
+export interface CheckoutRouteState {
+  cart?: CartResponse
+  selectedIds?: string[]
+}
+

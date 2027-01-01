@@ -57,8 +57,14 @@ export class Collection {
   @Column({ name: 'is_active', type: 'boolean', default: false })
   isActive: boolean;
 
+  @Column({ name: 'show_on_hero', type: 'boolean', default: true })
+  showOnHero: boolean;
+
   @Column({ name: 'published_at', type: 'timestamptz', nullable: true })
   publishedAt: Date | null;
+
+  @Column({ name: 'layout_config', type: 'jsonb', nullable: true })
+  layoutConfig: Record<string, unknown> | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

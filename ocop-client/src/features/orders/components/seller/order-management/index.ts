@@ -1,2 +1,2 @@
-export { OrderManagement } from './OrderManagement'
+export { SellerOrdersView } from './SellerOrdersView'
 

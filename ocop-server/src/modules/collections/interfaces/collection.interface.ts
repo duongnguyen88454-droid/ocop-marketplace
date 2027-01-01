@@ -17,6 +17,9 @@ export type CollectionSubmissionStatus =
 
 export type CollectionReviewAction = 'APPROVE' | 'REJECT';
 
+// Cấu trúc JSON bố cục Puck Page Builder lưu trong cột `collections.layout_config`
+export type CollectionLayoutConfig = Record<string, unknown>;
+
 export interface PublicCollectionSummary {
   id: string;
   slug: string;
@@ -25,6 +28,7 @@ export interface PublicCollectionSummary {
   bannerUrl: string | null;
   seasonTag: CollectionSeasonTag;
   priority: number;
+  showOnHero: boolean;
   startDate: string;
   endDate: string;
   productCount: number;
@@ -50,6 +54,7 @@ export interface PublicCollectionProductItem {
 }
 
 export interface PublicCollectionDetail extends PublicCollectionSummary {
+  layoutConfig: CollectionLayoutConfig | null;
   products: PublicCollectionProductItem[];
 }
 
@@ -61,6 +66,7 @@ export interface AdminCollectionItem extends PublicCollectionSummary {
   minAvailableStock: number | null;
   isActive: boolean;
   publishedAt: string | null;
+  layoutConfig: CollectionLayoutConfig | null;
   computedStatus: CollectionComputedStatus;
   pendingCount: number;
   approvedCount: number;
@@ -77,9 +83,16 @@ export interface CollectionSubmissionItem {
   productName: string;
   thumbnailUrl: string | null;
   cooperativeName: string;
+  provinceCode: string;
   ocopStar: number;
   availableStock: number;
   moq: number;
+  wholesalePrice: number;
+  weightKg: number;
+  description: string;
+  ocopDecisionNumber: string | null;
+  ocopCertExpiry: string | null;
+  ocopCertFileUrl: string | null;
   status: CollectionSubmissionStatus;
   sortOrder: number;
   rejectReason: string | null;

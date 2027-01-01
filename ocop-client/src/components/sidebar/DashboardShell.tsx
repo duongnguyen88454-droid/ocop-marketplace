@@ -13,7 +13,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { AppSidebarFooter } from './AppSidebarFooter'
 import { AppSidebarHeader } from './AppSidebarHeader'
 import { AppSidebarNav } from './AppSidebarNav'
-import type { SidebarNavItem } from './types'
+import type { SidebarNavItem } from '@/types'
 
 interface DashboardShellProps {
   homePath: string

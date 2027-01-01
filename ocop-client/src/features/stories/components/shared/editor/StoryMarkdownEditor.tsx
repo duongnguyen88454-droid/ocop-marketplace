@@ -30,7 +30,7 @@ import toast from 'react-hot-toast'
 import { uploadImageToCloud } from '@/lib/uploadApi'
 import { getApiErrorMessage } from '@/utils/apiError'
 
-import { countMarkdownImages } from '../../../hooks/useStoryEditor'
+import { countMarkdownImages } from '../../../hooks/seller/useStoryEditor'
 import { MAX_STORY_IMAGES } from '../../../types/story.types'
 
 interface StoryMarkdownEditorProps {

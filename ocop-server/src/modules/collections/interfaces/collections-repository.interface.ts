@@ -18,6 +18,7 @@ export interface CreateCollectionInput {
   minOcopStar: number | null;
   minAvailableStock: number | null;
   isActive: boolean;
+  showOnHero: boolean;
   publishedAt: Date | null;
 }
 
@@ -35,6 +36,7 @@ export interface UpdateCollectionInput {
   minOcopStar?: number | null;
   minAvailableStock?: number | null;
   isActive?: boolean;
+  showOnHero?: boolean;
   publishedAt?: Date | null;
 }
 
@@ -79,9 +81,16 @@ export interface SubmissionRawRow {
   product_name: string;
   thumbnail_url: string | null;
   cooperative_name: string;
+  province_code: string;
   ocop_star: number | null;
   available_stock: string | number | null;
   moq: string | number | null;
+  wholesale_price: string | number | null;
+  weight_kg: string | number | null;
+  description: string | null;
+  ocop_decision_number: string | null;
+  ocop_cert_expiry: string | null;
+  ocop_cert_file_url: string | null;
   status: CollectionSubmissionStatus;
   sort_order: number;
   reject_reason: string | null;

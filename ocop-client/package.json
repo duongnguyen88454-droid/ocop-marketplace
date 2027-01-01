@@ -13,6 +13,7 @@
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/geist": "^5.3.1",
     "@mdxeditor/editor": "^5.1.0",
+    "@puckeditor/core": "^0.24.3",
     "@reduxjs/toolkit": "^2.16.0",
     "@stepperize/react": "^9.4.0",
     "@tailwindcss/vite": "^4.3.5",

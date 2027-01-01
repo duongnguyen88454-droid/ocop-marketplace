@@ -9,7 +9,7 @@ import { useProductBatchesDialog } from '../../../hooks/seller/useProductBatches
 import type { ProductBatch } from '../../../types/batch.types'
 import { BatchQrDialog } from './BatchQrDialog'
 import { CreateBatchDialog } from './CreateBatchDialog'
-import { ProductBatchesFiltersBar } from './ProductBatchesFiltersBar'
+import { ProductBatchesFilterBar } from './ProductBatchesFilterBar'
 import { ProductBatchesTable } from './ProductBatchesTable'
 import { UpdateBatchQtyDialog } from './UpdateBatchQtyDialog'
 
@@ -87,7 +87,7 @@ export function ProductBatchesView({ productId }: ProductBatchesViewProps) {
             </div>
           </div>
 
-          <ProductBatchesFiltersBar
+          <ProductBatchesFilterBar
             filter={filter}
             isLoading={isLoading}
             onKeywordChange={setKeyword}

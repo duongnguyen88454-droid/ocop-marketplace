@@ -1,11 +1,11 @@
 import { lazy, Suspense } from 'react'
 import { AlertCircleIcon, ClockIcon } from 'lucide-react'
 
-import { CollapsibleSection } from '@/components/ui/collapsible-section'
+import { CollapsibleSection } from '@/components/common'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
-import { Base64ImageUpload } from '@/components/upload/Base64ImageUpload'
+import { CloudImageUpload } from '@/components/common'
 
 import {
   MAX_STORY_IMAGES,
@@ -93,7 +93,7 @@ export function StoryEditorFormPane({
         <Label htmlFor="story-cover" className="text-xs font-semibold">
           Ảnh bìa câu chuyện
         </Label>
-        <Base64ImageUpload
+        <CloudImageUpload
           id="story-cover"
           folder="stories"
           value={coverImage}

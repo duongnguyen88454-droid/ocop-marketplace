@@ -5,6 +5,7 @@ export type UploadImageFolder =
   | 'certificates'
   | 'licenses'
   | 'stories'
+  | 'collections'
   | 'general'
 
 export interface UploadImageResponse {

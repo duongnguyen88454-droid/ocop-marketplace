@@ -10,7 +10,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 
-import type { SidebarNavItem } from './types'
+import type { SidebarNavItem } from '@/types'
 
 interface AppSidebarNavProps {
   items: SidebarNavItem[]

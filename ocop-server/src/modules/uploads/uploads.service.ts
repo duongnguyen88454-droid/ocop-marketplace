@@ -9,12 +9,13 @@ import { v2 as cloudinary } from 'cloudinary';
 import cloudinaryConfig from '../../config/cloudinary.config.js';
 
 // 1. KHAI BÁO DANH SÁCH THƯ MỤC & ĐỊNH DẠNG ẢNH ĐƯỢC PHÉP (WHITELIST BẢO MẬT)
-// Chỉ cho phép upload vào đúng 5 thư mục định sẵn để tránh client truyền đường dẫn lạ (path traversal).
+// Chỉ cho phép upload vào đúng 6 thư mục định sẵn để tránh client truyền đường dẫn lạ (path traversal).
 export type UploadFolder =
   | 'products'
   | 'certificates'
   | 'licenses'
   | 'stories'
+  | 'collections'
   | 'general';
 
 const ALLOWED_FOLDERS = new Set<UploadFolder>([
@@ -22,6 +23,7 @@ const ALLOWED_FOLDERS = new Set<UploadFolder>([
   'certificates',
   'licenses',
   'stories',
+  'collections',
   'general',
 ]);
 
@@ -113,12 +115,15 @@ export class UploadsService {
     }
 
     // 4d. Cấu hình tối ưu ảnh theo từng loại:
-    // - Ảnh bài viết ('stories'): giới hạn chiều rộng tối đa 1600px (crop: 'limit' — chỉ thu nhỏ nếu ảnh lớn hơn, không phóng to)
+    // - Ảnh bài viết ('stories'): giới hạn chiều rộng tối đa 1600px
+    // - Ảnh bộ sưu tập ('collections'): giới hạn chiều rộng tối đa 1920px cho Hero Banner sắc nét
     // - Tất cả ảnh: tự nén dung lượng (quality: 'auto') và tự chuyển sang WebP/AVIF (fetch_format: 'auto')
     const transformation =
       safeFolder === 'stories'
         ? [{ width: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }]
-        : [{ quality: 'auto', fetch_format: 'auto' }];
+        : safeFolder === 'collections'
+          ? [{ width: 1920, crop: 'limit', quality: 'auto', fetch_format: 'auto' }]
+          : [{ quality: 'auto', fetch_format: 'auto' }];
 
     // 4e. Đẩy buffer ảnh trực tiếp lên Cloudinary qua upload_stream (không cần ghi file tạm ra ổ cứng server)
     // Bọc callback của Cloudinary SDK vào Promise để dùng được với async/await.

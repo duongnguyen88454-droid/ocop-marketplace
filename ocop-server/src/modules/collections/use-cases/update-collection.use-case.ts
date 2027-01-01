@@ -146,6 +146,7 @@ export class UpdateCollectionUseCase {
       minOcopStar: dto.minOcopStar,
       minAvailableStock: dto.minAvailableStock,
       isActive: dto.isActive,
+      showOnHero: dto.showOnHero,
       publishedAt: nextPublishedAt,
     });
 
