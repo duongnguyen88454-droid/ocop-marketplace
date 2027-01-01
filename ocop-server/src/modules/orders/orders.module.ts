@@ -21,6 +21,7 @@ import { Order } from './entities/order.entity.js';
 import { SubOrderItem } from './entities/sub-order-item.entity.js';
 import { SubOrder } from './entities/sub-order.entity.js';
 import { HtxSubOrdersController } from './htx-sub-orders.controller.js';
+import { DeliverySimulationService } from './jobs/delivery-simulation.service.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersCommandRepository } from './repositories/orders-command.repository.js';
 import { OrdersQueryRepository } from './repositories/orders-query.repository.js';
@@ -75,6 +76,7 @@ import { ShipHtxSubOrderUseCase } from './use-cases/ship-htx-sub-order.use-case.
       useClass: HaversineDistanceProvider,
     },
     ShippingCalculator,
+    DeliverySimulationService,
     OrdersQueryRepository,
     OrdersCommandRepository,
     PreviewCheckoutUseCase,

@@ -54,7 +54,7 @@ export class PayoutBatchesQueryRepository {
       qb.andWhere('batch.status = :status', { status: query.status });
     }
 
-    qb.orderBy('batch.createdAt', 'DESC')
+    qb.orderBy({ 'batch.createdAt': 'DESC', 'batch.id': 'DESC' })
       .skip((page - 1) * limit)
       .take(limit);
 

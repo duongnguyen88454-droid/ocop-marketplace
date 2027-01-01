@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 
 import { getApiErrorMessage } from '@/utils/apiError'
+import { useDeliveryRefresh } from '../useDeliveryRefresh'
 
 import {
   confirmHtxSubOrder,
@@ -37,19 +38,34 @@ export function useSellerOrders() {
     setReloadKey((prev) => prev + 1)
   }, [])
 
+  const params = useMemo(
+    () => ({
+      keyword: appliedFilter.keyword.trim() || undefined,
+      status: appliedFilter.status === 'ALL' ? undefined : appliedFilter.status,
+      page,
+      limit: DEFAULT_LIMIT,
+    }),
+    [appliedFilter, page],
+  )
+  const simulating = orders.some((order) => order.simulatedDeliveryAt)
+  useDeliveryRefresh(
+    !isLoading && processingIds.length === 0 && simulating ? 2000 : 0,
+    async (signal) => {
+      const res = await getHtxSubOrders(params, signal)
+      if (!signal.aborted) {
+        setOrders(res.items)
+        setTotal(res.total)
+      }
+    },
+  )
+
   useEffect(() => {
     let active = true
 
     const fetchOrders = async () => {
       setIsLoading(true)
       try {
-        const res = await getHtxSubOrders({
-          keyword: appliedFilter.keyword.trim() || undefined,
-          status:
-            appliedFilter.status === 'ALL' ? undefined : appliedFilter.status,
-          page,
-          limit: DEFAULT_LIMIT,
-        })
+        const res = await getHtxSubOrders(params)
         if (!active) return
         setOrders(res.items)
         setTotal(res.total)
@@ -67,7 +83,7 @@ export function useSellerOrders() {
     return () => {
       active = false
     }
-  }, [appliedFilter, page, reloadKey])
+  }, [params, reloadKey])
 
   const handleKeywordChange = (keyword: string) =>
     setFilter((prev) => ({ ...prev, keyword }))
@@ -95,9 +111,12 @@ export function useSellerOrders() {
   const handleConfirmOrder = async (subOrderId: string) => {
     setProcessingIds((prev) => [...prev, subOrderId])
     try {
-      await confirmHtxSubOrder(subOrderId)
+      const confirmed = await confirmHtxSubOrder(subOrderId)
+      setOrders((prev) =>
+        prev.map((item) => (item.id === subOrderId ? confirmed : item)),
+      )
       toast.success('Đã xác nhận đơn hàng')
-      refreshList()
+      if (appliedFilter.status !== 'ALL') refreshList()
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Không thể xác nhận đơn hàng'))
     } finally {
@@ -136,4 +155,3 @@ export function useSellerOrders() {
     handleRejectOrder,
   }
 }
-

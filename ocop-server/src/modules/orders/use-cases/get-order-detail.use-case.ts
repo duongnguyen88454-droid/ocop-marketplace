@@ -1,3 +1,4 @@
+import { DeliverySimulationService } from '../jobs/delivery-simulation.service.js';
 import {
   ForbiddenException,
   Injectable,
@@ -16,7 +17,10 @@ import { OrdersQueryRepository } from '../repositories/orders-query.repository.j
  */
 @Injectable()
 export class GetOrderDetailUseCase {
-  constructor(private readonly ordersQueryRepository: OrdersQueryRepository) {}
+  constructor(
+    private readonly ordersQueryRepository: OrdersQueryRepository,
+    private readonly simulation: DeliverySimulationService,
+  ) {}
 
   async execute(user: User, orderId: string): Promise<MasterOrderResponse> {
     const order = await this.ordersQueryRepository.findOrderDetailById(orderId);
@@ -34,6 +38,6 @@ export class GetOrderDetailUseCase {
       });
     }
 
-    return toMasterOrderResponse(order);
+    return toMasterOrderResponse(order, this.simulation.deliveryTimes);
   }
 }

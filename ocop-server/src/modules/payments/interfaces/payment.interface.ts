@@ -9,7 +9,6 @@ export interface CreateOrderPaymentResponse {
   method: PaymentMethod;
   amount: number;
   paymentUrl: string;
-  qrPayload: Record<string, unknown> | null;
   expiresAt: Date;
 }
 
@@ -20,7 +19,6 @@ export interface OrderPaymentAttemptSummary {
   status: PaymentAttemptStatus;
   amount: number;
   paymentUrl: string | null;
-  qrPayload: Record<string, unknown> | null;
   expiresAt: Date;
   paidAt: Date | null;
   createdAt: Date;
@@ -37,15 +35,6 @@ export interface OrderPaymentStatusResponse {
 export interface VnpayIpnResponse {
   RspCode: string;
   Message: string;
-}
-
-export interface VietQrWebhookResponse {
-  success: boolean;
-  paymentId: string;
-  orderId: string;
-  status: PaymentAttemptStatus;
-  alreadyProcessed: boolean;
-  isOverpayment: boolean;
 }
 
 export type VerifiedPaymentOutcome =

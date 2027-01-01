@@ -8,11 +8,8 @@ import { getApiErrorMessage } from '@/utils/apiError'
 import { getCart } from '../api/cartApi'
 import type { CheckoutRouteState } from '../types/cart.types'
 
-// Hook tải báo giá tách đơn (/orders/preview) từ danh sách sản phẩm khả dụng trong giỏ hàng
-export function useCheckoutQuote(
-  routeState: CheckoutRouteState | null,
-  onHydrateAddress: (address: string, provinceCode: string) => void,
-) {
+// Hook tải báo giá tách đơn (/checkout/preview) từ danh sách sản phẩm khả dụng trong giỏ hàng
+export function useCheckoutQuote(routeState: CheckoutRouteState | null) {
   const [quote, setQuote] = useState<CheckoutQuote | null>(null)
   const [isLoadingQuote, setIsLoadingQuote] = useState(true)
   const [quoteError, setQuoteError] = useState<string | null>(null)
@@ -49,7 +46,6 @@ export function useCheckoutQuote(
             totalAmount: preview.totalAmount,
           },
         })
-        onHydrateAddress(preview.shippingAddress, preview.provinceCode ?? '')
       } catch (err) {
         if (active) {
           setQuoteError(
@@ -65,8 +61,7 @@ export function useCheckoutQuote(
     return () => {
       active = false
     }
-  }, [onHydrateAddress, routeState])
+  }, [routeState])
 
   return { quote, isLoadingQuote, quoteError }
 }
-

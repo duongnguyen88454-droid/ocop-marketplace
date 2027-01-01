@@ -29,6 +29,7 @@ import {
   BuyerOrderDetailPage,
   BuyerOrdersPage,
   CartPage,
+  BuyerPaymentPage,
   CheckoutPage,
   CooperativeDetailPage,
   LoginPage,
@@ -97,6 +98,8 @@ export function AppRouter() {
             <Route element={<RoleRoute allowedRoles={['BUYER']} />}>
               <Route path="/cart" element={<CartPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/checkout/payment/:orderId" element={<BuyerPaymentPage />} />
+              <Route path="/checkout/vnpay-return" element={<BuyerPaymentPage />} />
               <Route path="/orders" element={<BuyerOrdersPage />} />
               <Route
                 path="/orders/:orderId"

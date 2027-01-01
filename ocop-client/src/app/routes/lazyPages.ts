@@ -21,6 +21,11 @@ export const CartPage = lazy(() =>
     default: m.CartPage,
   })),
 )
+export const BuyerPaymentPage = lazy(() =>
+  import('@/features/payments/pages/BuyerPaymentPage').then((m) => ({
+    default: m.BuyerPaymentPage,
+  })),
+)
 export const CheckoutPage = lazy(() =>
   import('@/features/cart/pages/CheckoutPage').then((m) => ({
     default: m.CheckoutPage,
@@ -149,7 +154,7 @@ export const SellerCollectionDetailPage = lazy(() =>
   ),
 )
 export const SellerWalletPage = lazy(() =>
-  import('@/pages/seller/SellerWalletPage').then((m) => ({
+  import('@/features/wallet/pages/SellerWalletPage').then((m) => ({
     default: m.SellerWalletPage,
   })),
 )

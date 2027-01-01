@@ -38,10 +38,11 @@ export async function createOrder(
 // API #16: Lấy danh sách đơn hàng tổng của Buyer
 export async function getBuyerOrders(
   params: ListBuyerOrdersParams = {},
+  signal?: AbortSignal,
 ): Promise<PaginatedResult<MasterOrder>> {
   const { data } = await customizeAxios.get<PaginatedResult<MasterOrder>>(
     '/orders',
-    { params },
+    { params, signal },
   )
   return data
 }
@@ -49,18 +50,22 @@ export async function getBuyerOrders(
 // API #17: Lấy chi tiết 1 đơn hàng tổng kèm các đơn con & mã lô FEFO
 export async function getBuyerOrderDetail(
   orderId: string,
+  signal?: AbortSignal,
 ): Promise<MasterOrder> {
-  const { data } = await customizeAxios.get<MasterOrder>(`/orders/${orderId}`)
+  const { data } = await customizeAxios.get<MasterOrder>(`/orders/${orderId}`, {
+    signal,
+  })
   return data
 }
 
 // API #18: Danh sách đơn con thuộc HTX đang đăng nhập
 export async function getHtxSubOrders(
   params: ListHtxSubOrdersParams = {},
+  signal?: AbortSignal,
 ): Promise<PaginatedSubOrdersResponse> {
   const { data } = await customizeAxios.get<PaginatedSubOrdersResponse>(
     '/htx/sub-orders',
-    { params },
+    { params, signal },
   )
   return data
 }
@@ -71,6 +76,15 @@ export async function confirmHtxSubOrder(
 ): Promise<SubOrder> {
   const { data } = await customizeAxios.post<SubOrder>(
     `/htx/sub-orders/${subOrderId}/confirm`,
+  )
+  return data
+}
+
+export async function confirmSubOrderReceipt(
+  subOrderId: string,
+): Promise<SubOrder> {
+  const { data } = await customizeAxios.post<SubOrder>(
+    `/sub-orders/${subOrderId}/confirm-receipt`,
   )
   return data
 }
@@ -86,4 +100,3 @@ export async function rejectHtxSubOrder(
   )
   return data
 }
-

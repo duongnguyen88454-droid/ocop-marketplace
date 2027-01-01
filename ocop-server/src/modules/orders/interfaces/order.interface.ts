@@ -35,9 +35,10 @@ export interface SubOrderResponse {
   trackingCode: string | null;
   rejectReason: string | null;
   deliveredAt: Date | null;
+  simulatedDeliveryAt: Date | null;
   confirmDeadlineAt?: Date | null;
   shipDeadlineAt?: Date | null;
-  buyerConfirmedAt?: Date | null;
+  buyerConfirmedAt: Date | null;
   createdAt: Date;
   items: SubOrderItemResponse[];
 }

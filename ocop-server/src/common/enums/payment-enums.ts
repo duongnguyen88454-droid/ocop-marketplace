@@ -4,13 +4,12 @@
  */
 
 export enum PaymentMethod {
-  VIETQR = 'VIETQR',
   VNPAY = 'VNPAY',
 }
 
 /**
  * Trạng thái 1 lần thử thanh toán (`payments`).
- * Thống nhất dùng `OVERPAYMENT` cho cả tiền về trùng kênh lẫn tiền về muộn sau khi đơn quá hạn TTL 15 phút.
+ * Thống nhất dùng `OVERPAYMENT` cho cả thanh toán trùng lẫn tiền về muộn sau khi đơn quá hạn TTL 15 phút.
  */
 export enum PaymentAttemptStatus {
   PENDING = 'PENDING',

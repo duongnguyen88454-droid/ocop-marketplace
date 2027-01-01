@@ -22,7 +22,7 @@ Mọi Transaction ghi chép tài chính và trạng thái đơn hàng tuân th�
 ## 2. Xử lý `OVERPAYMENT` & Partial Unique Index
 - Bảng `payments` có partial unique index `uq_payments_one_paid_per_order` (`WHERE status = 'PAID'`).
 - Trong `PaymentsCommandRepository.handleVerifiedPaymentSuccess`:
-  - Khóa `orders` trước rồi khóa `payments` nên 2 webhook khác kênh (`VIETQR` và `VNPAY`) bắn đồng thời cho cùng 1 `orderId` sẽ chạy tuần tự.
+  - Khóa `orders` trước rồi khóa `payments` nên hai IPN VNPay đến đồng thời cho cùng 1 `orderId` sẽ chạy tuần tự.
   - Phiên thứ nhất đưa `orders.payment_status -> PAID` và `payments.status -> PAID`.
   - Phiên thứ hai thấy `isOrderPayable === false` nên ghi `payments.status = 'OVERPAYMENT'` (không bao giờ đụng index `PAID` lỗi `23505`) và tự sinh phiếu `refunds` (`reason_type = 'OVERPAYMENT'`).
   - Các giao dịch đến muộn sau khi đơn quá hạn TTL 15 phút hoặc đã `FAILED`/`CANCELLED` cũng đi vào nhánh `OVERPAYMENT` này.
@@ -45,7 +45,6 @@ Mọi Transaction ghi chép tài chính và trạng thái đơn hàng tuân th�
 - Khi Admin hủy lệnh chưa chuyển khoản (`PENDING_TRANSFER -> CANCELLED`), tiền được cộng trả lại `cooperatives.wallet_balance`, ghi thêm dòng nhật ký `wallet_transactions` (`PAYOUT_REVERSAL`), và dấu vết `includedLedgerIds`/`includedSubOrderIds` vẫn còn nguyên vẹn trên `payout_batches.bank_snapshot` phục vụ đối chiếu kiểm toán.
 
 ## 6. Công cụ Demo (`ENABLE_PAYMENT_DEMO_TOOLS`) & `VNPAY_RETURN_URL`
-- Toàn bộ 3 endpoint trong `PaymentDemoController` (`/api/v1/demo/payments/...`) được bảo vệ ở cấp Controller bởi `PaymentDemoEnabledGuard` + `JwtAuthGuard` + `RolesGuard`.
-- Khi `ENABLE_PAYMENT_DEMO_TOOLS !== 'true'`, cả 3 route trả `403 DEMO_TOOLS_DISABLED`.
-- Endpoint `simulate-paid` kiểm tra nếu caller là `BUYER` thì bắt buộc phải là chủ đơn (`order.buyerId === user.id`).
+- Hai endpoint quản trị trong `PaymentDemoController` (`/api/v1/demo/payments/...`) được bảo vệ ở cấp Controller bởi `PaymentDemoEnabledGuard` + `JwtAuthGuard` + `RolesGuard`.
+- Khi `ENABLE_PAYMENT_DEMO_TOOLS !== 'true'`, cả hai route trả `403 DEMO_TOOLS_DISABLED`.
 - `VnpaySandboxProvider` cấu hình `vnp_ReturnUrl` trỏ thẳng về URL Frontend (`VNPAY_RETURN_URL`); Backend không tin `returnUrl` để cộng tiền mà chỉ ghi sổ khi IPN/Webhook hoặc đối soát chữ ký hợp lệ xác nhận, trong lúc FE gọi polling `GET /api/v1/orders/:orderId/payments/status`.

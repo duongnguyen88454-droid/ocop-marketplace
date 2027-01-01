@@ -5,6 +5,7 @@ import {
   EscrowStatus,
   OrderPaymentStatus,
   PaymentAttemptStatus,
+  PaymentMethod,
   RefundReasonType,
   SubOrderStatus,
 } from '../../../common/enums/index.js';
@@ -55,6 +56,7 @@ export class PaymentCronService {
         .getRepository(Payment)
         .createQueryBuilder('pay')
         .where('pay.status = :status', { status: PaymentAttemptStatus.PENDING })
+        .andWhere('pay.method = :method', { method: PaymentMethod.VNPAY })
         .andWhere('pay.createdAt <= :cutoff', { cutoff })
         .orderBy('pay.createdAt', 'ASC')
         .take(CRON_BATCH_LIMIT)
@@ -103,6 +105,7 @@ export class PaymentCronService {
             .find({
               where: {
                 orderId: order.id,
+                method: PaymentMethod.VNPAY,
                 status: PaymentAttemptStatus.PENDING,
               },
             });

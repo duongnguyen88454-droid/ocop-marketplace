@@ -1,17 +1,18 @@
-import { useCallback, useState } from 'react'
+import { useRef, useState } from 'react'
 import { defineStepper } from '@stepperize/react'
 import toast from 'react-hot-toast'
 import { useLocation, useNavigate } from 'react-router'
 
-import { trackEvent } from '@/features/analytics'
+import { useAppDispatch } from '@/app/store/hooks'
+import { setCartItemCount } from '../cartSlice'
+import { getCart } from '../api/cartApi'
 import { createOrder } from '@/features/orders/api/ordersApi'
-import type { MasterOrder } from '@/features/orders/types/order.types'
+import { startPayment } from '@/features/payments/utils/startPayment'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 import type {
   CheckoutReceiverForm,
   CheckoutRouteState,
-  PaymentMethodId,
 } from '../types/cart.types'
 import { useCheckoutQuote } from './useCheckoutQuote'
 
@@ -30,8 +31,6 @@ export type CheckoutStepId = CheckoutStepper['current']['id']
 const DEFAULT_RECEIVER_FORM: CheckoutReceiverForm = {
   receiverName: '',
   receiverPhone: '',
-  shippingAddress: '',
-  provinceCode: '',
   note: '',
 }
 
@@ -46,74 +45,57 @@ export function useCheckoutFlow() {
   const [receiverForm, setReceiverForm] = useState<CheckoutReceiverForm>(
     DEFAULT_RECEIVER_FORM,
   )
-  const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethodId>('BANK_TRANSFER_ESCROW')
-  const [createdOrder, setCreatedOrder] = useState<MasterOrder | null>(null)
+  const submitting = useRef(false)
+  const dispatch = useAppDispatch()
 
-  const handleHydrateAddress = useCallback(
-    (address: string, provinceCode: string) => {
-      setReceiverForm((prev) => ({
-        ...prev,
-        shippingAddress: prev.shippingAddress || address,
-        provinceCode: prev.provinceCode || provinceCode,
-      }))
-    },
-    [],
-  )
-
-  const { quote, isLoadingQuote, quoteError } = useCheckoutQuote(
-    routeState,
-    handleHydrateAddress,
-  )
+  const { quote, isLoadingQuote, quoteError } = useCheckoutQuote(routeState)
 
   const goToPayment = () => {
-    if (!receiverForm.receiverName.trim() || !receiverForm.receiverPhone.trim()) {
+    if (
+      !receiverForm.receiverName.trim() ||
+      !receiverForm.receiverPhone.trim()
+    ) {
       toast.error('Vui lòng nhập đầy đủ tên và số điện thoại người nhận')
       return
     }
     void stepper.next()
   }
 
-  const submitOrder = () => {
-    if (!quote || isSubmitting) return
-
+  const submitOrder = async () => {
+    if (!quote || submitting.current) return
+    submitting.current = true
     setIsSubmitting(true)
-    const idempotencyKey =
-      typeof crypto !== 'undefined' && 'randomUUID' in crypto
-        ? crypto.randomUUID()
-        : `ord-${Date.now()}-${Math.random().toString(36).slice(2)}`
-
-    void createOrder(
-      {
-        quoteId: quote.quoteId,
-        receiverName: receiverForm.receiverName.trim(),
-        receiverPhone: receiverForm.receiverPhone.trim(),
-        note: receiverForm.note.trim() || undefined,
-      },
-      idempotencyKey,
-    )
-      .then((order) => {
-        setCreatedOrder(order)
-        trackEvent(
-          {
-            eventType: 'ORDER_COMPLETE',
-            orderId: order.id,
-            metadata: {
-              orderCode: order.orderCode,
-              totalAmount: order.totalAmount,
-            },
-          },
-          { immediate: true },
+    try {
+      // Một báo giá chỉ tạo một đơn, kể cả khi thử lại sau lỗi mạng.
+      const order = await createOrder(
+        {
+          quoteId: quote.quoteId,
+          receiverName: receiverForm.receiverName.trim(),
+          receiverPhone: receiverForm.receiverPhone.trim(),
+          note: receiverForm.note.trim() || undefined,
+        },
+        quote.quoteId,
+      )
+      void getCart()
+        .then((cart) => dispatch(setCartItemCount(cart.totalItems)))
+        .catch(() => toast.error('Chưa cập nhật được số lượng trong giỏ hàng'))
+      try {
+        await startPayment(order.id)
+        return
+      } catch (error) {
+        toast.error(
+          getApiErrorMessage(
+            error,
+            'Đã tạo đơn. Vui lòng kiểm tra phiên thanh toán.',
+          ),
         )
-        toast.success(`Đặt hàng thành công (${order.orderCode})`)
-        void stepper.next()
-      })
-      .catch((err: unknown) => {
-        toast.error(getApiErrorMessage(err, 'Không thể tạo đơn hàng'))
-      })
-      .finally(() => {
-        setIsSubmitting(false)
-      })
+      }
+      void navigate('/checkout/payment/' + order.id, { replace: true })
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Không thể tạo đơn hàng'))
+      submitting.current = false
+      setIsSubmitting(false)
+    }
   }
 
   return {
@@ -123,10 +105,7 @@ export function useCheckoutFlow() {
     quoteError,
     isSubmitting,
     receiverForm,
-    paymentMethod,
-    createdOrder,
     setReceiverForm,
-    setPaymentMethod,
     goBackToCart: () => void navigate('/cart'),
     goToPayment,
     goBackToShipping: () => void stepper.goTo('shipping'),

@@ -1,32 +1,6 @@
 import tempImage from '@/assets/images/tempImage.png'
-import type {
-  CartResponse,
-  PaymentMethodOption,
-} from '@/features/cart/types/cart.types'
+import type { CartResponse } from '@/features/cart/types/cart.types'
 import type { CheckoutQuote } from '@/features/orders/types/order.types'
-
-// Danh sách phương thức thanh toán mẫu cho bước Thanh toán (/checkout)
-export const MOCK_PAYMENT_METHODS: PaymentMethodOption[] = [
-  {
-    id: 'BANK_TRANSFER_ESCROW',
-    title: 'Chuyển khoản ngân hàng (QR Escrow 48h)',
-    description:
-      'Tiền được giữ an toàn 48h sau khi giao hàng để đảm bảo chất lượng OCOP & chứng từ.',
-    badge: 'Khuyên dùng',
-  },
-  {
-    id: 'COD',
-    title: 'Thanh toán khi nhận hàng (COD)',
-    description:
-      'Kiểm tra quy cách, tem truy xuất nguồn gốc QR trước khi thanh toán cho đơn vị vận chuyển.',
-  },
-  {
-    id: 'E_WALLET',
-    title: 'Ví điện tử / Cổng thanh toán trực tuyến',
-    description:
-      'Xác nhận giao dịch tức thì, tự động phát hành đơn xuất kho FEFO tới các Hợp tác xã.',
-  },
-]
 
 // Dữ liệu mẫu giỏ hàng gom theo từng HTX (khớp 100% schema CartResponse của GET /api/v1/cart)
 export const MOCK_CART_RESPONSE: CartResponse = {
@@ -113,13 +87,17 @@ export function buildMockCheckoutQuote(
         totalAmount: subTotal + shippingFee,
         shippingMethod: 'STANDARD_3PL' as const,
         distanceKm: 120,
-        totalWeightKg: picked.reduce((sum, item) => sum + item.quantity * 0.5, 0),
+        totalWeightKg: picked.reduce(
+          (sum, item) => sum + item.quantity * 0.5,
+          0,
+        ),
         estimatedDays: 2,
         isHighShippingRatio: false,
         distanceSource: 'HAVERSINE_ESTIMATED' as const,
         feeSource: 'ESTIMATED_SIMULATION' as const,
         isFallback: false,
-        shippingNote: 'Giao tiêu chuẩn 3PL (ước tính theo khoảng cách & khối lượng)',
+        shippingNote:
+          'Giao tiêu chuẩn 3PL (ước tính theo khoảng cách & khối lượng)',
       }
     })
     .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
@@ -140,4 +118,3 @@ export function buildMockCheckoutQuote(
     subOrders,
   }
 }
-

@@ -124,16 +124,10 @@ export class OrdersCommandRepository {
       shipAlertHours: 48,
       escrowHoldHours: 48,
       enableDemoTools: false,
-      vietqr: {
-        bankBin: '970415',
-        accountNo: '113366668888',
-        accountName: 'SAN TMDT OCOP B2B',
-        webhookSecret: 'dev-vietqr-webhook-secret',
-      },
       vnpay: {
         tmnCode: 'OCOPTEST',
         hashSecret: 'dev-vnpay-hash-secret',
-        paymentUrl: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
+        paymentUrl: 'https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html',
         returnUrl: 'http://localhost:5173/checkout/vnpay-return',
       },
     };

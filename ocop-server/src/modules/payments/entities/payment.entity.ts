@@ -71,9 +71,6 @@ export class Payment {
   @Column({ name: 'payment_url', type: 'text', nullable: true })
   paymentUrl: string | null;
 
-  @Column({ name: 'qr_payload', type: 'jsonb', nullable: true })
-  qrPayload: Record<string, unknown> | null;
-
   @Column({ name: 'raw_callback', type: 'jsonb', nullable: true })
   rawCallback: Record<string, unknown> | null;
 

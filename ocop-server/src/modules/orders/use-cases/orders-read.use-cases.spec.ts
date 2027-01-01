@@ -1,3 +1,4 @@
+import { DeliverySimulationService } from '../jobs/delivery-simulation.service.js';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test, type TestingModule } from '@nestjs/testing';
@@ -140,6 +141,7 @@ describe('Orders Read Module (Cụm 4 Đọc: #16–#18)', () => {
       vi.clearAllMocks();
       const module: TestingModule = await Test.createTestingModule({
         providers: [
+          { provide: DeliverySimulationService, useValue: { schedule: vi.fn(), deliveryTimes: new Map() } },
           ListBuyerOrdersUseCase,
           GetOrderDetailUseCase,
           ListHtxSubOrdersUseCase,

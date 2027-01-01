@@ -52,7 +52,7 @@ function safeHexEqual(a: string, b: string): boolean {
 }
 
 /**
- * Kênh thanh toán phụ: VNPay Sandbox (ký HMAC-SHA512 chuẩn vnpay v2.1.0).
+ * Cổng thanh toán VNPay Sandbox (ký HMAC-SHA512 chuẩn vnpay v2.1.0).
  */
 @Injectable()
 export class VnpaySandboxProvider implements IPaymentGatewayProvider {
@@ -93,7 +93,6 @@ export class VnpaySandboxProvider implements IPaymentGatewayProvider {
 
     return {
       paymentUrl: fullUrl,
-      qrPayload: null,
     };
   }
 

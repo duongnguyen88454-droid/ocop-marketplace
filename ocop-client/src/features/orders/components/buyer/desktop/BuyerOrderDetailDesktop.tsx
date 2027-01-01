@@ -114,6 +114,11 @@ export function BuyerOrderDetailDesktop({
             {formatPriceVnd(order.totalAmount)}
           </p>
         </div>
+        {(order.paymentStatus === 'PENDING' || order.paymentStatus === 'UNPAID') && (
+          <Link className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground" to={'/checkout/payment/' + order.id}>
+            Tiếp tục thanh toán
+          </Link>
+        )}
       </header>
 
       <div className="space-y-3">{subOrderCards}</div>

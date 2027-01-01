@@ -13,7 +13,7 @@ description: Quy chuẩn kiến trúc, code, đồng bộ OpenAPI và phong các
 # Quy chuẩn làm việc Frontend (`ocop-client`)
 
 Áp dụng bắt buộc cho mọi thay đổi trong thư mục `ocop-client/`:
-> **Bản đồ định vị Component, Hook, Layout & 12 Feature:** Xem chi tiết tại `ocop-client/AGENTS.md` (đọc trước khi tìm, tái sử dụng hoặc tạo mới bất kỳ component nào).
+> **Bản đồ định vị Component, Hook, Layout & 14 Feature:** Xem chi tiết tại `ocop-client/AGENTS.md` (đọc trước khi tìm, tái sử dụng hoặc tạo mới bất kỳ component nào).
 
 ## 1. Kiến trúc thư mục & Quy chuẩn đặt tên
 - **Tầng dùng chung `src/components/`:**
@@ -22,7 +22,7 @@ description: Quy chuẩn kiến trúc, code, đồng bộ OpenAPI và phong các
   - Các nhóm chuyên biệt: `approval/`, `data-table/`, `map/`, `sidebar/`, `skeletons/`.
 - **Quy tắc đặt trang (`*Page.tsx`):**
   - Mỗi feature tự sở hữu `src/features/<feature>/pages/` cho toàn bộ trang thuộc nghiệp vụ đó và lazy-load trực tiếp từ `src/app/routes/lazyPages.ts`.
-  - `src/pages/` **chỉ** giữ trang hệ thống (`NotFoundPage`) và các trang chờ triển khai (`Dashboard`, `Wallet`, `Disputes`, `ShippingRoutes`, `Articles`).
+  - `src/pages/` **chỉ** giữ trang hệ thống (`NotFoundPage`) và các trang chờ triển khai (`Dashboard`, `Disputes`, `ShippingRoutes`, `Articles`).
 - **Khuôn chuẩn cho mọi `src/features/<feature>/`:**
   - Phân vai trò rõ ràng khi feature phục vụ ≥ 2 vai trò: `admin/`, `seller/`, `public/` (trang công khai: Home, Products, Stories, Collections, Cooperative), `buyer/` (chỉ khu vực cần đăng nhập Buyer: Cart, Checkout, Orders), và `shared/` (dùng chung giữa các vai trò trong feature).
   - Trong các màn hình công khai / Buyer tách Adaptive Desktop vs Mobile: `desktop/`, `mobile/`, `shared/`, chuyển đổi ở cấp Page bằng `useIsMobileDevice()`.

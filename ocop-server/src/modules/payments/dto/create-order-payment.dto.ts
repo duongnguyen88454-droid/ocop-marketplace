@@ -6,7 +6,7 @@ import { PaymentMethod } from '../../../common/enums/index.js';
  */
 export class CreateOrderPaymentDto {
   @IsEnum(PaymentMethod, {
-    message: 'method chỉ chấp nhận VIETQR hoặc VNPAY',
+    message: 'method chỉ chấp nhận VNPAY',
   })
   method: PaymentMethod;
 }

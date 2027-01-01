@@ -38,7 +38,7 @@ export class PaymentsController {
     private readonly getOrderPaymentStatusUseCase: GetOrderPaymentStatusUseCase,
   ) {}
 
-  // POST /api/v1/orders/:orderId/payments (201 Created — tạo link VNPay hoặc VietQR động)
+  // POST /api/v1/orders/:orderId/payments (201 Created — tạo link VNPay Sandbox)
   @Post(':orderId/payments')
   @HttpCode(HttpStatus.CREATED)
   createOrderPayment(

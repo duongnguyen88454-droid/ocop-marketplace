@@ -7,6 +7,7 @@ import {
   type ResponsiveColumnMeta,
 } from '@/components/data-table'
 import type { MasterOrder } from '@/features/orders/types/order.types'
+import { DeliveryCountdown } from '../components/shared/DeliveryCountdown'
 import { cn } from '@/lib/utils'
 
 import {
@@ -41,9 +42,7 @@ export const buyerOrderColumns: ColumnDef<MasterOrder>[] = [
           >
             #{order.id}
           </Link>
-          <span className="text-xs text-muted-foreground">
-            {coopCount} HTX
-          </span>
+          <span className="text-xs text-muted-foreground">{coopCount} HTX</span>
         </div>
       )
     },
@@ -98,6 +97,16 @@ export const buyerOrderColumns: ColumnDef<MasterOrder>[] = [
       )
       const statusMeta = SUB_ORDER_STATUS_META[primaryStatus]
       const paymentMeta = PAYMENT_STATUS_META[order.paymentStatus]
+      const timers = order.subOrders
+        ?.filter((sub) => sub.simulatedDeliveryAt)
+        .map((sub) => (
+          <div key={sub.id} className="text-xs">
+            {order.subOrders &&
+              order.subOrders.length > 1 &&
+              sub.cooperativeName}
+            <DeliveryCountdown deadline={sub.simulatedDeliveryAt} />
+          </div>
+        ))
 
       return (
         <div className="space-y-0.5">
@@ -113,6 +122,7 @@ export const buyerOrderColumns: ColumnDef<MasterOrder>[] = [
           <p className={cn('text-[11px]', paymentMeta.textClassName)}>
             {paymentMeta.label}
           </p>
+          {timers}
         </div>
       )
     },

@@ -52,7 +52,7 @@ export interface HandleVerifiedPaymentInput {
 
 /**
  * Repository chuyên trách GHI dữ liệu thanh toán Pay-First, chia sổ cái `SplitLedger`
- * và ghi nhận `OVERPAYMENT` (trùng kênh hoặc tiền về sau khi quá hạn TTL 15 phút).
+ * và ghi nhận `OVERPAYMENT` (thanh toán trùng hoặc tiền về sau khi quá hạn TTL 15 phút).
  *
  * Thứ tự khóa dòng (`FOR UPDATE`) bắt buộc để chống Deadlock:
  * `Payment` -> `Order` -> `SubOrder (id ASC)` -> `Cooperative (coopId ASC)`.
@@ -74,25 +74,17 @@ export class PaymentsCommandRepository {
       shipAlertHours: 48,
       escrowHoldHours: 48,
       enableDemoTools: false,
-      vietqr: {
-        bankBin: '970415',
-        accountNo: '113366668888',
-        accountName: 'SAN TMDT OCOP B2B',
-        webhookSecret: 'dev-vietqr-webhook-secret',
-      },
       vnpay: {
         tmnCode: 'OCOPTEST',
         hashSecret: 'dev-vnpay-hash-secret',
-        paymentUrl: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
+        paymentUrl: 'https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html',
         returnUrl: 'http://localhost:5173/checkout/vnpay-return',
       },
     };
   }
 
   /**
-   * Tạo phiên thanh toán mới (`VIETQR` hoặc `VNPAY`) cho `MasterOrder`.
-   * Cho phép tạo nhiều lần thử (`1 order — 0..* payments`) trong cửa sổ TTL 15 phút
-   * để Buyer đổi mượt giữa VietQR và VNPay.
+   * Tạo phiên VNPay mới cho đơn tổng. Buyer có thể thử lại trong thời hạn thanh toán.
    */
   async createPaymentAttempt(
     buyerId: string,
@@ -154,14 +146,13 @@ export class PaymentsCommandRepository {
         amount,
         status: PaymentAttemptStatus.PENDING,
         paymentUrl: null,
-        qrPayload: null,
         rawCallback: null,
         expiresAt,
         paidAt: null,
       });
       const savedPayment = await manager.save(Payment, paymentEntity);
 
-      // Bước 3: Gọi Gateway Provider tạo link VNPay Sandbox hoặc QR VietQR động
+      // Bước 3: Gọi Gateway Provider tạo link VNPay Sandbox
       const provider = this.gatewayRegistry.getProvider(method);
       const gatewayResult = await provider.createPayment({
         paymentId: savedPayment.id,
@@ -174,7 +165,6 @@ export class PaymentsCommandRepository {
       });
 
       savedPayment.paymentUrl = gatewayResult.paymentUrl;
-      savedPayment.qrPayload = gatewayResult.qrPayload;
       await manager.save(Payment, savedPayment);
 
       // Đưa đơn tổng sang trạng thái PENDING (đang chờ thanh toán) nếu còn UNPAID
@@ -191,16 +181,15 @@ export class PaymentsCommandRepository {
         method: savedPayment.method,
         amount: savedPayment.amount,
         paymentUrl: gatewayResult.paymentUrl,
-        qrPayload: gatewayResult.qrPayload,
         expiresAt: savedPayment.expiresAt,
       };
     });
   }
 
   /**
-   * Lõi xử lý thanh toán thành công đã xác thực chữ ký (dùng chung cho VietQR Webhook, VNPay IPN, Cron đối soát & Demo).
+   * Xử lý thanh toán đã xác thực qua VNPay IPN hoặc cron đối soát.
    * - Idempotent: gọi trùng chỉ ghi sổ 1 lần.
-   * - Nếu đơn đã `PAID` từ kênh khác hoặc đã quá hạn TTL / bị hủy -> rẽ sang `OVERPAYMENT` + tạo phiếu `refunds`.
+   * - Nếu đơn đã `PAID` từ phiên khác hoặc đã quá hạn TTL / bị hủy -> rẽ sang `OVERPAYMENT` + tạo phiếu `refunds`.
    * - Nếu hợp lệ -> `PAID`, set `confirm_deadline_at` (24h), tạo `SplitLedger` (5% chỉ trên tiền hàng),
    *   cộng `cooperatives.escrow_balance` và ghi `wallet_transactions` theo thứ tự khóa `coopId ASC`.
    */
@@ -211,7 +200,7 @@ export class PaymentsCommandRepository {
       // Bước 1: Định vị `orderId` từ `txnRef` trước rồi khóa theo đúng thứ tự chuẩn `Order -> Payment -> SubOrder`
       const paymentMeta = await manager.findOne(Payment, {
         select: { id: true, orderId: true },
-        where: { txnRef: input.txnRef },
+        where: { txnRef: input.txnRef, method: PaymentMethod.VNPAY },
       });
       if (!paymentMeta) {
         return { kind: 'NOT_FOUND' };
@@ -276,7 +265,7 @@ export class PaymentsCommandRepository {
         !isOrderExpired &&
         !hasCancelledSubOrder;
 
-      // Bước 3A: Nhánh OVERPAYMENT (trả trùng 2 kênh hoặc tiền về muộn sau khi hết hạn 15 phút / đơn đã hủy)
+      // Bước 3A: Nhánh OVERPAYMENT (thanh toán nhiều lần hoặc tiền về muộn sau khi hết hạn 15 phút / đơn đã hủy)
       if (!isOrderPayable) {
         payment.status = PaymentAttemptStatus.OVERPAYMENT;
         payment.gatewayTxnNo = input.gatewayTxnNo || null;
@@ -294,7 +283,7 @@ export class PaymentsCommandRepository {
           status: RefundStatus.PENDING,
           adminNote: isOrderExpired
             ? 'Tiền về sau khi đơn hàng đã hết hạn TTL thanh toán 15 phút'
-            : `Thanh toán dư/trùng kênh khi đơn hàng đang ở trạng thái ${order.paymentStatus}`,
+            : `Thanh toán trùng khi đơn hàng đang ở trạng thái ${order.paymentStatus}`,
         });
         await manager.save(Refund, refundEntity);
 
@@ -416,7 +405,7 @@ export class PaymentsCommandRepository {
 
   /**
    * Đánh dấu 1 phiên thanh toán thất bại (`PENDING -> FAILED`) mà KHÔNG hủy `Order`,
-   * cho phép Buyer thử lại bằng kênh khác trong cửa sổ TTL 15 phút.
+   * cho phép Buyer tạo phiên VNPay mới trong cửa sổ TTL 15 phút.
    */
   async markPaymentAttemptFailed(
     txnRef: string,
@@ -425,7 +414,7 @@ export class PaymentsCommandRepository {
   ): Promise<VerifiedPaymentOutcome> {
     return this.dataSource.transaction(async (manager) => {
       const payment = await manager.findOne(Payment, {
-        where: { txnRef },
+        where: { txnRef, method: PaymentMethod.VNPAY },
         lock: { mode: 'pessimistic_write' },
       });
       if (!payment) {

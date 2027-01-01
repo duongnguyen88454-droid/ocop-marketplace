@@ -1,7 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { PaymentMethod } from '../../../common/enums/index.js';
 import type { PaymentConfig } from '../../../config/payment.config.js';
-import { VietQrGatewayProvider } from './vietqr-gateway.provider.js';
 import { VnpaySandboxProvider } from './vnpay-sandbox.provider.js';
 
 const testConfig: PaymentConfig = {
@@ -10,74 +9,15 @@ const testConfig: PaymentConfig = {
   shipAlertHours: 48,
   escrowHoldHours: 48,
   enableDemoTools: true,
-  vietqr: {
-    bankBin: '970415',
-    accountNo: '113366668888',
-    accountName: 'SAN TMDT OCOP B2B',
-    webhookSecret: 'test-vietqr-secret',
-  },
   vnpay: {
     tmnCode: 'OCOPTEST',
     hashSecret: 'test-vnpay-hash-secret',
-    paymentUrl: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
+    paymentUrl: 'https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html',
     returnUrl: 'http://localhost:5173/checkout/vnpay-return',
   },
 };
 
-describe('Payment Gateways (VietQR & VNPay Sandbox)', () => {
-  it('VietQrGatewayProvider: tạo URL QuickLink chuẩn và xác thực HMAC-SHA256 / secret', () => {
-    const provider = new VietQrGatewayProvider(testConfig);
-    expect(provider.method).toBe(PaymentMethod.VIETQR);
-
-    const created = provider.createPayment({
-      paymentId: 'pay-1',
-      orderId: 'ord-1',
-      orderCode: 'OCOP-20270101-AAA111',
-      txnRef: 'OCOP-20270101-AAA111-VIETQR-1234',
-      amount: 1_500_000,
-      expiresAt: new Date('2027-01-01T07:15:00.000Z'),
-    });
-
-    expect(created.paymentUrl).toContain(
-      'https://img.vietqr.io/image/970415-113366668888-compact2.png',
-    );
-    expect(created.paymentUrl).toContain('amount=1500000');
-    expect(created.qrPayload).toMatchObject({
-      bankBin: '970415',
-      accountNo: '113366668888',
-      transferContent: 'OCOP-20270101-AAA111-VIETQR-1234',
-      amount: 1_500_000,
-    });
-
-    const signData = 'TXN-1|1500000|BANK-999|PAID';
-    const validSig = createHmac('sha256', testConfig.vietqr.webhookSecret)
-      .update(signData)
-      .digest('hex');
-
-    const okBySig = provider.verifyWebhook(
-      {
-        txnRef: 'TXN-1',
-        amount: 1_500_000,
-        gatewayTxnNo: 'BANK-999',
-        status: 'PAID',
-      },
-      { 'x-vietqr-signature': validSig },
-    );
-    expect(okBySig.isValidSignature).toBe(true);
-    expect(okBySig.outcome).toBe('PAID');
-
-    const badSig = provider.verifyWebhook(
-      {
-        txnRef: 'TXN-1',
-        amount: 1_500_000,
-        gatewayTxnNo: 'BANK-999',
-        status: 'PAID',
-      },
-      { 'x-vietqr-signature': '0000deadbeef' },
-    );
-    expect(badSig.isValidSignature).toBe(false);
-  });
-
+describe('Payment Gateways (VNPay Sandbox)', () => {
   it('VnpaySandboxProvider: ký HMAC-SHA512 lúc tạo URL và verify đúng IPN callback (từ chối khi giả mạo số tiền)', () => {
     const provider = new VnpaySandboxProvider(testConfig);
     expect(provider.method).toBe(PaymentMethod.VNPAY);

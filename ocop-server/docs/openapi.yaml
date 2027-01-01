@@ -2863,7 +2863,7 @@ paths:
     post:
       tags:
       - Thanh toán & Escrow
-      summary: Tạo phiên thanh toán (VietQR động / VNPay Sandbox)
+      summary: Tạo phiên thanh toán (VNPay Sandbox)
       responses:
         '201':
           description: Thành công
@@ -2877,16 +2877,12 @@ paths:
                     format: uuid
                   method:
                     type: string
-                    enum: [VIETQR, VNPAY]
+                    enum: [VNPAY]
                   amount:
                     type: number
                   paymentUrl:
                     type: string
                     format: uri
-                    nullable: true
-                  qrPayload:
-                    type: string
-                    nullable: true
                   expiresAt:
                     type: string
                     format: date-time
@@ -2894,6 +2890,7 @@ paths:
                 - paymentId
                 - method
                 - amount
+                - paymentUrl
                 - expiresAt
         '400':
           description: Dữ liệu không hợp lệ
@@ -2954,7 +2951,6 @@ paths:
                   type: string
                   enum:
                   - VNPAY
-                  - VIETQR
               required:
               - method
   /orders/{orderId}/payments/status:
@@ -2991,8 +2987,8 @@ paths:
                     format: date-time
                     nullable: true
                   latestPayment:
-                    type: object
-                    nullable: true
+                    $ref: '#/components/schemas/OrderPaymentAttemptSummary'
+                required: [orderId, orderCode, paymentStatus, paymentExpiresAt, latestPayment]
         '401':
           description: Access token không dùng được
           content:
@@ -3033,7 +3029,7 @@ paths:
                 - Message
       security: []
       description: Không dùng JWT; xác thực bằng chữ ký vnp_SecureHash và đối chiếu số tiền. Gọi trùng
-        chỉ ghi sổ một lần. VietQR cần webhook riêng theo nhà cung cấp.
+        chỉ ghi sổ một lần.
       parameters:
       - name: vnp_TxnRef
         in: query
@@ -3055,53 +3051,6 @@ paths:
         in: query
         schema:
           type: string
-  /payments/vietqr/webhook:
-    post:
-      tags:
-      - Thanh toán & Escrow
-      summary: Webhook biến động giao dịch từ VietQR động
-      security: []
-      description: Không dùng JWT; xác thực chữ ký HMAC hoặc `x-vietqr-secret`, đối chiếu số tiền và ghi sổ SplitLedger idempotent. Trùng kênh hoặc quá TTL sẽ chuyển sang OVERPAYMENT + tạo Refund.
-      parameters:
-      - name: x-vietqr-signature
-        in: header
-        required: false
-        schema:
-          type: string
-      - name: x-vietqr-secret
-        in: header
-        required: false
-        schema:
-          type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                txnRef:
-                  type: string
-                amount:
-                  type: number
-                gatewayTxnNo:
-                  type: string
-                status:
-                  type: string
-                  enum: [PAID, FAILED]
-              required:
-              - txnRef
-              - amount
-              - status
-      responses:
-        '200':
-          description: Đã tiếp nhận & xử lý
-        '401':
-          description: Chữ ký webhook không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
   /sub-orders/{subOrderId}/confirm-receipt:
     post:
       tags:
@@ -3205,6 +3154,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [items, page, total]
                 properties:
                   items:
                     type: array
@@ -3243,10 +3193,15 @@ paths:
         in: query
         schema:
           type: integer
+          minimum: 1
+          default: 1
       - name: limit
         in: query
         schema:
           type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
       - name: bucket
         in: query
         schema:
@@ -3268,7 +3223,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/HtxBankAccount'
+              $ref: '#/components/schemas/UpdateHtxBankAccount'
       responses:
         '200':
           description: Thành công
@@ -3292,10 +3247,15 @@ paths:
         in: query
         schema:
           type: integer
+          minimum: 1
+          default: 1
       - name: limit
         in: query
         schema:
           type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
       responses:
         '200':
           description: Thành công
@@ -3303,6 +3263,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [items, page, total]
                 properties:
                   items:
                     type: array
@@ -3806,27 +3767,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PayoutBatch'
-  /demo/payments/{txnRef}/simulate-paid:
-    post:
-      tags:
-      - Thanh toán & Escrow
-      summary: '[Demo] Giả lập thanh toán PAID thành công (ENABLE_PAYMENT_DEMO_TOOLS=true)'
-      description: '**Vai trò:** BUYER (chủ đơn) hoặc ADMIN. Chỉ mở khi ENABLE_PAYMENT_DEMO_TOOLS=true.'
-      parameters:
-      - name: txnRef
-        in: path
-        required: true
-        schema:
-          type: string
-      responses:
-        '200':
-          description: Thành công
-        '403':
-          description: Công cụ Demo đang tắt hoặc sai chủ đơn
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
   /demo/payments/sub-orders/{subOrderId}/fast-forward-escrow:
     post:
       tags:
@@ -5316,6 +5256,20 @@ components:
       in: cookie
       name: refreshToken
   schemas:
+    OrderPaymentAttemptSummary:
+      type: object
+      nullable: true
+      required: [id, method, txnRef, status, amount, paymentUrl, expiresAt, paidAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        method: { type: string, enum: [VNPAY] }
+        txnRef: { type: string }
+        status: { type: string, enum: [PENDING, PAID, FAILED, EXPIRED, OVERPAYMENT] }
+        amount: { type: number }
+        paymentUrl: { type: string, format: uri, nullable: true }
+        expiresAt: { type: string, format: date-time }
+        paidAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
     Error:
       type: object
       properties:
@@ -6334,6 +6288,15 @@ components:
           type: string
           format: date-time
           nullable: true
+        simulatedDeliveryAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Thời điểm dự kiến giao mô phỏng, null khi không có lịch đang chạy.
+        buyerConfirmedAt:
+          type: string
+          format: date-time
+          nullable: true
         items:
           type: array
           items:
@@ -6346,6 +6309,8 @@ components:
       - shippingMethod
       - subTotal
       - shippingFee
+      - simulatedDeliveryAt
+      - buyerConfirmedAt
       - items
     MasterOrder:
       type: object
@@ -6415,6 +6380,9 @@ components:
           format: date-time
       required:
       - id
+      - subOrderId
+      - payoutBatchId
+      - note
       - bucket
       - entryType
       - amount
@@ -6423,6 +6391,7 @@ components:
       - createdAt
     HtxBankAccount:
       type: object
+      required: [bankName, bankAccountNumber, bankAccountHolder, bankBranch]
       properties:
         bankName:
           type: string
@@ -6436,6 +6405,14 @@ components:
         bankBranch:
           type: string
           nullable: true
+    UpdateHtxBankAccount:
+      type: object
+      required: [bankName, bankAccountNumber, bankAccountHolder]
+      properties:
+        bankName: { type: string, minLength: 1, maxLength: 150 }
+        bankAccountNumber: { type: string, pattern: '^[0-9A-Za-z-]{6,30}$' }
+        bankAccountHolder: { type: string, minLength: 1, maxLength: 255 }
+        bankBranch: { type: string, maxLength: 255 }
     Refund:
       type: object
       properties:
@@ -6511,7 +6488,7 @@ components:
         totalAmount:
           type: number
         bankSnapshot:
-          type: object
+          $ref: '#/components/schemas/PayoutBankSnapshot'
         status:
           type: string
           enum: [PENDING_TRANSFER, PAID, CANCELLED]
@@ -6538,7 +6515,45 @@ components:
         updatedAt:
           type: string
           format: date-time
-      required: [id, coopId, statementCode, periodStart, periodEnd, totalAmount, bankSnapshot, status, createdBy, createdAt]
+      required: [id, coopId, cooperativeName, statementCode, periodStart, periodEnd, totalAmount, bankSnapshot, status, bankRef, note, createdBy, paidBy, paidAt, createdAt, updatedAt]
+    PayoutBankSnapshot:
+      type: object
+      required: [bankName, bankAccountNumber, bankAccountHolder, bankBranch]
+      properties:
+        bankName: { type: string }
+        bankAccountNumber: { type: string }
+        bankAccountHolder: { type: string }
+        bankBranch: { type: string, nullable: true }
+        includedLedgerIds:
+          type: array
+          items: { type: string, format: uuid }
+        includedSubOrderIds:
+          type: array
+          items: { type: string, format: uuid }
+    PayoutLedgerItem:
+      type: object
+      required: [subOrderId, orderCode, grossAmount, subtotalAmount, shippingPool, platformFee, releasedAmount, escrowStatus, releasedAt]
+      properties:
+        subOrderId: { type: string, format: uuid }
+        orderCode: { type: string, nullable: true }
+        grossAmount: { type: number }
+        subtotalAmount: { type: number }
+        shippingPool: { type: number }
+        platformFee: { type: number }
+        releasedAmount: { type: number }
+        escrowStatus: { type: string, enum: [HELD, FROZEN, RELEASED, REFUNDED] }
+        releasedAt: { type: string, format: date-time, nullable: true }
+    PayoutWalletTransaction:
+      type: object
+      required: [id, bucket, entryType, amount, balanceAfter, note, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        bucket: { type: string, enum: [ESCROW, AVAILABLE] }
+        entryType: { type: string, enum: [ESCROW_CREDIT, ESCROW_RELEASE, ESCROW_REFUND_DEDUCT, PAYOUT_HOLD, PAYOUT_REVERSAL] }
+        amount: { type: number }
+        balanceAfter: { type: number }
+        note: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
     PayoutBatchDetail:
       allOf:
       - $ref: '#/components/schemas/PayoutBatch'
@@ -6547,11 +6562,11 @@ components:
           ledgerItems:
             type: array
             items:
-              type: object
+              $ref: '#/components/schemas/PayoutLedgerItem'
           payoutTransactions:
             type: array
             items:
-              type: object
+              $ref: '#/components/schemas/PayoutWalletTransaction'
         required: [ledgerItems, payoutTransactions]
     Dispute:
       type: object

@@ -1,3 +1,4 @@
+import { DeliverySimulationService } from '../jobs/delivery-simulation.service.js';
 import { Injectable } from '@nestjs/common';
 import type { PaginatedResult } from '../../../common/dto/index.js';
 import type { ListHtxSubOrdersQueryDto } from '../dto/list-htx-sub-orders.query.dto.js';
@@ -11,7 +12,10 @@ import { OrdersQueryRepository } from '../repositories/orders-query.repository.j
  */
 @Injectable()
 export class ListHtxSubOrdersUseCase {
-  constructor(private readonly ordersQueryRepository: OrdersQueryRepository) {}
+  constructor(
+    private readonly ordersQueryRepository: OrdersQueryRepository,
+    private readonly simulation: DeliverySimulationService,
+  ) {}
 
   async execute(
     coopId: string,
@@ -29,7 +33,9 @@ export class ListHtxSubOrdersUseCase {
     });
 
     return {
-      items: items.map((subOrder) => toSubOrderResponse(subOrder)),
+      items: items.map((subOrder) =>
+        toSubOrderResponse(subOrder, '', this.simulation.deliveryTimes),
+      ),
       page,
       total,
     };

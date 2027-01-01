@@ -25,7 +25,7 @@ export function CartStepCheckout({
   const canSubmit =
     form.receiverName.trim().length > 0 &&
     form.receiverPhone.trim().length > 0 &&
-    form.shippingAddress.trim().length > 0
+    quote.shippingAddress.trim().length > 0
 
   return (
     <div className="space-y-5">
@@ -39,7 +39,11 @@ export function CartStepCheckout({
       </button>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_360px]">
-        <CheckoutReceiverFormCard form={form} onFormChange={onFormChange} />
+        <CheckoutReceiverFormCard
+          form={form}
+          shippingAddress={quote.shippingAddress}
+          onFormChange={onFormChange}
+        />
         <CheckoutQuoteSummaryCard
           quote={quote}
           canSubmit={canSubmit}

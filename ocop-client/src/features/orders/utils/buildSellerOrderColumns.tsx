@@ -3,6 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { ResponsiveColumnMeta } from '@/components/data-table'
 
 import { SellerOrderRowActions } from '../components/seller/order-management/SellerOrderRowActions'
+import { DeliveryCountdown } from '../components/shared/DeliveryCountdown'
 import type { SubOrder } from '../types/order.types'
 import {
   formatOrderDate,
@@ -101,12 +102,15 @@ export function buildSellerOrderColumns({
       cell: ({ row }) => {
         const meta = SUB_ORDER_STATUS_META[row.original.orderStatus]
         return (
-          <span
-            className={`inline-flex items-center gap-1.5 text-xs ${meta.textClassName}`}
-          >
-            <span className={`size-2 rounded-full ${meta.dotClassName}`} />
-            <span>{meta.label}</span>
-          </span>
+          <div>
+            <span
+              className={`inline-flex items-center gap-1.5 text-xs ${meta.textClassName}`}
+            >
+              <span className={`size-2 rounded-full ${meta.dotClassName}`} />
+              <span>{meta.label}</span>
+            </span>
+            <DeliveryCountdown deadline={row.original.simulatedDeliveryAt} />
+          </div>
         )
       },
     },
@@ -129,4 +133,3 @@ export function buildSellerOrderColumns({
     },
   ]
 }
-

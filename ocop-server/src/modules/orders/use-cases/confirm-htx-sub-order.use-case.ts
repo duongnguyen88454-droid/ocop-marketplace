@@ -1,3 +1,4 @@
+import { DeliverySimulationService } from '../jobs/delivery-simulation.service.js';
 import { Injectable } from '@nestjs/common';
 import type { SubOrderResponse } from '../interfaces/order.interface.js';
 import { toSubOrderResponse } from '../mappers/order.mapper.js';
@@ -11,6 +12,7 @@ import { OrdersCommandRepository } from '../repositories/orders-command.reposito
 export class ConfirmHtxSubOrderUseCase {
   constructor(
     private readonly ordersCommandRepository: OrdersCommandRepository,
+    private readonly simulation: DeliverySimulationService,
   ) {}
 
   async execute(coopId: string, subOrderId: string): Promise<SubOrderResponse> {
@@ -19,6 +21,7 @@ export class ConfirmHtxSubOrderUseCase {
       subOrderId,
     );
 
-    return toSubOrderResponse(updated);
+    this.simulation.schedule(updated);
+    return toSubOrderResponse(updated, '', this.simulation.deliveryTimes);
   }
 }

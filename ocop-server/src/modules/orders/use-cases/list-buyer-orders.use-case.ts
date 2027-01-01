@@ -1,3 +1,4 @@
+import { DeliverySimulationService } from '../jobs/delivery-simulation.service.js';
 import { Injectable } from '@nestjs/common';
 import type { PaginatedResult } from '../../../common/dto/index.js';
 import type { ListBuyerOrdersQueryDto } from '../dto/list-buyer-orders.query.dto.js';
@@ -10,7 +11,10 @@ import { OrdersQueryRepository } from '../repositories/orders-query.repository.j
  */
 @Injectable()
 export class ListBuyerOrdersUseCase {
-  constructor(private readonly ordersQueryRepository: OrdersQueryRepository) {}
+  constructor(
+    private readonly ordersQueryRepository: OrdersQueryRepository,
+    private readonly simulation: DeliverySimulationService,
+  ) {}
 
   async execute(
     buyerId: string,
@@ -27,7 +31,9 @@ export class ListBuyerOrdersUseCase {
     });
 
     return {
-      items: items.map(toMasterOrderResponse),
+      items: items.map((order) =>
+        toMasterOrderResponse(order, this.simulation.deliveryTimes),
+      ),
       page,
       total,
     };

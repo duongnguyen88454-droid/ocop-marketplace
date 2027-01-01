@@ -1,3 +1,4 @@
+import { DeliverySimulationService } from '../jobs/delivery-simulation.service.js';
 import {
   BadRequestException,
   ConflictException,
@@ -107,6 +108,7 @@ describe('Orders Write Module (Cụm 4 Ghi: #19–#20)', () => {
       vi.clearAllMocks();
       const module: TestingModule = await Test.createTestingModule({
         providers: [
+          { provide: DeliverySimulationService, useValue: { schedule: vi.fn(), deliveryTimes: new Map() } },
           ConfirmHtxSubOrderUseCase,
           RejectHtxSubOrderUseCase,
           { provide: OrdersCommandRepository, useValue: mockOrdersCommandRepo },

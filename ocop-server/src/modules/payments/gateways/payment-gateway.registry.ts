@@ -6,7 +6,7 @@ import {
 } from './payment-gateway.interface.js';
 
 /**
- * Registry ánh xạ `PaymentMethod` -> Adapter Provider tương ứng (`VIETQR`, `VNPAY`).
+ * Registry ánh xạ `PaymentMethod` -> Adapter Provider tương ứng.
  */
 @Injectable()
 export class PaymentGatewayRegistry {

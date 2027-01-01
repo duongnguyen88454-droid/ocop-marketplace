@@ -10,7 +10,6 @@ import { ROLES_KEY } from '../../../common/decorators/roles.decorator.js';
 import {
   EscrowStatus,
   PayoutBatchStatus,
-  PaymentMethod,
   Role,
   SubOrderStatus,
   WalletBucket,
@@ -23,15 +22,12 @@ import { Cooperative } from '../../users/entities/cooperative.entity.js';
 import { AdminPayoutBatchesController } from '../controllers/admin-payout-batches.controller.js';
 import { HtxPayoutBatchesController } from '../controllers/htx-payout-batches.controller.js';
 import { PaymentDemoController } from '../controllers/payment-demo.controller.js';
-import { Payment } from '../entities/payment.entity.js';
 import { PayoutBatch } from '../entities/payout-batch.entity.js';
 import { SplitLedger } from '../entities/split-ledger.entity.js';
 import { WalletTransaction } from '../entities/wallet-transaction.entity.js';
 import { PaymentDemoEnabledGuard } from '../guards/payment-demo-enabled.guard.js';
-import type { PaymentsCommandRepository } from '../repositories/payments-command.repository.js';
 import { PayoutBatchesCommandRepository } from '../repositories/payout-batches-command.repository.js';
 import { PayoutBatchesQueryRepository } from '../repositories/payout-batches-query.repository.js';
-import { DemoSimulatePaidUseCase } from './demo-simulate-paid.use-case.js';
 
 function makePaymentConfig(enableDemoTools: boolean): PaymentConfig {
   return {
@@ -40,16 +36,10 @@ function makePaymentConfig(enableDemoTools: boolean): PaymentConfig {
     shipAlertHours: 48,
     escrowHoldHours: 48,
     enableDemoTools,
-    vietqr: {
-      bankBin: '970415',
-      accountNo: '113366668888',
-      accountName: 'SAN TMDT OCOP B2B',
-      webhookSecret: 'secret',
-    },
     vnpay: {
       tmnCode: 'OCOPTEST',
       hashSecret: 'secret',
-      paymentUrl: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
+      paymentUrl: 'https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html',
       returnUrl: 'http://localhost:5173/checkout/vnpay-return',
     },
   };
@@ -64,16 +54,15 @@ describe('Chặng 5: Weekly Batch Payout (SOA) & Công cụ Demo Env-Gated', () 
     expect(reflector.get<Role[]>(ROLES_KEY, HtxPayoutBatchesController)).toEqual([
       Role.HTX,
     ]);
-    const simulatePaidMetaTarget = Object.getOwnPropertyDescriptor(
+    const runCronMetaTarget = Object.getOwnPropertyDescriptor(
       PaymentDemoController.prototype,
-      'simulatePaid',
+      'runCronNow',
     )?.value as Type<unknown>;
     const fastForwardMetaTarget = Object.getOwnPropertyDescriptor(
       PaymentDemoController.prototype,
       'fastForwardEscrow',
     )?.value as Type<unknown>;
-    expect(reflector.get<Role[]>(ROLES_KEY, simulatePaidMetaTarget)).toEqual([
-      Role.BUYER,
+    expect(reflector.get<Role[]>(ROLES_KEY, runCronMetaTarget)).toEqual([
       Role.ADMIN,
     ]);
     expect(reflector.get<Role[]>(ROLES_KEY, fastForwardMetaTarget)).toEqual([
@@ -438,7 +427,7 @@ describe('Chặng 5: Weekly Batch Payout (SOA) & Công cụ Demo Env-Gated', () 
     ).rejects.toThrow(ForbiddenException);
   });
 
-  it('Demo tools: fastForwardEscrowForDemo giải ngân ngay khi autoRelease=true và DemoSimulatePaidUseCase chặn Buyer xem chéo', async () => {
+  it('Demo tools: fastForwardEscrowForDemo giải ngân ngay khi autoRelease=true', async () => {
     const order = { id: 'ord-1', orderCode: 'OCOP-99', buyerId: 'buyer-1' } as Order;
     const subOrder = {
       id: 'sub-1',
@@ -483,28 +472,5 @@ describe('Chặng 5: Weekly Batch Payout (SOA) & Công cụ Demo Env-Gated', () 
     expect(ffRes.escrowStatus).toBe(EscrowStatus.RELEASED);
     expect(cooperative.walletBalance).toBe(950_000);
     expect(cooperative.escrowBalance).toBe(0);
-
-    const demoSimulate = new DemoSimulatePaidUseCase(
-      {
-        findOne: vi.fn().mockResolvedValue({
-          id: 'pay-1',
-          orderId: 'ord-1',
-          txnRef: 'TXN-01',
-          method: PaymentMethod.VIETQR,
-          amount: 1_000_000,
-        }),
-      } as unknown as Repository<Payment>,
-      {
-        findOne: vi.fn().mockResolvedValue({
-          id: 'ord-1',
-          buyerId: 'buyer-real',
-        }),
-      } as unknown as Repository<Order>,
-      {} as PaymentsCommandRepository,
-    );
-
-    await expect(
-      demoSimulate.execute({ id: 'buyer-intruder', role: Role.BUYER }, 'TXN-01'),
-    ).rejects.toThrow(ForbiddenException);
   });
 });

@@ -2,28 +2,21 @@ import { ArrowLeftIcon } from 'lucide-react'
 
 import type { CheckoutQuote } from '@/features/orders/types/order.types'
 
-import type {
-  CheckoutReceiverForm,
-  PaymentMethodId,
-} from '../../../types/cart.types'
-import { PaymentMethodSelector } from './PaymentMethodSelector'
+import type { CheckoutReceiverForm } from '../../../types/cart.types'
+import { VnpayPaymentCard } from './VnpayPaymentCard'
 import { PaymentOrderSummary } from './PaymentOrderSummary'
 
 interface CartStepPaymentProps {
   quote: CheckoutQuote
   form: CheckoutReceiverForm
-  paymentMethod: PaymentMethodId
-  onPaymentMethodChange: (method: PaymentMethodId) => void
   onBackToShipping: () => void
   onConfirmOrder: () => void
 }
 
-// Bước 2 của /checkout: Ghép khung chọn phương thức thanh toán và khung tổng quan đặt hàng
+// Bước 2 của /checkout: Ghép thông tin VNPay và khung tổng quan đặt hàng
 export function CartStepPayment({
   quote,
   form,
-  paymentMethod,
-  onPaymentMethodChange,
   onBackToShipping,
   onConfirmOrder,
 }: CartStepPaymentProps) {
@@ -39,11 +32,7 @@ export function CartStepPayment({
       </button>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_360px]">
-        <PaymentMethodSelector
-          form={form}
-          selectedMethod={paymentMethod}
-          onChange={onPaymentMethodChange}
-        />
+        <VnpayPaymentCard form={form} shippingAddress={quote.shippingAddress} />
 
         <PaymentOrderSummary quote={quote} onConfirmOrder={onConfirmOrder} />
       </div>

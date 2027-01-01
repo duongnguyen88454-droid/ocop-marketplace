@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import toast from 'react-hot-toast'
+import { buyerRefreshDelay, useDeliveryRefresh } from '../useDeliveryRefresh'
 
 import type {
   MasterOrder,
-  SubOrder,
   SubOrderStatus,
 } from '@/features/orders/types/order.types'
 
@@ -39,6 +38,11 @@ export function useBuyerOrders() {
       active = false
     }
   }, [])
+
+  useDeliveryRefresh(buyerRefreshDelay(orders), async (signal) => {
+    const data = await getBuyerOrders({ page: 1, limit: 50 }, signal)
+    if (!signal.aborted) setOrders(data.items)
+  })
 
   const statusCounts = useMemo(() => {
     const counts: Record<BuyerOrderStatusFilter, number> = {
@@ -106,46 +110,6 @@ export function useBuyerOrders() {
     return filteredOrders.slice(start, start + ORDERS_PER_PAGE)
   }, [filteredOrders, safePage])
 
-  const updateSubOrder = (
-    orderId: string,
-    subOrderId: string,
-    updater: (sub: SubOrder) => SubOrder,
-  ) => {
-    setOrders((prev) =>
-      prev.map((order) => {
-        if (order.id !== orderId) return order
-        return {
-          ...order,
-          subOrders: (order.subOrders ?? []).map((sub) =>
-            sub.id === subOrderId ? updater(sub) : sub,
-          ),
-        }
-      }),
-    )
-  }
-
-  const confirmReceived = (orderId: string, subOrderId: string) => {
-    updateSubOrder(orderId, subOrderId, (sub) => ({
-      ...sub,
-      orderStatus: 'DELIVERED',
-      deliveredAt: new Date().toISOString(),
-    }))
-    toast.success(`Đã xác nhận nhận hàng cho đơn con ${subOrderId}`)
-  }
-
-  const cancelSubOrder = (
-    orderId: string,
-    subOrderId: string,
-    reason: string,
-  ) => {
-    updateSubOrder(orderId, subOrderId, (sub) => ({
-      ...sub,
-      orderStatus: 'CANCELLED',
-      rejectReason: reason.trim() || 'Người mua yêu cầu hủy đơn',
-    }))
-    toast.success(`Đã hủy đơn con ${subOrderId}`)
-  }
-
   const handleStatusChange = (nextStatus: BuyerOrderStatusFilter) => {
     setStatusFilter(nextStatus)
     setPage(1)
@@ -169,7 +133,5 @@ export function useBuyerOrders() {
     setStatusFilter: handleStatusChange,
     setKeyword: handleKeywordChange,
     setPage,
-    confirmReceived,
-    cancelSubOrder,
   }
 }

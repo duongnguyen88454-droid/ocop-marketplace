@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 
 import type { MasterOrder, SubOrder } from '@/features/orders/types/order.types'
 
+import { buyerRefreshDelay, useDeliveryRefresh } from '../useDeliveryRefresh'
 import { getBuyerOrderDetail } from '../../api/ordersApi'
 
 // Hook quản lý chi tiết 1 Đơn tổng (/orders/:orderId) nối trực tiếp API #17 (GET /api/v1/orders/:orderId)
@@ -35,6 +36,12 @@ export function useBuyerOrderDetail(orderId: string | undefined) {
   const isLoading = Boolean(orderId) && state.loadedId !== orderId
   const order = isLoading ? null : state.order
 
+  useDeliveryRefresh(order ? buyerRefreshDelay([order]) : 0, async (signal) => {
+    if (!orderId) return
+    const data = await getBuyerOrderDetail(orderId, signal)
+    if (!signal.aborted) setState({ loadedId: orderId, order: data })
+  })
+
   const updateSubOrder = (
     subOrderId: string,
     updater: (sub: SubOrder) => SubOrder,
@@ -53,13 +60,8 @@ export function useBuyerOrderDetail(orderId: string | undefined) {
     })
   }
 
-  const confirmReceived = (_orderId: string, subOrderId: string) => {
-    updateSubOrder(subOrderId, (sub) => ({
-      ...sub,
-      orderStatus: 'DELIVERED',
-      deliveredAt: new Date().toISOString(),
-    }))
-    toast.success(`Đã xác nhận nhận hàng cho đơn con ${subOrderId}`)
+  const confirmReceived = (updated: SubOrder) => {
+    updateSubOrder(updated.id, () => updated)
   }
 
   const cancelSubOrder = (

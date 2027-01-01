@@ -67,14 +67,13 @@ export function PaymentOrderSummary({
         onClick={onConfirmOrder}
         className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
       >
-        Xác nhận đặt hàng
+        Đặt hàng và thanh toán
       </button>
 
       <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
         <ShieldCheckIcon className="size-4 text-primary" />
-        <span>Bảo vệ thanh toán Escrow 48h &amp; xuất kho FEFO</span>
+        <span>Bạn có 48 giờ để khiếu nại sau khi giao hàng.</span>
       </p>
     </aside>
   )
 }
-

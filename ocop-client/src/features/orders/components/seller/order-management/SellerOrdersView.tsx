@@ -28,7 +28,8 @@ export function SellerOrdersView() {
     handleRejectOrder,
   } = useSellerOrders()
 
-  const [detailOrder, setDetailOrder] = useState<SubOrder | null>(null)
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const detailOrder = orders.find((order) => order.id === detailId) ?? null
   const [rejectTarget, setRejectTarget] = useState<SubOrder | null>(null)
 
   return (
@@ -52,7 +53,7 @@ export function SellerOrdersView() {
             limit={limit}
             total={total}
             onPageChange={setPage}
-            onViewDetail={setDetailOrder}
+            onViewDetail={(order) => setDetailId(order.id)}
             onConfirm={(order) => void handleConfirmOrder(order.id)}
             onOpenReject={setRejectTarget}
           />
@@ -64,7 +65,7 @@ export function SellerOrdersView() {
         isProcessing={
           detailOrder ? processingIds.includes(detailOrder.id) : false
         }
-        onClose={() => setDetailOrder(null)}
+        onClose={() => setDetailId(null)}
         onConfirm={(order) => handleConfirmOrder(order.id)}
         onOpenReject={setRejectTarget}
       />
@@ -80,4 +81,3 @@ export function SellerOrdersView() {
     </div>
   )
 }
-

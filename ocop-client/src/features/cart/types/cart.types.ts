@@ -1,10 +1,7 @@
 // Khớp 100% các schema Cart trong ocop-server/docs/openapi.yaml
 
 export type CartItemUnavailableReason =
-  | 'PRODUCT_UNAVAILABLE'
-  | 'COOPERATIVE_SUSPENDED'
-  | 'OUT_OF_STOCK'
-  | 'BELOW_MOQ'
+  'PRODUCT_UNAVAILABLE' | 'COOPERATIVE_SUSPENDED' | 'OUT_OF_STOCK' | 'BELOW_MOQ'
 
 export interface CartWholesaleTier {
   minQuantity: number
@@ -53,21 +50,9 @@ export interface UpdateCartItemPayload {
   quantity: number
 }
 
-// Các phương thức thanh toán khả dụng ở bước thanh toán
-export type PaymentMethodId = 'BANK_TRANSFER_ESCROW' | 'COD' | 'E_WALLET'
-
-export interface PaymentMethodOption {
-  id: PaymentMethodId
-  title: string
-  description: string
-  badge?: string
-}
-
 export interface CheckoutReceiverForm {
   receiverName: string
   receiverPhone: string
-  shippingAddress: string
-  provinceCode: string
   note: string
 }
 
@@ -75,4 +60,3 @@ export interface CheckoutRouteState {
   cart?: CartResponse
   selectedIds?: string[]
 }
-

@@ -1,10 +1,7 @@
-import {
-  BadRequestException,
-  ConflictException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants.js';
 import { Reflector } from '@nestjs/core';
+import { validateSync } from 'class-validator';
 import type { DataSource } from 'typeorm';
 import { ROLES_KEY } from '../../../common/decorators/roles.decorator.js';
 import {
@@ -29,13 +26,13 @@ import { CreateOrderUseCase } from '../../orders/use-cases/create-order.use-case
 import { Cooperative } from '../../users/entities/cooperative.entity.js';
 import { PaymentWebhooksController } from '../controllers/payment-webhooks.controller.js';
 import { PaymentsController } from '../controllers/payments.controller.js';
+import { CreateOrderPaymentDto } from '../dto/create-order-payment.dto.js';
 import { Payment } from '../entities/payment.entity.js';
 import { Refund } from '../entities/refund.entity.js';
 import { SplitLedger } from '../entities/split-ledger.entity.js';
 import { WalletTransaction } from '../entities/wallet-transaction.entity.js';
 import type { PaymentGatewayRegistry } from '../gateways/payment-gateway.registry.js';
 import { PaymentsCommandRepository } from '../repositories/payments-command.repository.js';
-import { HandleVietQrWebhookUseCase } from './handle-vietqr-webhook.use-case.js';
 import { HandleVnpayIpnUseCase } from './handle-vnpay-ipn.use-case.js';
 
 function createChainQb(resultList: unknown[]) {
@@ -60,6 +57,14 @@ describe('Payment Week 2 Chặng 2 (Pay-First, Webhook/IPN, SplitLedger & #15/#1
     expect(
       reflector.get<unknown[]>(GUARDS_METADATA, PaymentWebhooksController),
     ).toBeUndefined();
+  });
+
+  it('POST /api/v1/orders/:orderId/payments chỉ chấp nhận VNPAY', () => {
+    expect(Object.values(PaymentMethod)).toEqual(['VNPAY']);
+    const dto = new CreateOrderPaymentDto();
+    expect(validateSync(dto)).toHaveLength(1);
+    expect(validateSync(Object.assign(dto, { method: 'UNSUPPORTED' }))).toHaveLength(1);
+    expect(validateSync(Object.assign(dto, { method: 'VNPAY' }))).toHaveLength(0);
   });
 
   it('CreateOrderUseCase (#15): chặn 400 INVALID_VAT_INFO khi requireVatInvoice=true mà thiếu thông tin VAT', async () => {
@@ -97,7 +102,7 @@ describe('Payment Week 2 Chặng 2 (Pay-First, Webhook/IPN, SplitLedger & #15/#1
     );
 
     await expect(
-      repo.createPaymentAttempt('buyer-1', 'ord-1', PaymentMethod.VIETQR),
+      repo.createPaymentAttempt('buyer-1', 'ord-1', PaymentMethod.VNPAY),
     ).rejects.toThrow(ConflictException);
   });
 
@@ -274,7 +279,7 @@ describe('Payment Week 2 Chặng 2 (Pay-First, Webhook/IPN, SplitLedger & #15/#1
     });
   });
 
-  it('HandleVnpayIpnUseCase & HandleVietQrWebhookUseCase: kiểm tra mã RspCode chuẩn VNPay và 401 khi sai chữ ký VietQR', async () => {
+  it('HandleVnpayIpnUseCase: trả mã 97 khi chữ ký VNPay không hợp lệ', async () => {
     const vnpayUseCase = new HandleVnpayIpnUseCase(
       {
         getProvider: () => ({
@@ -287,26 +292,6 @@ describe('Payment Week 2 Chặng 2 (Pay-First, Webhook/IPN, SplitLedger & #15/#1
       RspCode: '97',
       Message: 'Invalid signature',
     });
-
-    const vietqrUseCase = new HandleVietQrWebhookUseCase(
-      {
-        getProvider: () => ({
-          verifyWebhook: () => ({ isValidSignature: false }),
-        }),
-      } as unknown as PaymentGatewayRegistry,
-      {} as PaymentsCommandRepository,
-    );
-    await expect(
-      vietqrUseCase.execute(
-        {
-          txnRef: 'TXN-1',
-          amount: 100_000,
-          gatewayTxnNo: 'GW-1',
-          status: 'PAID',
-        },
-        {},
-      ),
-    ).rejects.toThrow(UnauthorizedException);
   });
 
   it('#19 confirmSubOrderWithLock: chặn 409 PAYMENT_REQUIRED khi đơn tổng chưa PAID; set shipDeadlineAt 72h cho CONSOLIDATED_ROUTE khi đã PAID', async () => {

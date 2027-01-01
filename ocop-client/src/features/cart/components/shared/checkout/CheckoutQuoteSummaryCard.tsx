@@ -50,9 +50,6 @@ export function CheckoutQuoteSummaryCard({
         <h2 className="text-base font-semibold text-foreground">
           Tách đơn theo HTX ({quote.subOrders.length})
         </h2>
-        <span className="text-xs text-muted-foreground">
-          Mã báo giá: {quote.quoteId}
-        </span>
       </div>
 
       <div className="space-y-2.5">{subOrderRows}</div>
@@ -89,9 +86,8 @@ export function CheckoutQuoteSummaryCard({
 
       <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
         <ShieldCheckIcon className="size-4 text-primary" />
-        <span>Bảo vệ thanh toán Escrow 48h &amp; xuất kho FEFO</span>
+        <span>Bạn có 48 giờ để khiếu nại sau khi giao hàng.</span>
       </p>
     </aside>
   )
 }
-

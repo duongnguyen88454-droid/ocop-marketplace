@@ -5,7 +5,6 @@ import type { MasterOrder } from '@/features/orders/types/order.types'
 
 interface CartStepConfirmedProps {
   order: MasterOrder
-  onBackToCart: () => void
 }
 
 function formatPriceVnd(amount: number) {
@@ -13,10 +12,7 @@ function formatPriceVnd(amount: number) {
 }
 
 // Bước 3: Xác nhận đặt hàng thành công kèm tóm tắt các đơn con đã tách theo HTX
-export function CartStepConfirmed({
-  order,
-  onBackToCart,
-}: CartStepConfirmedProps) {
+export function CartStepConfirmed({ order }: CartStepConfirmedProps) {
   const reduce = !!useReducedMotion()
   const subOrders = order.subOrders ?? []
 
@@ -72,13 +68,15 @@ export function CartStepConfirmed({
       </svg>
 
       <h2 className="text-2xl font-bold tracking-tight text-foreground">
-        Đặt hàng sỉ thành công!
+        Thanh toán thành công!
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
         Đơn hàng tổng{' '}
-        <strong className="font-semibold text-foreground">{order.id}</strong> đã
-        được ghi nhận và tách tự động tới {subOrders.length} Hợp tác xã để xác
-        nhận xuất kho.
+        <strong className="font-semibold text-foreground">
+          {order.orderCode}
+        </strong>{' '}
+        đã được ghi nhận và tách tự động tới {subOrders.length} Hợp tác xã để
+        xác nhận xuất kho.
       </p>
 
       <div className="mt-6 rounded-xl bg-muted/60 p-5">
@@ -103,15 +101,13 @@ export function CartStepConfirmed({
         >
           Tiếp tục mua sắm
         </Link>
-        <button
-          type="button"
-          onClick={onBackToCart}
+        <Link
+          to={'/orders/' + order.id}
           className="inline-flex h-10 cursor-pointer items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
         >
-          Quay lại giỏ hàng
-        </button>
+          Xem đơn hàng
+        </Link>
       </div>
     </div>
   )
 }
-

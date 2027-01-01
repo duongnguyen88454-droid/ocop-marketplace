@@ -33,6 +33,7 @@ export function BuyerOrdersMobile() {
 
   const table = useReactTable({
     data: filteredOrders,
+    autoResetPageIndex: false,
     columns: buyerOrderColumns,
     getRowId: (order) => order.id,
     state: { sorting },
@@ -58,8 +59,14 @@ export function BuyerOrdersMobile() {
               statusFilter={statusFilter}
               statusCounts={statusCounts}
               keyword={keyword}
-              onStatusChange={setStatusFilter}
-              onKeywordChange={setKeyword}
+              onStatusChange={(status) => {
+                table.setPageIndex(0)
+                setStatusFilter(status)
+              }}
+              onKeywordChange={(value) => {
+                table.setPageIndex(0)
+                setKeyword(value)
+              }}
             />
           }
           emptyState={

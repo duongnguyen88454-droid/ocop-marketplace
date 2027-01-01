@@ -257,7 +257,7 @@ describe('Chặng 3: Fulfillment (#21/#22/confirm-receipt), Ví HTX & 4 Cronjobs
     const stalePayment = {
       id: 'pay-exp',
       orderId: 'ord-exp',
-      method: PaymentMethod.VIETQR,
+      method: PaymentMethod.VNPAY,
       txnRef: 'TXN-EXP',
       amount: 500_000,
       status: PaymentAttemptStatus.PENDING,

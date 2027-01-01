@@ -33,7 +33,7 @@ export function useAdminCollectionsList() {
     const load = async () => {
       setIsLoading(true)
       try {
-        const res = await getAdminCollections({ page: 1, limit: 100 })
+        const res = await getAdminCollections({ page: 1, limit: 50 })
         if (!cancelled) {
           setAllCollections(res.items)
         }

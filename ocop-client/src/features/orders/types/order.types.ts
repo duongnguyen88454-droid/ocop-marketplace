@@ -1,25 +1,13 @@
 // Khớp 100% các schema Checkout, MasterOrder, SubOrder trong ocop-server (order.interface.ts & openapi.yaml)
 
 export type SubOrderStatus =
-  | 'PENDING'
-  | 'CONFIRMED'
-  | 'SHIPPING'
-  | 'DELIVERED'
-  | 'CANCELLED'
-  | 'RETURNED'
+  'PENDING' | 'CONFIRMED' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED' | 'RETURNED'
 
 export type ShippingMethod =
-  | 'STANDARD_3PL'
-  | 'LOCAL_EXPRESS'
-  | 'CONSOLIDATED_ROUTE'
+  'STANDARD_3PL' | 'LOCAL_EXPRESS' | 'CONSOLIDATED_ROUTE'
 
 export type OrderPaymentStatus =
-  | 'UNPAID'
-  | 'PENDING'
-  | 'PAID'
-  | 'FAILED'
-  | 'REFUNDED'
-  | 'PARTIALLY_REFUNDED'
+  'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'PARTIALLY_REFUNDED'
 
 export type DistanceSource = 'HAVERSINE_ESTIMATED'
 
@@ -98,6 +86,8 @@ export interface SubOrder {
   trackingCode: string | null
   rejectReason: string | null
   deliveredAt: string | null
+  simulatedDeliveryAt: string | null
+  buyerConfirmedAt: string | null
   createdAt: string
   items: SubOrderItem[]
 }

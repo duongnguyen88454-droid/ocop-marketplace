@@ -15,7 +15,6 @@ export interface CreateGatewayPaymentInput {
 
 export interface CreateGatewayPaymentResult {
   paymentUrl: string;
-  qrPayload: Record<string, unknown> | null;
 }
 
 export interface VerifyWebhookResult {
@@ -35,7 +34,7 @@ export interface GatewayQueryStatusResult {
 }
 
 /**
- * Interface chuẩn Provider Pattern cho các cổng thanh toán (VietQR động, VNPay Sandbox).
+ * Interface chuẩn Provider Pattern cho cổng thanh toán VNPay Sandbox.
  * Thiết kế đồng bộ với mẫu `IDistanceProvider` ở module `shipping/`.
  */
 export interface IPaymentGatewayProvider {
@@ -43,10 +42,7 @@ export interface IPaymentGatewayProvider {
   createPayment(
     input: CreateGatewayPaymentInput,
   ): Promise<CreateGatewayPaymentResult> | CreateGatewayPaymentResult;
-  verifyWebhook(
-    payload: Record<string, unknown>,
-    headers?: Record<string, string | string[] | undefined>,
-  ): VerifyWebhookResult;
+  verifyWebhook(payload: Record<string, unknown>): VerifyWebhookResult;
   queryStatus(
     txnRef: string,
     payment?: Payment,

@@ -26,6 +26,8 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
         shippingFee: 45000,
         trackingCode: 'GHN-TN-884210',
         rejectReason: null,
+        simulatedDeliveryAt: null,
+        buyerConfirmedAt: null,
         deliveredAt: null,
         createdAt: '2026-12-25T08:15:00+07:00',
         items: [
@@ -60,6 +62,8 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
         shippingFee: 45000,
         trackingCode: null,
         rejectReason: null,
+        simulatedDeliveryAt: null,
+        buyerConfirmedAt: null,
         deliveredAt: null,
         createdAt: '2026-12-25T08:15:00+07:00',
         items: [
@@ -100,6 +104,8 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
         shippingFee: 85000,
         trackingCode: 'COLD-LD-HCM-1227',
         rejectReason: null,
+        simulatedDeliveryAt: null,
+        buyerConfirmedAt: null,
         deliveredAt: null,
         createdAt: '2026-12-22T14:40:00+07:00',
         items: [
@@ -140,6 +146,8 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
         shippingFee: 35000,
         trackingCode: 'EXP-LD-449012',
         rejectReason: null,
+        simulatedDeliveryAt: null,
+        buyerConfirmedAt: null,
         deliveredAt: '2026-12-20T16:20:00+07:00',
         createdAt: '2026-12-18T10:05:00+07:00',
         items: [
@@ -180,6 +188,8 @@ export const MOCK_BUYER_ORDERS: MasterOrder[] = [
         shippingFee: 45000,
         trackingCode: null,
         rejectReason: 'Người mua thay đổi số lượng đặt sỉ sang lô mới',
+        simulatedDeliveryAt: null,
+        buyerConfirmedAt: null,
         deliveredAt: null,
         createdAt: '2026-12-14T19:30:00+07:00',
         items: [

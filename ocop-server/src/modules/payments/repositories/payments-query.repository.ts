@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { WalletTransactionType } from '../../../common/enums/index.js';
+import { PaymentMethod, WalletTransactionType } from '../../../common/enums/index.js';
 import { Order } from '../../orders/entities/order.entity.js';
 import { Cooperative } from '../../users/entities/cooperative.entity.js';
 import type { ListAdminRefundsQueryDto } from '../dto/list-admin-refunds.query.dto.js';
@@ -75,7 +75,7 @@ export class PaymentsQueryRepository {
     }
 
     const latestPayment = await this.paymentRepo.findOne({
-      where: { orderId },
+      where: { orderId, method: PaymentMethod.VNPAY },
       order: { createdAt: 'DESC' },
     });
 
@@ -92,7 +92,6 @@ export class PaymentsQueryRepository {
             status: latestPayment.status,
             amount: latestPayment.amount,
             paymentUrl: latestPayment.paymentUrl,
-            qrPayload: latestPayment.qrPayload,
             expiresAt: latestPayment.expiresAt,
             paidAt: latestPayment.paidAt,
             createdAt: latestPayment.createdAt,
@@ -146,7 +145,8 @@ export class PaymentsQueryRepository {
       qb.andWhere('tx.entryType = :entryType', { entryType: query.entryType });
     }
 
-    qb.orderBy('tx.createdAt', 'DESC')
+    // Hai bút toán giải ngân có thể cùng thời điểm, dùng ID để phân trang ổn định.
+    qb.orderBy({ 'tx.createdAt': 'DESC', 'tx.id': 'DESC' })
       .skip((page - 1) * limit)
       .take(limit);
 

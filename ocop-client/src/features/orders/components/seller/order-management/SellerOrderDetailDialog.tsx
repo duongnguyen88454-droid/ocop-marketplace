@@ -18,6 +18,7 @@ import {
   SUB_ORDER_STATUS_META,
 } from '../../../utils/orderStatusConfig'
 import { SubOrderItemRow } from '../../shared/SubOrderItemRow'
+import { DeliveryCountdown } from '../../shared/DeliveryCountdown'
 
 interface SellerOrderDetailDialogProps {
   order: SubOrder | null
@@ -67,6 +68,7 @@ export function SellerOrderDetailDialog({
                 <p className={`mt-0.5 font-medium ${statusMeta.textClassName}`}>
                   {statusMeta.label}
                 </p>
+                <DeliveryCountdown deadline={order.simulatedDeliveryAt} />
               </div>
 
               <div>

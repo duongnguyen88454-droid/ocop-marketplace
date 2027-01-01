@@ -17,12 +17,14 @@ import {
   SUB_ORDER_STATUS_META,
 } from '../../../utils/orderStatusConfig'
 import { SubOrderItemRow } from '../../shared/SubOrderItemRow'
+import { DeliveryCountdown } from '../../shared/DeliveryCountdown'
+import { ConfirmReceiptDialog } from './ConfirmReceiptDialog'
 import { SubOrderStepper } from './SubOrderStepper'
 
 interface SubOrderCardProps {
   orderId: string
   subOrder: SubOrder
-  onConfirmReceived: (orderId: string, subOrderId: string) => void
+  onConfirmReceived: (updated: SubOrder) => void
   onRequestCancel: (orderId: string, subOrder: SubOrder) => void
 }
 
@@ -76,6 +78,7 @@ export function SubOrderCard({
       </div>
 
       <SubOrderStepper status={subOrder.orderStatus} />
+      <DeliveryCountdown deadline={subOrder.simulatedDeliveryAt} />
 
       <ul className="list-none space-y-1">{itemRows}</ul>
 
@@ -120,16 +123,17 @@ export function SubOrderCard({
             </button>
           )}
 
-          {subOrder.orderStatus === 'SHIPPING' && (
-            <button
-              type="button"
-              onClick={() => onConfirmReceived(orderId, subOrder.id)}
-              className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-            >
-              <CheckCircle2Icon className="size-3.5" />
-              <span>Đã nhận được hàng</span>
-            </button>
-          )}
+          {subOrder.orderStatus === 'DELIVERED' &&
+            (subOrder.buyerConfirmedAt ? (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                <CheckCircle2Icon className="size-4" /> Đã xác nhận nhận hàng
+              </span>
+            ) : (
+              <ConfirmReceiptDialog
+                order={subOrder}
+                onConfirmed={onConfirmReceived}
+              />
+            ))}
         </div>
       </div>
     </section>

@@ -1,14 +1,16 @@
-import { ProvinceSelect } from '@/components/common'
+import { MapPinIcon } from 'lucide-react'
 
 import type { CheckoutReceiverForm } from '../../../types/cart.types'
 
 interface CheckoutReceiverFormCardProps {
+  shippingAddress: string
   form: CheckoutReceiverForm
   onFormChange: (next: CheckoutReceiverForm) => void
 }
 
 // Khối nhập thông tin người nhận & địa chỉ giao hàng ở bước Checkout
 export function CheckoutReceiverFormCard({
+  shippingAddress,
   form,
   onFormChange,
 }: CheckoutReceiverFormCardProps) {
@@ -49,31 +51,19 @@ export function CheckoutReceiverFormCard({
         </label>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="block space-y-1.5">
-          <span className="text-xs font-medium text-muted-foreground">
-            Tỉnh / Thành phố *
-          </span>
-          <ProvinceSelect
-            value={form.provinceCode}
-            onChange={setField('provinceCode')}
-            placeholder="Chọn tỉnh / thành phố"
-            className="h-10 rounded-xl bg-background"
-          />
+      <div className="flex items-start gap-3 rounded-xl bg-background p-4">
+        <MapPinIcon
+          aria-hidden="true"
+          className="mt-0.5 size-5 shrink-0 text-primary"
+        />
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-muted-foreground">
+            Địa chỉ giao hàng của doanh nghiệp
+          </p>
+          <p className="mt-1 text-sm leading-6 font-medium wrap-anywhere">
+            {shippingAddress || 'Chưa có địa chỉ giao hàng'}
+          </p>
         </div>
-
-        <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-muted-foreground">
-            Địa chỉ giao hàng chi tiết *
-          </span>
-          <input
-            type="text"
-            value={form.shippingAddress}
-            onChange={(e) => setField('shippingAddress')(e.target.value)}
-            placeholder="Số nhà, đường, phường/xã..."
-            className="h-10 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-          />
-        </label>
       </div>
 
       <label className="block space-y-1.5">
@@ -91,4 +81,3 @@ export function CheckoutReceiverFormCard({
     </div>
   )
 }
-

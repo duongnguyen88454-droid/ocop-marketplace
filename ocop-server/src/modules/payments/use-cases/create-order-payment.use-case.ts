@@ -4,7 +4,7 @@ import type { CreateOrderPaymentResponse } from '../interfaces/payment.interface
 import { PaymentsCommandRepository } from '../repositories/payments-command.repository.js';
 
 /**
- * Use Case: Buyer tạo liên kết/QR thanh toán trả trước cho đơn tổng (`POST /api/v1/orders/:orderId/payments`).
+ * Use Case: Buyer tạo liên kết thanh toán VNPay trả trước cho đơn tổng (`POST /api/v1/orders/:orderId/payments`).
  */
 @Injectable()
 export class CreateOrderPaymentUseCase {

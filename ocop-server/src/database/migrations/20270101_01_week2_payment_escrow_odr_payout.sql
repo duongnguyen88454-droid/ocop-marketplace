@@ -8,7 +8,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- 1. Khởi tạo các PostgreSQL ENUM mới (idempotent)
 DO $$ BEGIN
-  CREATE TYPE "payments_method_enum" AS ENUM ('VIETQR', 'VNPAY');
+  CREATE TYPE "payments_method_enum" AS ENUM ('VNPAY');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
@@ -111,7 +111,6 @@ CREATE TABLE IF NOT EXISTS "payments" (
   "amount" BIGINT NOT NULL,
   "status" "payments_status_enum" NOT NULL DEFAULT 'PENDING',
   "payment_url" TEXT NULL,
-  "qr_payload" JSONB NULL,
   "raw_callback" JSONB NULL,
   "expires_at" TIMESTAMPTZ NOT NULL,
   "paid_at" TIMESTAMPTZ NULL,

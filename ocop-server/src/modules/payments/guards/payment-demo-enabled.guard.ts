@@ -7,7 +7,7 @@ import {
 import paymentConfig, { type PaymentConfig } from '../../../config/payment.config.js';
 
 /**
- * Guard khóa các endpoint giả lập thanh toán / tua nhanh Escrow sau biến môi trường `ENABLE_PAYMENT_DEMO_TOOLS=true`.
+ * Guard khóa các endpoint chạy cron và tua nhanh Escrow sau biến môi trường `ENABLE_PAYMENT_DEMO_TOOLS=true`.
  */
 @Injectable()
 export class PaymentDemoEnabledGuard implements CanActivate {

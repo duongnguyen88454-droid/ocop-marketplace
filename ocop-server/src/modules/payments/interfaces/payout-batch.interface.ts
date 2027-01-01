@@ -67,13 +67,6 @@ export interface GeneratePayoutBatchesResponse {
   skipped: SkippedPayoutCoopItem[];
 }
 
-export interface DemoSimulatePaidResponse {
-  orderId: string;
-  txnRef: string;
-  outcomeKind: string;
-  message: string;
-}
-
 export interface DemoFastForwardEscrowResponse {
   subOrderId: string;
   escrowStatus: EscrowStatus;

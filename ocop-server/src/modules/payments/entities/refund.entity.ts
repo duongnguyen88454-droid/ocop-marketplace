@@ -22,7 +22,7 @@ import { Payment } from './payment.entity.js';
 
 /**
  * Entity ánh xạ bảng `refunds` (Hàng đợi phiếu hoàn tiền cho Buyer).
- * Thống nhất gom cả hoàn tiền trùng kênh và tiền về muộn sau TTL vào nguồn `OVERPAYMENT`.
+ * Thống nhất gom cả hoàn tiền do thanh toán trùng và tiền về muộn sau TTL vào nguồn `OVERPAYMENT`.
  */
 @Entity('refunds')
 @Check('chk_refunds_amount_positive', '"amount" > 0')

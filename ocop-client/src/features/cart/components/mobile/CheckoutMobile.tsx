@@ -6,7 +6,6 @@ import { useCheckoutFlow } from '../../hooks/useCheckoutFlow'
 import {
   CartProgressHeader,
   CartStepCheckout,
-  CartStepConfirmed,
   CartStepPayment,
 } from '../shared'
 
@@ -19,10 +18,8 @@ export function CheckoutMobile() {
     isLoadingQuote,
     quoteError,
     receiverForm,
-    paymentMethod,
-    createdOrder,
+    isSubmitting,
     setReceiverForm,
-    setPaymentMethod,
     goBackToCart,
     goToPayment,
     goBackToShipping,
@@ -64,45 +61,47 @@ export function CheckoutMobile() {
 
   return (
     <div className="mx-auto w-full max-w-lg space-y-4 px-3 py-3">
-      <CartProgressHeader stepper={stepper} />
+      <CartProgressHeader stepper={stepper} locked={isSubmitting} />
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentStepId}
-          initial={reduce ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduce ? undefined : { opacity: 0, y: -10 }}
-          transition={transition}
-        >
-          {currentStepId === 'shipping' && (
-            <CartStepCheckout
-              quote={quote}
-              form={receiverForm}
-              onFormChange={setReceiverForm}
-              onBackToCart={goBackToCart}
-              onSubmitOrder={goToPayment}
-            />
-          )}
+      <fieldset
+        disabled={isSubmitting}
+        aria-busy={isSubmitting}
+        className="min-w-0"
+      >
+        {isSubmitting && (
+          <p role="status" className="mb-3 text-center text-sm text-primary">
+            Đang tạo đơn và phiên thanh toán…
+          </p>
+        )}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentStepId}
+            initial={reduce ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? undefined : { opacity: 0, y: -10 }}
+            transition={transition}
+          >
+            {currentStepId === 'shipping' && (
+              <CartStepCheckout
+                quote={quote}
+                form={receiverForm}
+                onFormChange={setReceiverForm}
+                onBackToCart={goBackToCart}
+                onSubmitOrder={goToPayment}
+              />
+            )}
 
-          {currentStepId === 'payment' && (
-            <CartStepPayment
-              quote={quote}
-              form={receiverForm}
-              paymentMethod={paymentMethod}
-              onPaymentMethodChange={setPaymentMethod}
-              onBackToShipping={goBackToShipping}
-              onConfirmOrder={submitOrder}
-            />
-          )}
-
-          {currentStepId === 'confirmed' && createdOrder && (
-            <CartStepConfirmed
-              order={createdOrder}
-              onBackToCart={goBackToCart}
-            />
-          )}
-        </motion.div>
-      </AnimatePresence>
+            {currentStepId === 'payment' && (
+              <CartStepPayment
+                quote={quote}
+                form={receiverForm}
+                onBackToShipping={goBackToShipping}
+                onConfirmOrder={submitOrder}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </fieldset>
     </div>
   )
 }
