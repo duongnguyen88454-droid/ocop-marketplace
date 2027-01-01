@@ -14,7 +14,17 @@ export const TRAFFIC_EVENT_TYPES = [
   'SEARCH',
 ] as const;
 
-export type TrafficEventType = (typeof TRAFFIC_EVENT_TYPES)[number];
+export const INTERNAL_SECURITY_EVENT_TYPES = [
+  'LOGIN_SUCCESS',
+  'LOGIN_FAILED',
+] as const;
+
+export type PublicTrafficEventType = (typeof TRAFFIC_EVENT_TYPES)[number];
+export type InternalSecurityEventType =
+  (typeof INTERNAL_SECURITY_EVENT_TYPES)[number];
+export type TrafficEventType =
+  | PublicTrafficEventType
+  | InternalSecurityEventType;
 
 export const TRAFFIC_DEVICE_TYPES = ['DESKTOP', 'MOBILE'] as const;
 

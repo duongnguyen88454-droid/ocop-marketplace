@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
+import { AnalyticsModule } from '../analytics/analytics.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthToken } from './entities/auth-token.entity.js';
@@ -19,6 +20,7 @@ import { RegisterHtxUseCase } from './use-cases/register-htx.use-case.js';
   imports: [
     JwtModule.register({}),
     TypeOrmModule.forFeature([AuthToken]),
+    forwardRef(() => AnalyticsModule),
     // Khớp forwardRef với UsersModule để tránh vòng phụ thuộc khi inject JwtAuthGuard ở AdminUsersController
     forwardRef(() => UsersModule),
   ],

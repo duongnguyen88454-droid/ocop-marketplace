@@ -1,10 +1,12 @@
 import {
   ForbiddenException,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import { AccountStatus } from '../../../common/enums/index.js';
+import { AnalyticsBufferService } from '../../analytics/services/analytics-buffer.service.js';
 import type { User } from '../../users/entities/user.entity.js';
 import { toAuthUserResponse } from '../../users/mappers/user.mapper.js';
 import { UsersQueryRepository } from '../../users/repositories/users-query.repository.js';
@@ -19,6 +21,8 @@ export class LoginUseCase {
     private readonly usersQueryRepository: UsersQueryRepository,
     private readonly authTokenRepository: AuthTokenRepository,
     private readonly tokenService: TokenService,
+    @Optional()
+    private readonly analyticsBuffer?: AnalyticsBufferService,
   ) {}
 
   async execute(dto: LoginDto, meta: LoginMeta = {}): Promise<LoginResult> {
@@ -26,6 +30,8 @@ export class LoginUseCase {
     const user = await this.validateCredentialsAndStatus(
       foundUser,
       dto.password,
+      dto.email,
+      meta,
     );
 
     const [accessToken, refreshToken] = await Promise.all([
@@ -47,6 +53,15 @@ export class LoginUseCase {
       ipAddress: meta.ipAddress ?? null,
     });
 
+    this.analyticsBuffer?.trackSecurityEvent({
+      eventType: 'LOGIN_SUCCESS',
+      email: user.email,
+      userId: user.id,
+      ipAddress: meta.ipAddress ?? null,
+      userAgent: meta.userAgent ?? null,
+      reason: 'OK',
+    });
+
     return {
       refreshToken,
       tokenResponse: {
@@ -61,8 +76,18 @@ export class LoginUseCase {
   private async validateCredentialsAndStatus(
     user: User | null,
     plainPassword: string,
+    attemptEmail: string,
+    meta: LoginMeta,
   ): Promise<User> {
     if (!user || !(await bcrypt.compare(plainPassword, user.passwordHash))) {
+      this.analyticsBuffer?.trackSecurityEvent({
+        eventType: 'LOGIN_FAILED',
+        email: attemptEmail,
+        userId: user?.id ?? null,
+        ipAddress: meta.ipAddress ?? null,
+        userAgent: meta.userAgent ?? null,
+        reason: 'INVALID_CREDENTIALS',
+      });
       throw new UnauthorizedException({
         code: 'INVALID_CREDENTIALS',
         message: 'Email hoặc mật khẩu không đúng',
@@ -70,6 +95,14 @@ export class LoginUseCase {
     }
 
     if (user.accountStatus === AccountStatus.INACTIVE) {
+      this.analyticsBuffer?.trackSecurityEvent({
+        eventType: 'LOGIN_FAILED',
+        email: user.email,
+        userId: user.id,
+        ipAddress: meta.ipAddress ?? null,
+        userAgent: meta.userAgent ?? null,
+        reason: 'ACCOUNT_INACTIVE',
+      });
       throw new ForbiddenException({
         code: 'ACCOUNT_INACTIVE',
         message: 'Tài khoản chưa được kích hoạt hoặc đang chờ xét duyệt',
@@ -77,6 +110,14 @@ export class LoginUseCase {
     }
 
     if (user.accountStatus !== AccountStatus.ACTIVE) {
+      this.analyticsBuffer?.trackSecurityEvent({
+        eventType: 'LOGIN_FAILED',
+        email: user.email,
+        userId: user.id,
+        ipAddress: meta.ipAddress ?? null,
+        userAgent: meta.userAgent ?? null,
+        reason: 'ACCOUNT_SUSPENDED',
+      });
       throw new ForbiddenException({
         code: 'ACCOUNT_SUSPENDED',
         message: 'Tài khoản đã bị khóa',
