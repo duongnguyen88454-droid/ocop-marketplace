@@ -34,6 +34,10 @@ export class SubOrder {
   @Column({ name: 'coop_id', type: 'uuid' })
   coopId: string;
 
+  @Index('idx_sub_orders_status_confirm_deadline', [
+    'orderStatus',
+    'confirmDeadlineAt',
+  ])
   @Column({
     name: 'order_status',
     type: 'enum',
@@ -66,6 +70,23 @@ export class SubOrder {
 
   @Column({ name: 'delivered_at', type: 'timestamptz', nullable: true })
   deliveredAt: Date | null;
+
+  // Mốc thời gian SLA Tuần 2: 24h HTX xác nhận đơn (auto-cancel) & 48h cảnh báo giao hàng
+  @Column({ name: 'confirmed_at', type: 'timestamptz', nullable: true })
+  confirmedAt: Date | null;
+
+  @Column({ name: 'confirm_deadline_at', type: 'timestamptz', nullable: true })
+  confirmDeadlineAt: Date | null;
+
+  @Column({ name: 'shipped_at', type: 'timestamptz', nullable: true })
+  shippedAt: Date | null;
+
+  @Column({ name: 'ship_deadline_at', type: 'timestamptz', nullable: true })
+  shipDeadlineAt: Date | null;
+
+  // Thời điểm Buyer bấm xác nhận nhận hàng sớm -> giải ngân ngay và đóng cửa sổ khiếu nại
+  @Column({ name: 'buyer_confirmed_at', type: 'timestamptz', nullable: true })
+  buyerConfirmedAt: Date | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

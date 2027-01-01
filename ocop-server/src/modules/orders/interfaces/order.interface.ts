@@ -35,6 +35,9 @@ export interface SubOrderResponse {
   trackingCode: string | null;
   rejectReason: string | null;
   deliveredAt: Date | null;
+  confirmDeadlineAt?: Date | null;
+  shipDeadlineAt?: Date | null;
+  buyerConfirmedAt?: Date | null;
   createdAt: Date;
   items: SubOrderItemResponse[];
 }
@@ -54,6 +57,8 @@ export interface MasterOrderResponse {
   receiverPhone: string;
   shippingAddress: string;
   note: string | null;
+  paymentExpiresAt?: Date | null;
+  requireVatInvoice?: boolean;
   createdAt: Date;
   subOrders: SubOrderResponse[];
 }

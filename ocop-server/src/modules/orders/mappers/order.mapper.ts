@@ -43,6 +43,9 @@ export function toSubOrderResponse(
     trackingCode: subOrder.trackingCode ?? null,
     rejectReason: subOrder.rejectReason ?? null,
     deliveredAt: subOrder.deliveredAt ?? null,
+    confirmDeadlineAt: subOrder.confirmDeadlineAt ?? null,
+    shipDeadlineAt: subOrder.shipDeadlineAt ?? null,
+    buyerConfirmedAt: subOrder.buyerConfirmedAt ?? null,
     createdAt: subOrder.createdAt,
     items,
   };
@@ -64,6 +67,8 @@ export function toMasterOrderResponse(order: Order): MasterOrderResponse {
     receiverPhone: order.receiverPhone,
     shippingAddress: order.shippingAddress,
     note: order.note ?? null,
+    paymentExpiresAt: order.paymentExpiresAt ?? null,
+    requireVatInvoice: Boolean(order.requireVatInvoice),
     createdAt: order.createdAt,
     subOrders,
   };

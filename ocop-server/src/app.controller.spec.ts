@@ -15,8 +15,8 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('should return "OCOP API IS RUNNING"', () => {
+      expect(appController.getHello()).toBe('OCOP API IS RUNNING');
     });
   });
 });

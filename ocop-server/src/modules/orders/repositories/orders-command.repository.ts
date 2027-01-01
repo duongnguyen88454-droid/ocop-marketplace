@@ -3,26 +3,41 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-import { DataSource, In, QueryFailedError } from 'typeorm';
+import { type EntityManager, DataSource, In, QueryFailedError } from 'typeorm';
 import {
   AccountStatus,
   ApprovalStatus,
+  EscrowStatus,
   OrderPaymentStatus,
+  RefundReasonType,
+  RefundStatus,
+  ShippingMethod,
   SubOrderStatus,
+  WalletBucket,
+  WalletTransactionType,
 } from '../../../common/enums/index.js';
 import { getTodayVnDateString } from '../../../common/utils/vn-date.util.js';
 import { resolveWholesalePricing } from '../../../common/utils/wholesale-price.util.js';
+import paymentConfig, {
+  type PaymentConfig,
+} from '../../../config/payment.config.js';
 import { ProductBatch } from '../../batches/entities/product-batch.entity.js';
 import { CartItem } from '../../cart/entities/cart-item.entity.js';
 import { Cart } from '../../cart/entities/cart.entity.js';
 import { OcopCertificate } from '../../certificates/entities/ocop-certificate.entity.js';
+import { Refund } from '../../payments/entities/refund.entity.js';
+import { SplitLedger } from '../../payments/entities/split-ledger.entity.js';
+import { WalletTransaction } from '../../payments/entities/wallet-transaction.entity.js';
+import { releaseEscrowInsideTx } from '../../payments/utils/escrow-ledger.helper.js';
 import { Product } from '../../products/entities/product.entity.js';
 import { WholesaleTier } from '../../products/entities/wholesale-tier.entity.js';
 import { BuyerBusiness } from '../../users/entities/buyer-business.entity.js';
+import { Cooperative } from '../../users/entities/cooperative.entity.js';
 import type { CheckoutPreviewDto } from '../dto/checkout-preview.dto.js';
 import type { CreateOrderDto } from '../dto/create-order.dto.js';
 import { CheckoutQuote } from '../entities/checkout-quote.entity.js';
@@ -40,6 +55,8 @@ import { ShippingCalculator } from '../shipping/shipping.calculator.js';
 import { OrdersQueryRepository } from './orders-query.repository.js';
 
 const QUOTE_TTL_MS = 10 * 60 * 1000;
+// Tuyến xe lạnh cố định gom chuyến theo lịch tuần -> nới hạn cảnh báo giao lên 72h thay vì 48h
+const CONSOLIDATED_ROUTE_SHIP_ALERT_HOURS = 72;
 
 interface RawBatchStockRow {
   productId: string;
@@ -89,14 +106,37 @@ function generateOrderCode(todayVn: string): string {
 @Injectable()
 export class OrdersCommandRepository {
   private readonly shippingCalculator: ShippingCalculator;
+  private readonly paymentCfg: PaymentConfig;
 
   constructor(
     private readonly dataSource: DataSource,
     private readonly ordersQueryRepository: OrdersQueryRepository,
     @Optional()
     shippingCalculator?: ShippingCalculator,
+    @Optional()
+    @Inject(paymentConfig.KEY)
+    paymentCfg?: PaymentConfig,
   ) {
     this.shippingCalculator = shippingCalculator ?? new ShippingCalculator();
+    this.paymentCfg = paymentCfg ?? {
+      paymentTtlMinutes: 15,
+      confirmSlaHours: 24,
+      shipAlertHours: 48,
+      escrowHoldHours: 48,
+      enableDemoTools: false,
+      vietqr: {
+        bankBin: '970415',
+        accountNo: '113366668888',
+        accountName: 'SAN TMDT OCOP B2B',
+        webhookSecret: 'dev-vietqr-webhook-secret',
+      },
+      vnpay: {
+        tmnCode: 'OCOPTEST',
+        hashSecret: 'dev-vnpay-hash-secret',
+        paymentUrl: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
+        returnUrl: 'http://localhost:5173/checkout/vnpay-return',
+      },
+    };
   }
 
   /**
@@ -661,7 +701,10 @@ export class OrdersCommandRepository {
           await manager.save(ProductBatch, Array.from(dirtyBatches));
         }
 
-        // Bước 6: Tạo MasterOrder (`UNPAID`), tách SubOrder (`PENDING`) và SubOrderItem gắn đúng `batchId`
+        // Bước 6: Tạo MasterOrder (`UNPAID` + TTL 15 phút + VAT snapshot), tách SubOrder (`PENDING`) và SubOrderItem gắn đúng `batchId`
+        const paymentExpiresAt = new Date(
+          Date.now() + this.paymentCfg.paymentTtlMinutes * 60_000,
+        );
         const orderEntity = manager.create(Order, {
           orderCode: generateOrderCode(todayVn),
           buyerId,
@@ -674,6 +717,20 @@ export class OrdersCommandRepository {
           shippingFee: Math.round(snapshot.shippingFee),
           totalAmount: Math.round(snapshot.totalAmount),
           paymentStatus: OrderPaymentStatus.UNPAID,
+          paymentExpiresAt,
+          requireVatInvoice: Boolean(dto.requireVatInvoice),
+          vatCompanyName: dto.requireVatInvoice
+            ? dto.vatCompanyName?.trim() || null
+            : null,
+          vatTaxCode: dto.requireVatInvoice
+            ? dto.vatTaxCode?.trim() || null
+            : null,
+          vatAddress: dto.requireVatInvoice
+            ? dto.vatAddress?.trim() || null
+            : null,
+          vatEmail: dto.requireVatInvoice
+            ? dto.vatEmail?.trim() || null
+            : null,
         });
         const savedOrder = await manager.save(Order, orderEntity);
 
@@ -768,24 +825,45 @@ export class OrdersCommandRepository {
   /**
    * API #19: HTX xác nhận nhận đơn con (`PENDING -> CONFIRMED`).
    *
-   * Luồng hoạt động:
-   * 1. Mở Transaction và khóa độc quyền (`pessimistic_write`) dòng `sub_orders`.
-   * 2. Kiểm tra tồn tại (404), đúng HTX sở hữu (403) và đang ở trạng thái `PENDING` (khác -> 409).
-   *    (Tuần 1 cho phép xác nhận đơn `PENDING` kể cả khi `orders.payment_status = 'UNPAID'`.)
-   * 3. Chuyển `orderStatus = CONFIRMED` (KHÔNG trừ kho ở bước này vì tồn kho đã trừ khi Buyer đặt đơn).
-   * 4. Đọc lại chi tiết đơn con kèm `items` & `batchCode` trong cùng Transaction rồi trả về.
+   * Luồng hoạt động (Pay-First Tuần 2):
+   * 1. Đọc nhanh `orderId` rồi khóa theo thứ tự `Order` -> `SubOrder` để chống Deadlock.
+   * 2. Chặn `409 PAYMENT_REQUIRED` nếu `order.paymentStatus` chưa thuộc `['PAID', 'PARTIALLY_REFUNDED']`.
+   * 3. Kiểm tra đúng HTX sở hữu (403) và đang `PENDING` (khác -> 409).
+   * 4. Chuyển `orderStatus = CONFIRMED`, ghi `confirmedAt` và `shipDeadlineAt`
+   *    (48h mặc định; 72h cho tuyến gom xe lạnh `CONSOLIDATED_ROUTE`).
    */
   confirmSubOrderWithLock(
     coopId: string,
     subOrderId: string,
   ): Promise<SubOrder> {
     return this.dataSource.transaction(async (manager) => {
-      // Bước 1: Khóa dòng đơn con để ngăn xác nhận/từ chối song song
+      // Bước 1: Đọc nhanh `orderId` trước khi khóa theo đúng thứ tự chuẩn `Order -> SubOrder`
+      const subOrderMeta = await manager.findOne(SubOrder, {
+        select: { id: true, orderId: true },
+        where: { id: subOrderId },
+      });
+      if (!subOrderMeta) {
+        throw new NotFoundException({
+          code: 'SUB_ORDER_NOT_FOUND',
+          message: 'Không tìm thấy đơn hàng con',
+        });
+      }
+
+      const order = await manager.findOne(Order, {
+        where: { id: subOrderMeta.orderId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!order) {
+        throw new NotFoundException({
+          code: 'ORDER_NOT_FOUND',
+          message: 'Không tìm thấy đơn hàng tổng tương ứng',
+        });
+      }
+
       const subOrder = await manager.findOne(SubOrder, {
         where: { id: subOrderId },
         lock: { mode: 'pessimistic_write' },
       });
-
       if (!subOrder) {
         throw new NotFoundException({
           code: 'SUB_ORDER_NOT_FOUND',
@@ -800,6 +878,17 @@ export class OrdersCommandRepository {
         });
       }
 
+      // Pay-First: Chặn HTX xác nhận đơn chưa được Buyer thanh toán trước
+      if (
+        order.paymentStatus !== OrderPaymentStatus.PAID &&
+        order.paymentStatus !== OrderPaymentStatus.PARTIALLY_REFUNDED
+      ) {
+        throw new ConflictException({
+          code: 'PAYMENT_REQUIRED',
+          message: 'Đơn hàng chưa được thanh toán trước nên không thể xác nhận',
+        });
+      }
+
       if (subOrder.orderStatus !== SubOrderStatus.PENDING) {
         throw new ConflictException({
           code: 'SUB_ORDER_ALREADY_PROCESSED',
@@ -808,8 +897,21 @@ export class OrdersCommandRepository {
         });
       }
 
-      // Bước 2: Cập nhật trạng thái sang CONFIRMED (tồn kho đã được giữ chỗ từ lúc Buyer chốt đơn)
+      // Bước 2: Cập nhật CONFIRMED và đặt mốc cảnh báo bàn giao vận chuyển (48h, hoặc 72h cho CONSOLIDATED_ROUTE)
+      const now = new Date();
+      const shipAlertHours =
+        subOrder.shippingMethod === ShippingMethod.CONSOLIDATED_ROUTE
+          ? Math.max(
+              this.paymentCfg.shipAlertHours,
+              CONSOLIDATED_ROUTE_SHIP_ALERT_HOURS,
+            )
+          : this.paymentCfg.shipAlertHours;
+
       subOrder.orderStatus = SubOrderStatus.CONFIRMED;
+      subOrder.confirmedAt = now;
+      subOrder.shipDeadlineAt = new Date(
+        now.getTime() + shipAlertHours * 3_600_000,
+      );
       await manager.save(SubOrder, subOrder);
 
       // Bước 3: Nạp lại đầy đủ thông tin đơn con kèm mã đơn tổng & batchCode FEFO
@@ -829,17 +931,18 @@ export class OrdersCommandRepository {
   }
 
   /**
-   * API #20: HTX từ chối đơn con và hoàn trả tồn kho về đúng từng lô FEFO (`PENDING -> CANCELLED`).
+   * API #20: HTX từ chối đơn con (`PENDING -> CANCELLED`) + hoàn kho FEFO + hoàn tiền ví nếu đã `PAID`.
    *
-   * Luồng hoạt động:
-   * 1. Kiểm tra `reason` sau khi trim không được rỗng (400).
-   * 2. Mở Transaction và khóa dòng `sub_orders` (`pessimistic_write`).
-   * 3. Kiểm tra tồn tại (404), đúng HTX sở hữu (403) và đang `PENDING` (khác -> 409).
-   * 4. Đọc toàn bộ `sub_order_items` của đơn con, gom tổng số lượng cần hoàn theo từng `batchId`,
-   *    sắp xếp `batchIds` tăng dần trước khi khóa `product_batches` (`FOR UPDATE`) để tránh Deadlock.
-   * 5. Cộng hoàn trả `remainingQty` vào đúng từng lô đã trừ lúc đặt hàng (kể cả khi 1 sản phẩm
-   *    từng trừ qua nhiều lô FEFO).
-   * 6. Cập nhật `orderStatus = CANCELLED` (khớp enum DB) và lưu `rejectReason`.
+   * Luồng hoạt động (theo thứ tự khóa: `Order` -> `SubOrder` -> `ProductBatch` -> `SplitLedger` -> `Cooperative`):
+   * 1. Kiểm tra `reason` không rỗng (`400`).
+   * 2. Khóa `Order` và `SubOrder`, kiểm tra `404` / `403` / `409` (`PENDING`).
+   * 3. Hoàn trả đúng `remainingQty` vào từng lô `product_batches` đã trừ theo `batchIds.sort()`.
+   * 4. Nếu đơn tổng đã `PAID` hoặc `PARTIALLY_REFUNDED`:
+   *    - Khóa `split_ledgers` (`HELD`) & `cooperatives`, trừ `escrow_balance`, chuyển ledger sang `REFUNDED`,
+   *      ghi `wallet_transactions` (`ESCROW_REFUND_DEDUCT`) và tạo phiếu `refunds` (`HTX_REJECTED_AFTER_PAID`).
+   *    - Cập nhật lại `orders.payment_status` (`REFUNDED` nếu toàn bộ đơn con đều `CANCELLED`/`RETURNED`,
+   *      ngược lại sang `PARTIALLY_REFUNDED`).
+   * 5. Giữ nguyên trạng thái `CANCELLED` (không dùng `REJECTED`) + `reject_reason`.
    */
   async rejectSubOrderWithLock(
     coopId: string,
@@ -855,12 +958,33 @@ export class OrdersCommandRepository {
     }
 
     return this.dataSource.transaction(async (manager) => {
-      // Bước 1: Khóa dòng đơn con và kiểm tra điều kiện hợp lệ
+      // Bước 1: Đọc `orderId` rồi khóa theo đúng thứ tự `Order` -> `SubOrder`
+      const subOrderMeta = await manager.findOne(SubOrder, {
+        select: { id: true, orderId: true },
+        where: { id: subOrderId },
+      });
+      if (!subOrderMeta) {
+        throw new NotFoundException({
+          code: 'SUB_ORDER_NOT_FOUND',
+          message: 'Không tìm thấy đơn hàng con',
+        });
+      }
+
+      const order = await manager.findOne(Order, {
+        where: { id: subOrderMeta.orderId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!order) {
+        throw new NotFoundException({
+          code: 'ORDER_NOT_FOUND',
+          message: 'Không tìm thấy đơn hàng tổng tương ứng',
+        });
+      }
+
       const subOrder = await manager.findOne(SubOrder, {
         where: { id: subOrderId },
         lock: { mode: 'pessimistic_write' },
       });
-
       if (!subOrder) {
         throw new NotFoundException({
           code: 'SUB_ORDER_NOT_FOUND',
@@ -883,48 +1007,17 @@ export class OrdersCommandRepository {
         });
       }
 
-      // Bước 2: Lấy các dòng sản phẩm trong đơn con và gom tổng số lượng hoàn trả theo từng batchId
-      const items = await manager.find(SubOrderItem, {
-        where: { subOrderId },
+      // Bước 2: Hoàn kho FEFO + chuyển CANCELLED + hoàn tiền Escrow nếu đã thanh toán
+      await this.cancelSubOrderAndRefundEscrowInsideTx(manager, {
+        order,
+        subOrder,
+        reason: trimmedReason,
+        refundReasonType: RefundReasonType.HTX_REJECTED_AFTER_PAID,
+        refundAdminNote: `HTX từ chối đơn sau thanh toán: ${trimmedReason}`,
+        walletNote: `Thu hồi tiền tạm giữ do HTX từ chối đơn con (${trimmedReason})`,
       });
 
-      const restoreQtyByBatchId = new Map<string, number>();
-      for (const item of items) {
-        const current = restoreQtyByBatchId.get(item.batchId) ?? 0;
-        restoreQtyByBatchId.set(item.batchId, current + item.quantity);
-      }
-
-      // Bước 3: Sắp xếp batchId tăng dần trước khi khóa dòng FOR UPDATE để triệt tiêu nguy cơ deadlock
-      const sortedBatchIds = Array.from(restoreQtyByBatchId.keys()).sort();
-      if (sortedBatchIds.length > 0) {
-        const batches = await manager
-          .createQueryBuilder(ProductBatch, 'pb')
-          .where('pb.id IN (:...batchIds)', { batchIds: sortedBatchIds })
-          .orderBy('pb.id', 'ASC')
-          .setLock('pessimistic_write')
-          .getMany();
-
-        const batchById = new Map(batches.map((b) => [b.id, b]));
-        for (const batchId of sortedBatchIds) {
-          const batch = batchById.get(batchId);
-          if (!batch) {
-            throw new NotFoundException({
-              code: 'PRODUCT_BATCH_NOT_FOUND',
-              message: `Không tìm thấy lô hàng (${batchId}) để hoàn trả tồn kho`,
-            });
-          }
-          batch.remainingQty += restoreQtyByBatchId.get(batchId) ?? 0;
-        }
-
-        await manager.save(ProductBatch, batches);
-      }
-
-      // Bước 4: Đánh dấu đơn con CANCELLED và lưu lý do từ chối để Buyer theo dõi
-      subOrder.orderStatus = SubOrderStatus.CANCELLED;
-      subOrder.rejectReason = trimmedReason;
-      await manager.save(SubOrder, subOrder);
-
-      // Bước 5: Nạp lại đầy đủ dữ liệu đơn con trả về cho HTX
+      // Bước 3: Nạp lại đầy đủ dữ liệu đơn con trả về cho HTX
       const reloaded = await this.ordersQueryRepository.findSubOrderDetailById(
         subOrderId,
         manager,
@@ -938,5 +1031,424 @@ export class OrdersCommandRepository {
 
       return reloaded;
     });
+  }
+
+  /**
+   * API #21: HTX bàn giao vận chuyển (`CONFIRMED -> SHIPPING`).
+   * Tuân thủ thứ tự khóa dòng `Order` -> `SubOrder`.
+   */
+  shipSubOrderWithLock(
+    coopId: string,
+    subOrderId: string,
+    trackingCode?: string,
+  ): Promise<SubOrder> {
+    return this.dataSource.transaction(async (manager) => {
+      const { subOrder } = await this.lockOrderAndSubOrder(manager, subOrderId);
+
+      if (subOrder.coopId !== coopId) {
+        throw new ForbiddenException({
+          code: 'SUB_ORDER_FORBIDDEN',
+          message: 'Bạn không có quyền xử lý đơn hàng con của hợp tác xã khác',
+        });
+      }
+
+      if (subOrder.orderStatus !== SubOrderStatus.CONFIRMED) {
+        throw new ConflictException({
+          code: 'SUB_ORDER_INVALID_STATUS',
+          message:
+            'Chỉ có thể bàn giao vận chuyển khi đơn con đang ở trạng thái CONFIRMED',
+        });
+      }
+
+      subOrder.orderStatus = SubOrderStatus.SHIPPING;
+      subOrder.shippedAt = new Date();
+      const trimmedTracking = trackingCode?.trim();
+      if (trimmedTracking) {
+        subOrder.trackingCode = trimmedTracking;
+      }
+      await manager.save(SubOrder, subOrder);
+
+      const reloaded = await this.ordersQueryRepository.findSubOrderDetailById(
+        subOrderId,
+        manager,
+      );
+      if (!reloaded) {
+        throw new NotFoundException({
+          code: 'SUB_ORDER_NOT_FOUND',
+          message: 'Không tìm thấy đơn hàng con sau khi cập nhật giao hàng',
+        });
+      }
+      return reloaded;
+    });
+  }
+
+  /**
+   * API #22: HTX xác nhận đã giao hàng (`SHIPPING -> DELIVERED`).
+   * - Lưu `deliveredAt = NOW()`.
+   * - Cộng atomic `products.sold_count` theo thứ tự `productId ASC`.
+   * - Khởi chạy đồng hồ Escrow 48h (`split_ledgers.escrow_release_at = NOW() + 48h`).
+   */
+  deliverSubOrderWithLock(
+    coopId: string,
+    subOrderId: string,
+  ): Promise<SubOrder> {
+    return this.dataSource.transaction(async (manager) => {
+      const { subOrder } = await this.lockOrderAndSubOrder(manager, subOrderId);
+
+      if (subOrder.coopId !== coopId) {
+        throw new ForbiddenException({
+          code: 'SUB_ORDER_FORBIDDEN',
+          message: 'Bạn không có quyền xử lý đơn hàng con của hợp tác xã khác',
+        });
+      }
+
+      if (subOrder.orderStatus !== SubOrderStatus.SHIPPING) {
+        throw new ConflictException({
+          code: 'SUB_ORDER_INVALID_STATUS',
+          message:
+            'Chỉ có thể xác nhận đã giao khi đơn con đang ở trạng thái SHIPPING',
+        });
+      }
+
+      const now = new Date();
+      subOrder.orderStatus = SubOrderStatus.DELIVERED;
+      subOrder.deliveredAt = now;
+      await manager.save(SubOrder, subOrder);
+
+      // Cộng atomic products.sold_count theo thứ tự productId tăng dần để tránh Deadlock
+      const items = await manager.find(SubOrderItem, {
+        where: { subOrderId },
+      });
+      const soldQtyByProductId = new Map<string, number>();
+      for (const item of items) {
+        soldQtyByProductId.set(
+          item.productId,
+          (soldQtyByProductId.get(item.productId) ?? 0) + item.quantity,
+        );
+      }
+      const sortedProductIds = Array.from(soldQtyByProductId.keys()).sort();
+      for (const productId of sortedProductIds) {
+        const qty = soldQtyByProductId.get(productId) ?? 0;
+        if (qty > 0) {
+          await manager.increment(Product, { id: productId }, 'soldCount', qty);
+        }
+      }
+
+      // Bắt đầu đếm ngược cửa sổ Escrow 48 giờ nếu sổ cái đang ở trạng thái HELD
+      const ledger = await manager.findOne(SplitLedger, {
+        where: { subOrderId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (ledger && ledger.escrowStatus === EscrowStatus.HELD) {
+        ledger.escrowReleaseAt = new Date(
+          now.getTime() + this.paymentCfg.escrowHoldHours * 3_600_000,
+        );
+        await manager.save(SplitLedger, ledger);
+      }
+
+      const reloaded = await this.ordersQueryRepository.findSubOrderDetailById(
+        subOrderId,
+        manager,
+      );
+      if (!reloaded) {
+        throw new NotFoundException({
+          code: 'SUB_ORDER_NOT_FOUND',
+          message: 'Không tìm thấy đơn hàng con sau khi xác nhận đã giao',
+        });
+      }
+      return reloaded;
+    });
+  }
+
+  /**
+   * Buyer bấm xác nhận đã nhận đủ hàng tốt (`POST /api/v1/sub-orders/:subOrderId/confirm-receipt`).
+   * - Đóng cửa sổ khiếu nại (`buyerConfirmedAt = NOW()`).
+   * - Giải ngân ngay lập tức từ `escrow_balance` sang `wallet_balance` cho HTX.
+   */
+  confirmSubOrderReceiptWithLock(
+    buyerId: string,
+    subOrderId: string,
+  ): Promise<SubOrder> {
+    return this.dataSource.transaction(async (manager) => {
+      const { order, subOrder } = await this.lockOrderAndSubOrder(
+        manager,
+        subOrderId,
+      );
+
+      if (order.buyerId !== buyerId) {
+        throw new ForbiddenException({
+          code: 'SUB_ORDER_FORBIDDEN',
+          message: 'Bạn không có quyền xác nhận đơn hàng của người mua khác',
+        });
+      }
+
+      if (subOrder.orderStatus !== SubOrderStatus.DELIVERED) {
+        throw new ConflictException({
+          code: 'SUB_ORDER_NOT_DELIVERED',
+          message: 'Chỉ có thể xác nhận nhận hàng khi đơn con đã giao (DELIVERED)',
+        });
+      }
+
+      if (subOrder.buyerConfirmedAt) {
+        throw new ConflictException({
+          code: 'ALREADY_CONFIRMED_RECEIPT',
+          message: 'Đơn hàng con này đã được Buyer xác nhận nhận hàng trước đó',
+        });
+      }
+
+      const ledger = await manager.findOne(SplitLedger, {
+        where: { subOrderId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!ledger) {
+        throw new NotFoundException({
+          code: 'SPLIT_LEDGER_NOT_FOUND',
+          message: 'Không tìm thấy sổ cái phân tách tiền của đơn hàng con này',
+        });
+      }
+      if (ledger.escrowStatus === EscrowStatus.FROZEN) {
+        throw new ConflictException({
+          code: 'ESCROW_FROZEN_BY_DISPUTE',
+          message:
+            'Đơn con đang có khiếu nại ODR nên tạm giữ tiền bị đóng băng chờ Admin phân xử',
+        });
+      }
+      if (ledger.escrowStatus !== EscrowStatus.HELD) {
+        throw new ConflictException({
+          code: 'INVALID_ESCROW_STATUS',
+          message: `Trạng thái ký quỹ hiện tại (${ledger.escrowStatus}) không cho phép giải ngân`,
+        });
+      }
+
+      const cooperative = await manager.findOne(Cooperative, {
+        where: { id: subOrder.coopId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!cooperative) {
+        throw new NotFoundException({
+          code: 'COOPERATIVE_NOT_FOUND',
+          message: 'Không tìm thấy hợp tác xã để giải ngân',
+        });
+      }
+
+      const now = new Date();
+      subOrder.buyerConfirmedAt = now;
+      await manager.save(SubOrder, subOrder);
+
+      await releaseEscrowInsideTx(manager, {
+        ledger,
+        cooperative,
+        now,
+        note: `Giải ngân sớm do Buyer xác nhận nhận hàng đơn ${order.orderCode}`,
+      });
+
+      const reloaded = await this.ordersQueryRepository.findSubOrderDetailById(
+        subOrderId,
+        manager,
+      );
+      if (!reloaded) {
+        throw new NotFoundException({
+          code: 'SUB_ORDER_NOT_FOUND',
+          message: 'Không tìm thấy đơn hàng con sau khi xác nhận nhận hàng',
+        });
+      }
+      return reloaded;
+    });
+  }
+
+  /**
+   * Helper dùng chung cho `#20 reject` và Cronjob `expireOverdueConfirmSubOrders` (quá hạn 24h confirm):
+   * hoàn kho FEFO theo đúng từng lô, đánh dấu `CANCELLED` + `rejectReason`,
+   * hoàn trừ `escrowBalance` / `SplitLedger` nếu đã `PAID`, tạo phiếu `Refund` và cập nhật `order.paymentStatus`.
+   */
+  async cancelSubOrderAndRefundEscrowInsideTx(
+    manager: EntityManager,
+    params: {
+      order: Order;
+      subOrder: SubOrder;
+      reason: string;
+      refundReasonType: RefundReasonType;
+      refundAdminNote: string;
+      walletNote: string;
+    },
+  ): Promise<void> {
+    const {
+      order,
+      subOrder,
+      reason,
+      refundReasonType,
+      refundAdminNote,
+      walletNote,
+    } = params;
+
+    await this.restoreBatchesInsideTx(manager, subOrder.id);
+
+    subOrder.orderStatus = SubOrderStatus.CANCELLED;
+    subOrder.rejectReason = reason;
+    await manager.save(SubOrder, subOrder);
+
+    if (
+      order.paymentStatus === OrderPaymentStatus.PAID ||
+      order.paymentStatus === OrderPaymentStatus.PARTIALLY_REFUNDED
+    ) {
+      const ledger = await manager.findOne(SplitLedger, {
+        where: { subOrderId: subOrder.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (ledger && ledger.escrowStatus === EscrowStatus.HELD) {
+        const cooperative = await manager.findOne(Cooperative, {
+          where: { id: subOrder.coopId },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (!cooperative) {
+          throw new NotFoundException({
+            code: 'COOPERATIVE_NOT_FOUND',
+            message: 'Không tìm thấy hợp tác xã để hoàn trừ ví tạm giữ',
+          });
+        }
+        if (cooperative.escrowBalance < ledger.netCoopAmount) {
+          throw new ConflictException({
+            code: 'INSUFFICIENT_ESCROW_BALANCE',
+            message: 'Số dư ví tạm giữ của hợp tác xã không đủ để hoàn đơn',
+          });
+        }
+
+        cooperative.escrowBalance -= ledger.netCoopAmount;
+        await manager.save(Cooperative, cooperative);
+
+        ledger.escrowStatus = EscrowStatus.REFUNDED;
+        ledger.refundedAmount = ledger.grossAmount;
+        await manager.save(SplitLedger, ledger);
+
+        await manager.save(
+          WalletTransaction,
+          manager.create(WalletTransaction, {
+            coopId: cooperative.id,
+            subOrderId: subOrder.id,
+            payoutBatchId: null,
+            bucket: WalletBucket.ESCROW,
+            entryType: WalletTransactionType.ESCROW_REFUND_DEDUCT,
+            amount: -ledger.netCoopAmount,
+            balanceAfter: cooperative.escrowBalance,
+            note: walletNote,
+          }),
+        );
+
+        await manager.save(
+          Refund,
+          manager.create(Refund, {
+            orderId: order.id,
+            subOrderId: subOrder.id,
+            paymentId: null,
+            buyerId: order.buyerId,
+            amount: ledger.grossAmount,
+            reasonType: refundReasonType,
+            status: RefundStatus.PENDING,
+            adminNote: refundAdminNote,
+          }),
+        );
+      }
+
+      const siblingSubOrders = await manager.find(SubOrder, {
+        select: { id: true, orderStatus: true },
+        where: { orderId: order.id },
+      });
+      const allCancelledOrReturned = siblingSubOrders.every(
+        (so) =>
+          so.orderStatus === SubOrderStatus.CANCELLED ||
+          so.orderStatus === SubOrderStatus.RETURNED,
+      );
+      order.paymentStatus = allCancelledOrReturned
+        ? OrderPaymentStatus.REFUNDED
+        : OrderPaymentStatus.PARTIALLY_REFUNDED;
+      await manager.save(Order, order);
+    }
+  }
+
+  /**
+   * Hoàn trả tồn kho về đúng từng lô `product_batches` đã trừ của 1 `SubOrder` theo `batchIds.sort()`.
+   */
+  async restoreBatchesInsideTx(
+    manager: EntityManager,
+    subOrderId: string,
+  ): Promise<void> {
+    const items = await manager.find(SubOrderItem, {
+      where: { subOrderId },
+    });
+
+    const restoreQtyByBatchId = new Map<string, number>();
+    for (const item of items) {
+      restoreQtyByBatchId.set(
+        item.batchId,
+        (restoreQtyByBatchId.get(item.batchId) ?? 0) + item.quantity,
+      );
+    }
+
+    const sortedBatchIds = Array.from(restoreQtyByBatchId.keys()).sort();
+    if (sortedBatchIds.length === 0) {
+      return;
+    }
+
+    const batches = await manager
+      .createQueryBuilder(ProductBatch, 'pb')
+      .where('pb.id IN (:...batchIds)', { batchIds: sortedBatchIds })
+      .orderBy('pb.id', 'ASC')
+      .setLock('pessimistic_write')
+      .getMany();
+
+    const batchById = new Map(batches.map((b) => [b.id, b]));
+    for (const batchId of sortedBatchIds) {
+      const batch = batchById.get(batchId);
+      if (!batch) {
+        throw new NotFoundException({
+          code: 'PRODUCT_BATCH_NOT_FOUND',
+          message: `Không tìm thấy lô hàng (${batchId}) để hoàn trả tồn kho`,
+        });
+      }
+      batch.remainingQty += restoreQtyByBatchId.get(batchId) ?? 0;
+    }
+
+    await manager.save(ProductBatch, batches);
+  }
+
+  private async lockOrderAndSubOrder(
+    manager: EntityManager,
+    subOrderId: string,
+  ): Promise<{ order: Order; subOrder: SubOrder }> {
+    const subOrderMeta = await manager.findOne(SubOrder, {
+      select: { id: true, orderId: true },
+      where: { id: subOrderId },
+    });
+    if (!subOrderMeta) {
+      throw new NotFoundException({
+        code: 'SUB_ORDER_NOT_FOUND',
+        message: 'Không tìm thấy đơn hàng con',
+      });
+    }
+
+    const order = await manager.findOne(Order, {
+      where: { id: subOrderMeta.orderId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!order) {
+      throw new NotFoundException({
+        code: 'ORDER_NOT_FOUND',
+        message: 'Không tìm thấy đơn hàng tổng tương ứng',
+      });
+    }
+
+    const subOrder = await manager.findOne(SubOrder, {
+      where: { id: subOrderId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!subOrder) {
+      throw new NotFoundException({
+        code: 'SUB_ORDER_NOT_FOUND',
+        message: 'Không tìm thấy đơn hàng con',
+      });
+    }
+
+    return { order, subOrder };
   }
 }

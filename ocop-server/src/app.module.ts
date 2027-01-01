@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, type ConfigType } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -9,6 +10,7 @@ import analyticsDatabaseConfig, {
 import cloudinaryConfig from './config/cloudinary.config.js';
 import databaseConfig from './config/database.config.js';
 import jwtConfig from './config/jwt.config.js';
+import paymentConfig from './config/payment.config.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BatchesModule } from './modules/batches/batches.module.js';
@@ -16,7 +18,9 @@ import { CartModule } from './modules/cart/cart.module.js';
 import { CertificatesModule } from './modules/certificates/certificates.module.js';
 import { CollectionsModule } from './modules/collections/collections.module.js';
 import { CooperativesModule } from './modules/cooperatives/cooperatives.module.js';
+import { DisputesModule } from './modules/disputes/disputes.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { StoriesModule } from './modules/stories/stories.module.js';
@@ -32,8 +36,10 @@ import { UsersModule } from './modules/users/users.module.js';
         analyticsDatabaseConfig,
         jwtConfig,
         cloudinaryConfig,
+        paymentConfig,
       ],
     }),
+    ScheduleModule.forRoot(),
     TypeOrmModule.forRootAsync({
       inject: [databaseConfig.KEY],
       useFactory: (dbConfig: ConfigType<typeof databaseConfig>) => dbConfig,
@@ -53,6 +59,8 @@ import { UsersModule } from './modules/users/users.module.js';
     CertificatesModule,
     CartModule,
     OrdersModule,
+    PaymentsModule,
+    DisputesModule,
     UploadsModule,
     AnalyticsModule,
     SearchModule,

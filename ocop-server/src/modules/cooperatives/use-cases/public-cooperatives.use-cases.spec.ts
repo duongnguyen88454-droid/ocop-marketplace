@@ -1,13 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import {
-  AccountStatus,
-  ApprovalStatus,
-  SubOrderStatus,
-} from '../../../common/enums/index.js';
+import { AccountStatus, ApprovalStatus } from '../../../common/enums/index.js';
 import { getTodayVnDateString } from '../../../common/utils/vn-date.util.js';
-import { SubOrderItem } from '../../orders/entities/sub-order-item.entity.js';
 import { Product } from '../../products/entities/product.entity.js';
 import { Cooperative } from '../../users/entities/cooperative.entity.js';
 import { CooperativesQueryRepository } from '../repositories/cooperatives-query.repository.js';
@@ -91,7 +86,7 @@ describe('PublicCooperatives UseCase & QueryRepository', () => {
     );
   });
 
-  it('Repository #9: đếm totalProducts hợp lệ theo UTC+7 và tính totalSoldCount từ đơn CONFIRMED/SHIPPING/DELIVERED', async () => {
+  it('Repository #9: đếm totalProducts hợp lệ theo UTC+7 và tính totalSoldCount từ products.sold_count', async () => {
     const createdAt = new Date('2026-12-10T00:00:00.000Z');
     const coopQb = createMockQb({
       getOne: vi.fn().mockResolvedValueOnce({
@@ -102,19 +97,22 @@ describe('PublicCooperatives UseCase & QueryRepository', () => {
         createdAt,
       }),
     });
-    const productQb = createMockQb({
+    const productCountQb = createMockQb({
       getCount: vi.fn().mockResolvedValueOnce(4),
     });
-    const soldQb = createMockQb({
+    const productSoldQb = createMockQb({
       getRawOne: vi.fn().mockResolvedValueOnce({ totalSoldCount: '150' }),
     });
 
+    let productQbCall = 0;
     const getRepository = vi.fn((entity: unknown) => {
       if (entity === Product) {
-        return { createQueryBuilder: vi.fn().mockReturnValue(productQb) };
-      }
-      if (entity === SubOrderItem) {
-        return { createQueryBuilder: vi.fn().mockReturnValue(soldQb) };
+        return {
+          createQueryBuilder: vi.fn(() => {
+            productQbCall += 1;
+            return productQbCall === 1 ? productCountQb : productSoldQb;
+          }),
+        };
       }
       throw new Error('Unexpected entity');
     });
@@ -144,20 +142,13 @@ describe('PublicCooperatives UseCase & QueryRepository', () => {
       'coopUser.accountStatus = :userActive',
       { userActive: AccountStatus.ACTIVE },
     );
-    expect(productQb.andWhere).toHaveBeenCalledWith(
+    expect(productCountQb.andWhere).toHaveBeenCalledWith(
       expect.stringContaining('cert.expiry_date >= :todayVn'),
       { certApproved: ApprovalStatus.APPROVED, todayVn },
     );
-    expect(soldQb.andWhere).toHaveBeenCalledWith(
-      'so.orderStatus IN (:...statuses)',
-      {
-        statuses: [
-          SubOrderStatus.CONFIRMED,
-          SubOrderStatus.SHIPPING,
-          SubOrderStatus.DELIVERED,
-        ],
-      },
-    );
+    expect(productSoldQb.where).toHaveBeenCalledWith('product.coopId = :coopId', {
+      coopId: 'coop-1',
+    });
     expect(res).toEqual({
       id: 'coop-1',
       cooperativeName: 'HTX Cà Phê Cầu Đất',
