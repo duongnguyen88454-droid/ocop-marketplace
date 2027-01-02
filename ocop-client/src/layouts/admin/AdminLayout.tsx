@@ -3,7 +3,6 @@ import {
   BarChart3Icon,
   Building2Icon,
   LandmarkIcon,
-  LayoutDashboardIcon,
   MegaphoneIcon,
   RotateCcwIcon,
   ScaleIcon,
@@ -16,7 +15,6 @@ import { BRAND } from '@/config/brand'
 import type { SidebarNavItem } from '@/types'
 
 const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
-  { to: '/admin', label: 'Tổng quan', icon: LayoutDashboardIcon, end: true },
   { to: '/admin/dashboard', label: 'Dashboard', icon: BarChart3Icon },
   { to: '/admin/users', label: 'Quản lý người dùng', icon: UsersIcon },
   { to: '/admin/cooperatives', label: 'Duyệt hồ sơ HTX', icon: Building2Icon },
@@ -44,7 +42,7 @@ const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
 export function AdminLayout() {
   return (
     <DashboardShell
-      homePath="/admin"
+      homePath="/admin/dashboard"
       subtitle="Admin Portal"
       mobileBarTitle={`${BRAND.name} — Admin`}
       navAriaLabel="Điều hướng quản trị"

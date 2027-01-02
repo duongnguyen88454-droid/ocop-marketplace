@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { MonitorIcon, SmartphoneIcon } from 'lucide-react'
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
 import { cn } from '@/lib/utils'
 
@@ -11,7 +13,7 @@ interface EmailCampaignLivePreviewProps {
   seasonTag?: string | null
 }
 
-// Khung xem trước trực tiếp bố cục email gửi tới Buyer (chuyển đổi Desktop / Mobile)
+// Khung xem trước trực tiếp bố cục email Markdown gửi tới Buyer (Desktop / Mobile)
 export function EmailCampaignLivePreview({
   values,
   seasonTag,
@@ -22,17 +24,7 @@ export function EmailCampaignLivePreview({
     previewPersonalizeText(values.subject) || 'Tiêu đề email chiến dịch'
   const headlinePreview =
     previewPersonalizeText(values.headline) || 'Tiêu đề lớn trong email'
-  const bodyLines = previewPersonalizeText(values.bodyText)
-    .split(/\r?\n/)
-    .map((line, index) =>
-      line.trim() ? (
-        <p key={index} className="text-sm leading-relaxed text-[#2f3a32]">
-          {line}
-        </p>
-      ) : (
-        <div key={index} className="h-2" />
-      ),
-    )
+  const bodyMarkdown = previewPersonalizeText(values.bodyText)
 
   return (
     <div className="space-y-3 rounded-xl bg-muted/45 p-4">
@@ -110,10 +102,36 @@ export function EmailCampaignLivePreview({
             <h4 className="text-lg leading-snug font-bold text-slate-900">
               {headlinePreview}
             </h4>
-            <div className="space-y-1.5">{bodyLines}</div>
-            <div className="pt-2">
-              <span className="inline-block rounded-lg bg-[#15803d] px-5 py-2.5 text-sm font-semibold text-white">
-                {values.ctaLabel.trim() || 'Khám phá Bộ sưu tập ngay'} →
+
+            <div className="prose prose-sm max-w-none text-[#2f3a32] prose-headings:text-slate-900 prose-a:font-semibold prose-a:text-[#15803d] prose-blockquote:border-l-[#15803d] prose-blockquote:text-slate-600">
+              {bodyMarkdown.trim() ? (
+                <Markdown
+                  remarkPlugins={[remarkGfm]}
+                  components={{
+                    a: ({ href, children }) => (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-[#15803d] underline"
+                      >
+                        {children}
+                      </a>
+                    ),
+                  }}
+                >
+                  {bodyMarkdown}
+                </Markdown>
+              ) : (
+                <p className="italic text-slate-400">
+                  Nội dung lời nhắn sẽ hiển thị tại đây...
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-center pt-3">
+              <span className="inline-block rounded-lg bg-[#15803d] px-6 py-2.5 text-sm font-semibold text-white">
+                {values.ctaLabel.trim() || 'Khám phá Bộ sưu tập ngay'}
               </span>
             </div>
           </div>
@@ -126,4 +144,3 @@ export function EmailCampaignLivePreview({
     </div>
   )
 }
-

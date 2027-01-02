@@ -1,11 +1,19 @@
+import { lazy, Suspense } from 'react'
 import { UserRoundPlusIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { Skeleton } from '@/components/ui/skeleton'
 
 import type { EmailCampaignFormValues } from '../../../types/emailCampaign.types'
+
+// Tách chunk riêng cho MDXEditor để giữ bundle chính nhẹ
+const EmailCampaignMarkdownEditor = lazy(() =>
+  import('./EmailCampaignMarkdownEditor').then((m) => ({
+    default: m.EmailCampaignMarkdownEditor,
+  })),
+)
 
 interface EmailCampaignContentFieldsProps {
   values: EmailCampaignFormValues
@@ -16,7 +24,7 @@ interface EmailCampaignContentFieldsProps {
   ) => void
 }
 
-// Khối nhập nội dung email tối giản (banner và link đích lấy tự động từ Bộ sưu tập)
+// Khối nhập nội dung email (hỗ trợ soạn thảo Markdown trực quan; banner & link lấy từ Bộ sưu tập)
 export function EmailCampaignContentFields({
   values,
   disabled,
@@ -54,7 +62,7 @@ export function EmailCampaignContentFields({
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="campaign-body">Nội dung lời nhắn *</Label>
+          <Label>Nội dung lời nhắn (Markdown) *</Label>
           <Button
             type="button"
             variant="ghost"
@@ -67,15 +75,14 @@ export function EmailCampaignContentFields({
             <span>Chèn {'{{fullName}}'}</span>
           </Button>
         </div>
-        <Textarea
-          id="campaign-body"
-          rows={5}
-          disabled={disabled}
-          value={values.bodyText}
-          onChange={(e) => onChangeField('bodyText', e.target.value)}
-          placeholder="Nhập lời giới thiệu đặc sản theo mùa..."
-          className="rounded-xl"
-        />
+
+        <Suspense fallback={<Skeleton className="h-[250px] w-full rounded-xl" />}>
+          <EmailCampaignMarkdownEditor
+            value={values.bodyText}
+            disabled={disabled}
+            onChange={(nextMarkdown) => onChangeField('bodyText', nextMarkdown)}
+          />
+        </Suspense>
       </div>
 
       <div className="space-y-1.5">

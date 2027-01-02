@@ -70,16 +70,6 @@ export function AdminEmailCampaignsView() {
               <ArrowLeftIcon className="size-3.5" />
               <span>Quay lại Quảng bá sản phẩm</span>
             </Link>
-
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-foreground">
-                Chiến dịch Email theo mùa
-              </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Soạn, gửi thử và phát hành email giới thiệu đặc sản OCOP theo
-                mùa vụ tới danh sách Buyer.
-              </p>
-            </div>
           </header>
 
           <EmailCampaignStatsBar stats={stats} />

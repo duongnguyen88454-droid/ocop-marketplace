@@ -1,13 +1,12 @@
-import {
-  BanIcon,
-  ListChecksIcon,
-  MailIcon,
-  PencilIcon,
-  RocketIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { MoreHorizontalIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 import type { AdminEmailCampaignItem } from '../../../types/emailCampaign.types'
 
@@ -21,7 +20,7 @@ interface EmailCampaignRowActionsProps {
   onViewRecipients: (campaign: AdminEmailCampaignItem) => void
 }
 
-// Cụm nút thao tác gọn cho từng dòng chiến dịch email theo trạng thái vòng đời
+// Cụm nút thao tác tối gọn căn giữa cột: tối đa 2 nút chính + menu phụ cho sửa/hủy/xóa
 export function EmailCampaignRowActions({
   campaign,
   onEdit,
@@ -36,65 +35,15 @@ export function EmailCampaignRowActions({
   const canViewLog = status === 'SENDING' || status === 'COMPLETED'
 
   return (
-    <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-      <Button
-        type="button"
-        variant="outline"
-        size="xs"
-        className="rounded-lg"
-        onClick={() => onSendTest(campaign)}
-      >
-        <MailIcon className="size-3.5" />
-        <span>Gửi email</span>
-      </Button>
-
+    <div className="inline-flex flex-nowrap items-center justify-center gap-1.5">
       {canEdit && (
-        <>
-          <Button
-            type="button"
-            size="xs"
-            className="rounded-lg"
-            onClick={() => onLaunch(campaign)}
-          >
-            <RocketIcon className="size-3.5" />
-            <span>Phát hành</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            className="rounded-lg"
-            onClick={() => onEdit(campaign)}
-          >
-            <PencilIcon className="size-3.5" />
-            <span>Sửa</span>
-          </Button>
-        </>
-      )}
-
-      {status === 'SCHEDULED' && (
         <Button
           type="button"
-          variant="outline"
           size="xs"
-          className="rounded-lg border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={() => onCancel(campaign)}
+          className="h-7 shrink-0 rounded-lg px-3 whitespace-nowrap"
+          onClick={() => onLaunch(campaign)}
         >
-          <BanIcon className="size-3.5" />
-          <span>Hủy</span>
-        </Button>
-      )}
-
-      {status === 'DRAFT' && (
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          className="rounded-lg border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={() => onDelete(campaign)}
-        >
-          <Trash2Icon className="size-3.5" />
-          <span>Xóa</span>
+          Phát hành
         </Button>
       )}
 
@@ -103,14 +52,61 @@ export function EmailCampaignRowActions({
           type="button"
           variant="outline"
           size="xs"
-          className="rounded-lg"
+          className="h-7 shrink-0 rounded-lg px-3 whitespace-nowrap"
           onClick={() => onViewRecipients(campaign)}
         >
-          <ListChecksIcon className="size-3.5" />
-          <span>Log gửi</span>
+          Log gửi
         </Button>
+      )}
+
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        className="h-7 shrink-0 rounded-lg px-3 whitespace-nowrap"
+        onClick={() => onSendTest(campaign)}
+      >
+        Gửi email
+      </Button>
+
+      {canEdit && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                aria-label="Thao tác khác"
+                className="size-7 shrink-0 rounded-lg p-0"
+              >
+                <MoreHorizontalIcon className="size-4" />
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end" className="w-36">
+            <DropdownMenuItem onClick={() => onEdit(campaign)}>
+              Chỉnh sửa
+            </DropdownMenuItem>
+            {status === 'SCHEDULED' && (
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => onCancel(campaign)}
+              >
+                Hủy lịch gửi
+              </DropdownMenuItem>
+            )}
+            {status === 'DRAFT' && (
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => onDelete(campaign)}
+              >
+                Xóa bản nháp
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
     </div>
   )
 }
-

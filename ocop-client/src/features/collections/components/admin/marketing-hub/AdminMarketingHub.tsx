@@ -21,7 +21,7 @@ export function AdminMarketingHub() {
   useEffect(() => {
     let cancelled = false
     Promise.allSettled([
-      getAdminCollections({ status: 'ACTIVE', page: 1, limit: 100 }),
+      getAdminCollections({ status: 'ACTIVE', page: 1, limit: 50 }),
       getAdminEmailCampaigns({ page: 1, limit: 1 }),
     ]).then(([collectionsRes, emailRes]) => {
       if (cancelled) return

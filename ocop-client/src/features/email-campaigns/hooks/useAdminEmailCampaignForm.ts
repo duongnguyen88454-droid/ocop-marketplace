@@ -53,7 +53,7 @@ export function useAdminEmailCampaignForm(
       setIsLoading(true)
       try {
         const [collectionsRes, detailRes] = await Promise.all([
-          getAdminCollections({ page: 1, limit: 100 }),
+          getAdminCollections({ page: 1, limit: 50 }),
           campaignId
             ? getAdminEmailCampaignDetail(campaignId)
             : Promise.resolve(null),

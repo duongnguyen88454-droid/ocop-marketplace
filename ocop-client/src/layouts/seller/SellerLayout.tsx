@@ -3,7 +3,6 @@ import {
   AlertTriangleIcon,
   BarChart3Icon,
   BoxesIcon,
-  LayoutDashboardIcon,
   MegaphoneIcon,
   PackageIcon,
   ShoppingBagIcon,
@@ -26,7 +25,6 @@ import type { SidebarNavItem } from '@/types'
 import type { ApprovalStatus } from '@/utils'
 
 const SELLER_NAV_ITEMS: SidebarNavItem[] = [
-  { to: '/seller', label: 'Tổng quan', icon: LayoutDashboardIcon, end: true },
   { to: '/seller/dashboard', label: 'Dashboard', icon: BarChart3Icon },
   { to: '/seller/products', label: 'Quản lý sản phẩm', icon: PackageIcon },
   { to: '/seller/batches', label: 'Kho & Lô hàng', icon: BoxesIcon },
@@ -91,7 +89,7 @@ export function SellerLayout() {
 
   return (
     <DashboardShell
-      homePath="/seller"
+      homePath="/seller/dashboard"
       subtitle="Kênh Hợp tác xã"
       mobileBarTitle={`${BRAND.name} — Kênh HTX`}
       navAriaLabel="Điều hướng kênh hợp tác xã"

@@ -1,5 +1,4 @@
 import type { ColumnDef } from '@tanstack/react-table'
-import { SparklesIcon } from 'lucide-react'
 
 import type { ResponsiveColumnMeta } from '@/components/data-table'
 
@@ -17,7 +16,7 @@ interface BuildEmailCampaignColumnsParams {
   onViewRecipients: (campaign: AdminEmailCampaignItem) => void
 }
 
-// Cấu hình 5 cột bảng Danh sách Chiến dịch Email bên Admin
+// Cấu hình 5 cột cân đối cho bảng Danh sách Chiến dịch Email bên Admin
 export function buildEmailCampaignColumns({
   onEdit,
   onSendTest,
@@ -31,29 +30,40 @@ export function buildEmailCampaignColumns({
       id: 'campaign',
       header: 'Chiến dịch & Bộ sưu tập',
       meta: {
-        headerClassName: 'w-[34%] text-left',
+        headerClassName: 'w-[38%] text-left',
         cellClassName: 'text-left @[48rem]:whitespace-normal',
         mobileLabel: 'Chiến dịch',
       } satisfies ResponsiveColumnMeta,
       cell: ({ row }) => {
         const item = row.original
         return (
-          <div className="min-w-0 space-y-1">
-            <p className="line-clamp-1 text-sm font-semibold text-foreground">
-              {item.subject}
-            </p>
-            {item.collection ? (
-              <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <SparklesIcon className="size-3.5 shrink-0 text-primary" />
-                <span className="line-clamp-1">
-                  {item.collection.title} ({item.collection.seasonTag})
-                </span>
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Chiến dịch độc lập (chưa gắn Bộ sưu tập)
-              </p>
+          <div className="flex items-center gap-3">
+            {item.bannerUrl && (
+              <img
+                src={item.bannerUrl}
+                alt={item.subject}
+                loading="lazy"
+                className="h-10 w-16 shrink-0 rounded-lg object-cover ring-1 ring-border/40"
+              />
             )}
+
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="line-clamp-1 text-sm font-semibold text-foreground">
+                {item.subject}
+              </p>
+              {item.collection ? (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+                    {item.collection.seasonTag}
+                  </span>
+                  <span className="line-clamp-1">{item.collection.title}</span>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Chưa gắn Bộ sưu tập
+                </p>
+              )}
+            </div>
           </div>
         )
       },
@@ -62,7 +72,7 @@ export function buildEmailCampaignColumns({
       id: 'status',
       header: 'Trạng thái',
       meta: {
-        headerClassName: 'w-[14%] text-center',
+        headerClassName: 'w-[13%] text-center',
         cellClassName: '@[48rem]:text-center @[48rem]:whitespace-nowrap',
         mobileLabel: 'Trạng thái',
       } satisfies ResponsiveColumnMeta,
@@ -72,7 +82,7 @@ export function buildEmailCampaignColumns({
           {row.original.cancelReason && (
             <span
               title={row.original.cancelReason}
-              className="max-w-36 truncate text-[11px] text-destructive"
+              className="max-w-32 truncate text-[11px] text-destructive"
             >
               {row.original.cancelReason}
             </span>
@@ -84,7 +94,7 @@ export function buildEmailCampaignColumns({
       id: 'progress',
       header: 'Tiến độ gửi',
       meta: {
-        headerClassName: 'w-[14%] text-center',
+        headerClassName: 'w-[12%] text-center',
         cellClassName: '@[48rem]:text-center @[48rem]:whitespace-nowrap',
         mobileLabel: 'Tiến độ',
       } satisfies ResponsiveColumnMeta,
@@ -110,16 +120,16 @@ export function buildEmailCampaignColumns({
       id: 'schedule',
       header: 'Lịch gửi',
       meta: {
-        headerClassName: 'w-[16%] text-left',
-        cellClassName: 'text-left @[48rem]:whitespace-nowrap',
+        headerClassName: 'w-[15%] text-center',
+        cellClassName: '@[48rem]:text-center @[48rem]:whitespace-nowrap',
         mobileLabel: 'Lịch gửi',
       } satisfies ResponsiveColumnMeta,
       cell: ({ row }) => {
         const { scheduledAt, sentAt } = row.original
         const displayTime = sentAt
-          ? `Đã gửi: ${formatDateTimeVn(sentAt)}`
+          ? formatDateTimeVn(sentAt)
           : scheduledAt
-            ? `Hẹn: ${formatDateTimeVn(scheduledAt)}`
+            ? formatDateTimeVn(scheduledAt)
             : 'Chưa đặt lịch'
         return (
           <span className="text-xs text-muted-foreground tabular-nums">
@@ -132,8 +142,8 @@ export function buildEmailCampaignColumns({
       id: 'actions',
       header: 'Thao tác',
       meta: {
-        headerClassName: 'w-[22%] text-right',
-        cellClassName: '@[48rem]:text-right @[48rem]:whitespace-nowrap',
+        headerClassName: 'w-[22%] text-center',
+        cellClassName: '@[48rem]:text-center @[48rem]:whitespace-nowrap',
         mobileLabel: 'Thao tác',
       } satisfies ResponsiveColumnMeta,
       cell: ({ row }) => (
@@ -150,4 +160,3 @@ export function buildEmailCampaignColumns({
     },
   ]
 }
-

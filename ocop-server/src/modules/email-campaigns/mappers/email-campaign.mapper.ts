@@ -12,16 +12,11 @@ import type {
   EmailCampaignStatsSummary,
 } from '../interfaces/email-campaign.interface.js';
 import type { EmailCampaignStatsRawRow } from '../interfaces/email-campaigns-repository.interface.js';
-
-// Escape ký tự đặc biệt HTML để đảm bảo an toàn khi chèn nội dung vào email HTML
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+import {
+  escapeEmailHtml,
+  renderEmailMarkdownToHtml,
+  stripMarkdownToPlainText,
+} from './email-markdown.helper.js';
 
 // Thay thế biến cá nhân hóa {{fullName}} trong tiêu đề hoặc nội dung lời nhắn
 export function applyRecipientPlaceholders(
@@ -136,24 +131,16 @@ export function buildSeasonalCampaignEmailContent(params: {
   const ctaLabel = campaign.ctaLabel.trim() || 'Khám phá Bộ sưu tập ngay';
   const ctaUrl = campaign.ctaUrl.trim();
 
-  const paragraphsHtml = bodyText
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .map((line) =>
-      line
-        ? `<p style="margin:0 0 12px 0;font-size:15px;line-height:1.65;color:#2f3a32;">${escapeHtml(line)}</p>`
-        : '<div style="height:8px;"></div>',
-    )
-    .join('');
+  const paragraphsHtml = renderEmailMarkdownToHtml(bodyText);
 
   const seasonBadgeHtml = seasonTag
-    ? `<div style="display:inline-block;margin-bottom:12px;padding:4px 12px;border-radius:999px;background-color:#ecfdf3;color:#166534;font-size:12px;font-weight:600;letter-spacing:0.2px;">${escapeHtml(seasonTag)}</div>`
+    ? `<div style="display:inline-block;margin-bottom:12px;padding:4px 12px;border-radius:999px;background-color:#ecfdf3;color:#166534;font-size:12px;font-weight:600;letter-spacing:0.2px;">${escapeEmailHtml(seasonTag)}</div>`
     : '';
 
   const bannerHtml = campaign.bannerUrl
     ? `<tr>
         <td style="padding:0;">
-          <img src="${escapeHtml(campaign.bannerUrl)}" alt="${escapeHtml(headline)}" width="600" style="display:block;width:100%;max-height:280px;object-fit:cover;border:0;" />
+          <img src="${escapeEmailHtml(campaign.bannerUrl)}" alt="${escapeEmailHtml(headline)}" width="600" style="display:block;width:100%;max-height:280px;object-fit:cover;border:0;" />
         </td>
       </tr>`
     : '';
@@ -163,7 +150,7 @@ export function buildSeasonalCampaignEmailContent(params: {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(subject)}</title>
+  <title>${escapeEmailHtml(subject)}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f8f6f1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8f6f1;padding:24px 12px;">
@@ -180,14 +167,20 @@ export function buildSeasonalCampaignEmailContent(params: {
           <tr>
             <td style="padding:28px;">
               ${seasonBadgeHtml}
-              <h1 style="margin:0 0 16px 0;font-size:22px;line-height:1.35;color:#111827;">${escapeHtml(headline)}</h1>
+              <h1 style="margin:0 0 16px 0;font-size:22px;line-height:1.35;color:#111827;">${escapeEmailHtml(headline)}</h1>
               ${paragraphsHtml}
-              <table role="presentation" cellspacing="0" cellpadding="0" style="margin-top:24px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:24px;">
                 <tr>
-                  <td align="center" style="border-radius:10px;background-color:#15803d;">
-                    <a href="${escapeHtml(ctaUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 26px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;">
-                      ${escapeHtml(ctaLabel)} &rarr;
-                    </a>
+                  <td align="center">
+                    <table role="presentation" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td align="center" style="border-radius:10px;background-color:#15803d;">
+                          <a href="${escapeEmailHtml(ctaUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;">
+                            ${escapeEmailHtml(ctaLabel)}
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
                   </td>
                 </tr>
               </table>
@@ -196,7 +189,7 @@ export function buildSeasonalCampaignEmailContent(params: {
           <tr>
             <td style="padding:18px 28px;background-color:#faf8f4;border-top:1px solid #ece7dc;font-size:12px;line-height:1.6;color:#6b7280;">
               Email giới thiệu đặc sản theo mùa từ Sàn Đặc Sản OCOP Việt Nam.<br />
-              Nếu nút bấm không hoạt động, vui lòng truy cập: <a href="${escapeHtml(ctaUrl)}" style="color:#15803d;word-break:break-all;">${escapeHtml(ctaUrl)}</a>
+              Nếu nút bấm không hoạt động, vui lòng truy cập: <a href="${escapeEmailHtml(ctaUrl)}" style="color:#15803d;word-break:break-all;">${escapeEmailHtml(ctaUrl)}</a>
             </td>
           </tr>
         </table>
@@ -209,7 +202,7 @@ export function buildSeasonalCampaignEmailContent(params: {
   const text = [
     headline,
     '',
-    bodyText,
+    stripMarkdownToPlainText(bodyText),
     '',
     `${ctaLabel}: ${ctaUrl}`,
     '',

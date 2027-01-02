@@ -45,12 +45,6 @@ export function AdminCollectionsView() {
     void navigate(`/admin/marketing/collections/${collection.id}/submissions`)
   }
 
-  const handleCreateEmailCampaign = (collection: AdminCollectionItem) => {
-    void navigate(
-      `/admin/marketing/email-campaigns/new?collectionId=${collection.id}`,
-    )
-  }
-
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <Card className="flex flex-1 flex-col overflow-hidden rounded-none border-0 py-0 shadow-none">
@@ -63,15 +57,6 @@ export function AdminCollectionsView() {
               <ArrowLeftIcon className="size-3.5" />
               <span>Quay lại Quảng bá sản phẩm</span>
             </Link>
-
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-foreground">
-                Bộ sưu tập dịp lễ &amp; Mùa vụ
-              </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Quản lý vòng đời 7 trạng thái, mở cổng cho HTX đăng ký và điều phối hiển thị trên Hero Banner.
-              </p>
-            </div>
           </header>
 
           <AdminCollectionsStatsBar stats={stats} />
@@ -94,7 +79,6 @@ export function AdminCollectionsView() {
               onCreateClick={handleCreateClick}
               onEdit={handleEdit}
               onManageSubmissions={handleManageSubmissions}
-              onCreateEmailCampaign={handleCreateEmailCampaign}
               onPublishDraft={publishDraft}
               onToggleActive={toggleActive}
               onDeleteDraft={deleteDraft}

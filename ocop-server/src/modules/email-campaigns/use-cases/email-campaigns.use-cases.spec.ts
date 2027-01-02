@@ -255,12 +255,18 @@ describe('EmailCampaigns Use-cases', () => {
 
     const escaped = buildSeasonalCampaignEmailContent({
       campaign: makeCampaignEntity({
-        bodyText: 'Chào {{fullName}} <script>alert(1)</script>',
+        bodyText:
+          '## Ưu đãi mùa vụ\nChào **{{fullName}}** <script>alert(1)</script>\n- Đặc sản *Tây Bắc*\n- [Xem thêm](https://ocop.vn) và [XSS](javascript:alert(1))',
       }),
       recipientName: 'Khách <VIP>',
     });
     expect(escaped.html).not.toContain('<script>');
+    expect(escaped.html).not.toContain('javascript:');
     expect(escaped.html).toContain('Khách &lt;VIP&gt;');
+    expect(escaped.html).toContain('<strong');
+    expect(escaped.html).toContain('<em>Tây Bắc</em>');
+    expect(escaped.html).toContain('<ul');
+    expect(escaped.html).toContain('href="https://ocop.vn"');
   });
 
   it('trả 404 khi gửi thử trên chiến dịch không tồn tại', async () => {

@@ -55,18 +55,11 @@ export function AdminCollectionFormView() {
       <div className="w-full sm:mx-auto sm:max-w-2xl">
         <Link
           to="/admin/marketing/collections"
-          className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
         >
           <ArrowLeftIcon className="size-3.5" />
-          <span>Danh sách bộ sưu tập</span>
+          <span>Quay lại danh sách bộ sưu tập</span>
         </Link>
-
-        <h3 className="text-2xl font-semibold text-balance text-foreground">
-          {form.isEditMode ? 'Chỉnh sửa bộ sưu tập' : 'Tạo bộ sưu tập mới'}
-        </h3>
-        <p className="mt-1 text-sm text-pretty text-muted-foreground">
-          Thiết lập thông tin dịp lễ, lịch mở đăng ký HTX và tiêu chí sản phẩm OCOP.
-        </p>
 
         {form.isCriteriaLocked && (
           <div className="mt-4 flex items-center gap-2 rounded-lg bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800">
