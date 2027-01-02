@@ -3,14 +3,16 @@ import { useLocation, useNavigate } from 'react-router'
 
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
 import { trackEvent } from '@/features/analytics'
-import { selectIsAuthenticated } from '@/features/auth'
+import { selectCurrentUser, selectIsAuthenticated } from '@/features/auth'
 import { addCartItem } from '@/features/cart/api/cartApi'
 import { setCartItemCount } from '@/features/cart/cartSlice'
+import { recordProductSignal } from '@/utils'
 import { getApiErrorMessage } from '@/utils/apiError'
 
-// Hook dùng chung xử lý thêm sản phẩm vào giỏ hàng; tự chuyển sang trang đăng nhập nếu chưa đăng nhập
+// Hook dùng chung xử lý thêm sản phẩm vào giỏ hàng + ghi nhận tín hiệu CART cho gợi ý cá nhân hóa
 export function useAddProductToCart() {
   const isAuthenticated = useAppSelector(selectIsAuthenticated)
+  const user = useAppSelector(selectCurrentUser)
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const location = useLocation()
@@ -28,12 +30,25 @@ export function useAddProductToCart() {
       const group = cart.groups.find(({ items }) =>
         items.some(({ productId }) => productId === targetProductId),
       )
+      const addedItem = group?.items.find(
+        ({ productId }) => productId === targetProductId,
+      )
+
       trackEvent({
         eventType: 'ADD_TO_CART',
         productId: targetProductId,
         coopId: group?.coopId,
         metadata: { quantity },
       })
+
+      recordProductSignal(user?.id, {
+        productId: targetProductId,
+        name: addedItem?.productName,
+        coopId: group?.coopId,
+        price: addedItem?.unitPrice,
+        signalType: 'CART',
+      })
+
       toast.success('Đã thêm sản phẩm vào giỏ hàng')
     } catch (err) {
       toast.error(
@@ -43,4 +58,3 @@ export function useAddProductToCart() {
     }
   }
 }
-

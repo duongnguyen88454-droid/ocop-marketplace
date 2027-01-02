@@ -6,3 +6,10 @@ export {
 } from './approvalStatus'
 export { formatDate, formatDateTime } from './formatDate'
 export { type PaginatedResult } from './pagination'
+export {
+  extractProductKeywords,
+  getRecommendationSignals,
+  recordProductSignal,
+  scoreProductsForUser,
+  type ScoredRecommendationsResult,
+} from './productRecommendation'

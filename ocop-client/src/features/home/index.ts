@@ -1,5 +1,6 @@
 export { HomeDesktop } from './components/desktop/HomeDesktop'
+export { HomeHeroBento } from './components/desktop/HomeHeroBento'
 export { HomeMobile } from './components/mobile/HomeMobile'
-export { HomeHeroCarousel } from './components/shared/HomeHeroCarousel'
 export { HomeRelatedProducts } from './components/shared/HomeRelatedProducts'
+export { HomeSeasonalCollections } from './components/shared/HomeSeasonalCollections'
 export type { HomeHeroSlide, HomeQuickLink } from './types/home.types'
