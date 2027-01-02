@@ -10,10 +10,7 @@ import {
   type Relation,
   UpdateDateColumn,
 } from 'typeorm';
-import {
-  RefundReasonType,
-  RefundStatus,
-} from '../../../common/enums/index.js';
+import { RefundReasonType, RefundStatus } from '../../../common/enums/index.js';
 import { bigintNumberTransformer } from '../../../common/utils/bigint-transformer.js';
 import { Order } from '../../orders/entities/order.entity.js';
 import { SubOrder } from '../../orders/entities/sub-order.entity.js';
@@ -26,6 +23,7 @@ import { Payment } from './payment.entity.js';
  */
 @Entity('refunds')
 @Check('chk_refunds_amount_positive', '"amount" > 0')
+@Index('uq_refunds_reference', { synchronize: false })
 @Index('idx_refunds_status_created_at', ['status', 'createdAt'])
 export class Refund {
   @PrimaryGeneratedColumn('uuid')
@@ -38,8 +36,8 @@ export class Refund {
   @Column({ name: 'sub_order_id', type: 'uuid', nullable: true })
   subOrderId: string | null;
 
-  @Column({ name: 'payment_id', type: 'uuid', nullable: true })
-  paymentId: string | null;
+  @Column({ name: 'payment_id', type: 'uuid' })
+  paymentId: string;
 
   @Index('idx_refunds_buyer_id')
   @Column({ name: 'buyer_id', type: 'uuid' })
@@ -93,9 +91,9 @@ export class Refund {
   @JoinColumn({ name: 'sub_order_id' })
   subOrder: Relation<SubOrder> | null;
 
-  @ManyToOne(() => Payment, { nullable: true, onDelete: 'SET NULL' })
+  @ManyToOne(() => Payment, { nullable: false, onDelete: 'NO ACTION' })
   @JoinColumn({ name: 'payment_id' })
-  payment: Relation<Payment> | null;
+  payment: Relation<Payment>;
 
   @ManyToOne(() => User, { onDelete: 'NO ACTION' })
   @JoinColumn({ name: 'buyer_id' })

@@ -94,6 +94,10 @@ export class AdminAnalyticsFilterQueryDto {
   coopId?: string;
 
   @IsOptional()
+  @IsUUID('4', { message: 'categoryId phải là UUID v4 hợp lệ' })
+  categoryId?: string;
+
+  @IsOptional()
   @IsString({ message: 'channel phải là chuỗi ký tự' })
   @MaxLength(100, { message: 'channel tối đa 100 ký tự' })
   channel?: string;
@@ -108,12 +112,16 @@ export class AdminAnalyticsFilterQueryDto {
   ocopStar?: '3' | '4' | '5';
 }
 
+// Admin hỗ trợ thêm kỳ theo tháng.
+const ADMIN_GRANULARITIES = [...ANALYTICS_GRANULARITIES, 'month'] as const;
+export type AdminGranularity = (typeof ADMIN_GRANULARITIES)[number];
+
 export class AdminAnalyticsTimeSeriesQueryDto extends AdminAnalyticsFilterQueryDto {
   @IsOptional()
-  @IsIn(ANALYTICS_GRANULARITIES, {
-    message: 'granularity chỉ chấp nhận day hoặc week',
+  @IsIn(ADMIN_GRANULARITIES, {
+    message: 'granularity chỉ chấp nhận day, week hoặc month',
   })
-  granularity?: AnalyticsGranularity = 'day';
+  granularity?: AdminGranularity = 'day';
 }
 
 export class AdminAnalyticsProvincesQueryDto extends AdminAnalyticsFilterQueryDto {

@@ -1,21 +1,44 @@
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
-/**
- * DTO tạo khiếu nại trực tuyến ODR của Buyer trên 1 đơn con (`POST /api/v1/sub-orders/:subOrderId/disputes`).
- */
+// Mỗi nhóm có 1–5 đường dẫn riêng biệt. Chủ ảnh được kiểm tra ở use case.
+function DisputeImages(): PropertyDecorator {
+  return (target, key) => {
+    for (const validate of [
+      IsArray(),
+      ArrayMinSize(1),
+      ArrayMaxSize(5),
+      ArrayUnique(),
+      IsString({ each: true }),
+      MaxLength(2048, { each: true }),
+    ])
+      validate(target, String(key));
+  };
+}
+
+/** Dữ liệu Buyer gửi đến POST /api/v1/sub-orders/:subOrderId/disputes. */
 export class OpenDisputeDto {
-  @IsString({ message: 'reason phải là chuỗi ký tự' })
-  @IsNotEmpty({ message: 'reason không được để trống' })
-  @MaxLength(2000, { message: 'reason tối đa 2000 ký tự' })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(2000)
   reason: string;
 
-  @IsString({ message: 'evidenceUrl phải là chuỗi URL hoặc ảnh Base64' })
-  @IsNotEmpty({ message: 'evidenceUrl không được để trống' })
-  @MaxLength(100000, { message: 'evidenceUrl vượt quá giới hạn cho phép' })
-  evidenceUrl: string;
+  @DisputeImages()
+  evidenceImageUrls: string[];
+
+  @DisputeImages()
+  chatScreenshotUrls: string[];
 
   @IsOptional()
-  @IsString({ message: 'batchCode phải là chuỗi ký tự' })
-  @MaxLength(64, { message: 'batchCode tối đa 64 ký tự' })
+  @IsString()
+  @MaxLength(64)
   batchCode?: string;
 }

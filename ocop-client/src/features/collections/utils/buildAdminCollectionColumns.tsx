@@ -11,6 +11,7 @@ import { COLLECTION_STATUS_META, formatShortDateVn } from './collectionMeta'
 interface BuildAdminCollectionColumnsParams {
   onEdit: (collection: AdminCollectionItem) => void
   onManageSubmissions: (collection: AdminCollectionItem) => void
+  onCreateEmailCampaign: (collection: AdminCollectionItem) => void
   onPublishDraft: (collection: AdminCollectionItem) => void
   onToggleActive: (collection: AdminCollectionItem) => void
   onDeleteDraft: (collection: AdminCollectionItem) => void
@@ -20,6 +21,7 @@ interface BuildAdminCollectionColumnsParams {
 export function buildAdminCollectionColumns({
   onEdit,
   onManageSubmissions,
+  onCreateEmailCampaign,
   onPublishDraft,
   onToggleActive,
   onDeleteDraft,
@@ -135,6 +137,7 @@ export function buildAdminCollectionColumns({
           collection={row.original}
           onEdit={onEdit}
           onManageSubmissions={onManageSubmissions}
+          onCreateEmailCampaign={onCreateEmailCampaign}
           onPublishDraft={onPublishDraft}
           onToggleActive={onToggleActive}
           onDeleteDraft={onDeleteDraft}

@@ -86,7 +86,7 @@ describe('Chặng 2 Dashboard: Admin BI Analytics (2-DB Dual Query & Security Mo
     const trafficRepo = new AdminTrafficAnalyticsRepository({
       query: trafficQuery,
     } as unknown as DataSource);
-    const ctxService = new AdminAnalyticsContextService(trafficRepo);
+    const ctxService = new AdminAnalyticsContextService(trafficRepo, commerceRepo);
 
     const overviewUseCase = new GetAdminAnalyticsOverviewUseCase(
       ctxService,
@@ -207,7 +207,7 @@ describe('Chặng 2 Dashboard: Admin BI Analytics (2-DB Dual Query & Security Mo
     const commerceRepo = new AdminCommerceAnalyticsRepository(
       {} as DataSource,
     );
-    const ctxService = new AdminAnalyticsContextService(trafficRepo);
+    const ctxService = new AdminAnalyticsContextService(trafficRepo, commerceRepo);
 
     const provincesUseCase = new GetAdminAnalyticsProvincesUseCase(
       ctxService,
@@ -341,7 +341,7 @@ describe('Chặng 2 Dashboard: Admin BI Analytics (2-DB Dual Query & Security Mo
     } as unknown as DataSource);
 
     const secUseCase = new GetAdminAnalyticsSecurityAlertsUseCase(
-      new AdminAnalyticsContextService(trafficAlertsRepo),
+      new AdminAnalyticsContextService(trafficAlertsRepo, commerceAlertsRepo),
       commerceAlertsRepo,
       trafficAlertsRepo,
     );
@@ -371,7 +371,7 @@ describe('Chặng 2 Dashboard: Admin BI Analytics (2-DB Dual Query & Security Mo
         ]),
     } as unknown as DataSource);
     const drillUseCase = new GetAdminAnalyticsDrillDownUseCase(
-      new AdminAnalyticsContextService(botDrillTraffic),
+      new AdminAnalyticsContextService(botDrillTraffic, commerceAlertsRepo),
       commerceAlertsRepo,
       botDrillTraffic,
     );

@@ -20,10 +20,7 @@ export interface HtxWalletSummaryResponse {
 }
 
 export type OpenApiTransactionStatus =
-  | 'HELD'
-  | 'FROZEN'
-  | 'RELEASED'
-  | 'REFUNDED';
+  'HELD' | 'FROZEN' | 'RELEASED' | 'DEDUCTED';
 
 export interface WalletTransactionItemResponse {
   id: string;

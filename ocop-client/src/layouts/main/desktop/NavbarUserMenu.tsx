@@ -1,4 +1,10 @@
-import { ChevronDownIcon, LogOutIcon, UserIcon } from 'lucide-react'
+import {
+  ChevronDownIcon,
+  LogOutIcon,
+  PackageIcon,
+  ScaleIcon,
+  UserIcon,
+} from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import {
@@ -50,6 +56,26 @@ export function NavbarUserMenu({ user }: NavbarUserMenuProps) {
         </DropdownMenuGroup>
 
         <DropdownMenuSeparator />
+
+        {user.role === 'BUYER' && (
+          <>
+            <DropdownMenuItem
+              onClick={() => void navigate('/orders')}
+              className="cursor-pointer py-2"
+            >
+              <PackageIcon />
+              <span>Đơn hàng của tôi</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => void navigate('/disputes')}
+              className="cursor-pointer py-2"
+            >
+              <ScaleIcon />
+              <span>Khiếu nại của tôi</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
 
         <DropdownMenuItem
           variant="destructive"

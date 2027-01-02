@@ -8,7 +8,7 @@ export interface RefundResponse {
   orderId: string;
   orderCode: string | null;
   subOrderId: string | null;
-  paymentId: string | null;
+  paymentId: string;
   buyerId: string;
   amount: number;
   reasonType: RefundReasonType;

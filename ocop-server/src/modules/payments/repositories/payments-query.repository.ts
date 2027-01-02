@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { PaymentMethod, WalletTransactionType } from '../../../common/enums/index.js';
+import {
+  PaymentMethod,
+  WalletTransactionType,
+} from '../../../common/enums/index.js';
 import { Order } from '../../orders/entities/order.entity.js';
 import { Cooperative } from '../../users/entities/cooperative.entity.js';
 import type { ListAdminRefundsQueryDto } from '../dto/list-admin-refunds.query.dto.js';
@@ -29,7 +32,7 @@ function mapEntryTypeToStatus(
     case WalletTransactionType.ESCROW_CREDIT:
       return 'HELD';
     case WalletTransactionType.ESCROW_REFUND_DEDUCT:
-      return 'REFUNDED';
+      return 'DEDUCTED';
     case WalletTransactionType.ESCROW_RELEASE:
     case WalletTransactionType.PAYOUT_HOLD:
     case WalletTransactionType.PAYOUT_REVERSAL:
@@ -70,7 +73,8 @@ export class PaymentsQueryRepository {
     if (order.buyerId !== buyerId) {
       throw new ForbiddenException({
         code: 'ORDER_FORBIDDEN',
-        message: 'Bạn không có quyền xem thông tin thanh toán đơn hàng của người khác',
+        message:
+          'Bạn không có quyền xem thông tin thanh toán đơn hàng của người khác',
       });
     }
 

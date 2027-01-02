@@ -25,9 +25,13 @@ export function useAddProductToCart() {
     try {
       const cart = await addCartItem({ productId: targetProductId, quantity })
       dispatch(setCartItemCount(cart.totalItems))
+      const group = cart.groups.find(({ items }) =>
+        items.some(({ productId }) => productId === targetProductId),
+      )
       trackEvent({
         eventType: 'ADD_TO_CART',
         productId: targetProductId,
+        coopId: group?.coopId,
         metadata: { quantity },
       })
       toast.success('Đã thêm sản phẩm vào giỏ hàng')

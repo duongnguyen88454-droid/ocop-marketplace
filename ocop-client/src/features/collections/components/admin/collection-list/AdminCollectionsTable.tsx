@@ -16,6 +16,7 @@ interface AdminCollectionsTableProps {
   onCreateClick: () => void
   onEdit: (collection: AdminCollectionItem) => void
   onManageSubmissions: (collection: AdminCollectionItem) => void
+  onCreateEmailCampaign: (collection: AdminCollectionItem) => void
   onPublishDraft: (collection: AdminCollectionItem) => void
   onToggleActive: (collection: AdminCollectionItem) => void
   onDeleteDraft: (collection: AdminCollectionItem) => void
@@ -30,6 +31,7 @@ export function AdminCollectionsTable({
   onCreateClick,
   onEdit,
   onManageSubmissions,
+  onCreateEmailCampaign,
   onPublishDraft,
   onToggleActive,
   onDeleteDraft,
@@ -39,11 +41,19 @@ export function AdminCollectionsTable({
       buildAdminCollectionColumns({
         onEdit,
         onManageSubmissions,
+        onCreateEmailCampaign,
         onPublishDraft,
         onToggleActive,
         onDeleteDraft,
       }),
-    [onDeleteDraft, onEdit, onManageSubmissions, onPublishDraft, onToggleActive],
+    [
+      onCreateEmailCampaign,
+      onDeleteDraft,
+      onEdit,
+      onManageSubmissions,
+      onPublishDraft,
+      onToggleActive,
+    ],
   )
 
   if (isLoading) {

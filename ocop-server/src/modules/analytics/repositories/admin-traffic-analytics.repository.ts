@@ -8,6 +8,7 @@ import {
 import { ANALYTICS_DB_CONNECTION } from '../../../config/analytics-database.config.js';
 import type { AdminAnalyticsDrillDownQueryDto } from '../dto/admin-analytics-filter.query.dto.js';
 import type {
+  TrafficOverviewMetrics,
   AdminDrillDownSecurityRow,
   AdminProvinceMetricItem,
   BotTrafficAlertItem,
@@ -18,14 +19,7 @@ import type {
 } from '../interfaces/admin-analytics.interface.js';
 import { resolveTargetProvinceCodes } from '../utils/analytics-filter.util.js';
 
-export interface TrafficOverviewMetrics {
-  pageViews: number;
-  uniqueVisitors: number;
-  sessions: number;
-  orderCompleteEvents: number;
-  sessionConversionRate: number;
-  suspiciousTrafficSessions: number;
-}
+
 
 const BOT_BURST_THRESHOLD_PER_MINUTE = 20;
 
@@ -94,6 +88,15 @@ export class AdminTrafficAnalyticsRepository {
     if (filters.coopId) {
       params.push(filters.coopId);
       clauses.push(`${alias}.coop_id = $${params.length}`);
+    }
+
+    // Giữ toàn bộ các bước phễu trong phiên có tương tác với sản phẩm được chọn.
+    if (filters.productIds) {
+      params.push(filters.productIds);
+      clauses.push(`EXISTS (SELECT 1 FROM traffic_events detail
+        WHERE detail.session_id = ${alias}.session_id
+          AND detail.occurred_at BETWEEN $1 AND $2
+          AND detail.product_id = ANY($${params.length}::uuid[]))`);
     }
 
     if (filters.channelNormalized) {

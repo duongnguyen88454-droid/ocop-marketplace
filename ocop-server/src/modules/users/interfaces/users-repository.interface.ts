@@ -18,6 +18,7 @@ export interface CreateBuyerInput {
   address: string;
   destLat: number;
   destLng: number;
+  marketingEmailOptIn: boolean;
 }
 
 export interface CreateHtxInput {

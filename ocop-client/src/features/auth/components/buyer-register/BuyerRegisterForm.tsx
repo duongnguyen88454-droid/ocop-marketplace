@@ -14,7 +14,11 @@ import { BuyerAccountFields } from './BuyerAccountFields'
 import { BuyerBusinessFields } from './BuyerBusinessFields'
 
 //Gom dữ liệu lại để chuẩn bị gọi api
-const buildRegisterBuyerPayload = (values: BuyerFormValues, coords: Coordinates): RegisterBuyerPayload => ({
+const buildRegisterBuyerPayload = (
+  values: BuyerFormValues,
+  coords: Coordinates,
+  marketingEmailOptIn: boolean,
+): RegisterBuyerPayload => ({
   fullName: values.fullName.trim(),
   email: values.email.trim(),
   password: values.password,
@@ -24,6 +28,7 @@ const buildRegisterBuyerPayload = (values: BuyerFormValues, coords: Coordinates)
   address: values.address.trim(),
   destLat: coords.destLat,
   destLng: coords.destLng,
+  marketingEmailOptIn,
 })
 
 // Hiển thị form đăng ký tài khoản dành cho người mua
@@ -40,6 +45,7 @@ export const BuyerRegisterForm = ({ className, ...props }: React.ComponentProps<
   const [fieldErrors, setFieldErrors] = useState<BuyerFormErrors>({})
   const [coords, setCoords] = useState<Coordinates | null>(null)
   const [coordsError, setCoordsError] = useState<string | undefined>(undefined)
+  const [marketingEmailOptIn, setMarketingEmailOptIn] = useState(true)
   const navigate = useNavigate()
   const { isPending, registerBuyer } = useRegisterBuyer()
 
@@ -72,7 +78,9 @@ export const BuyerRegisterForm = ({ className, ...props }: React.ComponentProps<
       return
     }
 
-    const user = await registerBuyer(buildRegisterBuyerPayload(values, coords))
+    const user = await registerBuyer(
+      buildRegisterBuyerPayload(values, coords, marketingEmailOptIn),
+    )
     if (user) {
       navigate('/login', { replace: true })
     }
@@ -109,6 +117,20 @@ export const BuyerRegisterForm = ({ className, ...props }: React.ComponentProps<
               disabled={isPending}
               onChange={handleChange}
             />
+
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-muted/40 px-3.5 py-2.5 text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={marketingEmailOptIn}
+                disabled={isPending}
+                onChange={(e) => setMarketingEmailOptIn(e.target.checked)}
+                className="mt-0.5 size-4 accent-primary"
+              />
+              <span className="leading-snug">
+                Nhận email giới thiệu đặc sản OCOP theo mùa vụ và các bộ sưu tập
+                mới trên sàn
+              </span>
+            </label>
 
             <div className="flex flex-col items-center gap-3.5 pt-1">
               <Button

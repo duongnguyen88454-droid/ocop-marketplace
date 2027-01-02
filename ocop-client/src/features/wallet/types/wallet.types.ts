@@ -44,7 +44,7 @@ export interface WalletTransaction {
     | 'PAYOUT_REVERSAL'
   amount: number
   balanceAfter: number
-  status: 'HELD' | 'FROZEN' | 'RELEASED' | 'REFUNDED'
+  status: 'HELD' | 'FROZEN' | 'RELEASED' | 'DEDUCTED'
   note: string | null
   createdAt: string
 }
@@ -106,4 +106,44 @@ export interface PayoutBatchDetail extends PayoutBatch {
     | 'note'
     | 'createdAt'
   >[]
+}
+
+export interface ListAdminPayoutBatchesParams extends ListPayoutBatchesParams {
+  coopId?: string
+}
+
+export interface AdminPayoutBatchesFilter {
+  keyword: string
+  status: PayoutBatch['status'] | 'ALL'
+}
+
+export interface GeneratePayoutBatchesPayload {
+  periodStart?: string
+  periodEnd?: string
+  coopIds?: string[]
+  note?: string
+}
+
+export interface SkippedPayoutCoopItem {
+  coopId: string
+  cooperativeName: string
+  reason: 'MISSING_BANK_ACCOUNT' | 'PENDING_BATCH_EXISTS'
+}
+
+export interface GeneratePayoutBatchesResponse {
+  periodStart: string
+  periodEnd: string
+  createdCount: number
+  totalPayoutAmount: number
+  createdBatches: PayoutBatch[]
+  skipped: SkippedPayoutCoopItem[]
+}
+
+export interface MarkPayoutBatchPaidPayload {
+  bankRef: string
+  note?: string
+}
+
+export interface CancelPayoutBatchPayload {
+  note: string
 }

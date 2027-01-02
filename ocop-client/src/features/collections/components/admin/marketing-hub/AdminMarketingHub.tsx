@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BookOpenTextIcon, MailIcon, SparklesIcon } from 'lucide-react'
-import toast from 'react-hot-toast'
 
 import { Card, CardContent } from '@/components/ui/card'
+import {
+  getAdminEmailCampaigns,
+  type EmailCampaignStatsSummary,
+} from '@/features/email-campaigns'
 
 import { getAdminCollections } from '../../../api/collectionsApi'
 import type { AdminCollectionItem } from '../../../types/collection.types'
@@ -12,16 +15,23 @@ import { MarketingToolCard } from '../../shared/marketing-hub/MarketingToolCard'
 // Trang Hub Quảng bá sản phẩm (/admin/marketing) — lưới 3 thẻ công cụ quảng bá & nội dung
 export function AdminMarketingHub() {
   const [collections, setCollections] = useState<AdminCollectionItem[]>([])
+  const [emailStats, setEmailStats] =
+    useState<EmailCampaignStatsSummary | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    getAdminCollections({ status: 'ACTIVE', page: 1, limit: 100 })
-      .then((res) => {
-        if (!cancelled) setCollections(res.items)
-      })
-      .catch(() => {
-        // Bỏ qua lỗi nhẹ trên Hub để không chặn điều hướng sang trang con
-      })
+    Promise.allSettled([
+      getAdminCollections({ status: 'ACTIVE', page: 1, limit: 100 }),
+      getAdminEmailCampaigns({ page: 1, limit: 1 }),
+    ]).then(([collectionsRes, emailRes]) => {
+      if (cancelled) return
+      if (collectionsRes.status === 'fulfilled') {
+        setCollections(collectionsRes.value.items)
+      }
+      if (emailRes.status === 'fulfilled') {
+        setEmailStats(emailRes.value.stats)
+      }
+    })
     return () => {
       cancelled = true
     }
@@ -33,12 +43,9 @@ export function AdminMarketingHub() {
   )
 
   const collectionStatusBadge = `${stats.live} đang chạy · ${stats.pendingProducts} chờ duyệt`
-
-  const handleComingSoon = (toolName: string) => {
-    toast(
-      `${toolName} sẽ được triển khai ở bước tiếp theo sau khi chốt Bộ sưu tập dịp lễ.`,
-    )
-  }
+  const emailStatusBadge = emailStats
+    ? `${emailStats.scheduled} hẹn giờ · ${emailStats.completed} đã gửi`
+    : 'Đang hoạt động'
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
@@ -72,11 +79,10 @@ export function AdminMarketingHub() {
               iconWrapClass="bg-amber-500/12 text-amber-700"
               title="Chiến dịch Email theo mùa"
               description="Soạn và gửi email giới thiệu đặc sản OCOP theo mùa vụ tới danh sách Buyer, dẫn thẳng tới trang Bộ sưu tập đang chạy."
-              statusBadge="Sắp triển khai"
-              statusBadgeClass="bg-muted text-muted-foreground"
-              onUnavailableClick={() =>
-                handleComingSoon('Chiến dịch Email theo mùa')
-              }
+              statusBadge={emailStatusBadge}
+              statusBadgeClass="bg-amber-500/12 text-amber-700"
+              manageTo="/admin/marketing/email-campaigns"
+              manageLabel="Quản lý chiến dịch email"
             />
           </section>
         </CardContent>

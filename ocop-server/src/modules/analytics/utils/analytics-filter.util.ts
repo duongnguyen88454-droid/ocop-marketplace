@@ -30,6 +30,8 @@ export function resolveAnalyticsFilters(
   if (
     Number.isNaN(startAt.getTime()) ||
     Number.isNaN(endAt.getTime()) ||
+    getTodayVnDateString(startAt) !== fromDate ||
+    getTodayVnDateString(endAt) !== toDate ||
     fromDate > toDate
   ) {
     throw new BadRequestException({
@@ -43,6 +45,7 @@ export function resolveAnalyticsFilters(
     region: dto.region,
     provinceCode: dto.provinceCode,
     coopId: dto.coopId,
+    categoryId: dto.categoryId,
     channel: dto.channel?.trim() || undefined,
     channelNormalized: dto.channel?.trim().toUpperCase() || undefined,
     isPerishable: dto.isPerishable,

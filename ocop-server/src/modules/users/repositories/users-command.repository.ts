@@ -31,6 +31,7 @@ export class UsersCommandRepository {
         phone: input.phone.trim(),
         role: Role.BUYER,
         accountStatus: AccountStatus.ACTIVE,
+        marketingEmailOptIn: input.marketingEmailOptIn,
       });
       const createdUser = await manager.save(User, user);
 

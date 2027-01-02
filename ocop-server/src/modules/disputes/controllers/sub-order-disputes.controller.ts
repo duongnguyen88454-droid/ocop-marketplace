@@ -1,5 +1,6 @@
 import {
   Body,
+  Header,
   Controller,
   HttpCode,
   HttpStatus,
@@ -30,6 +31,7 @@ export class SubOrderDisputesController {
 
   // POST /api/v1/sub-orders/:subOrderId/disputes (201 Created — Buyer mở khiếu nại trong 48h -> đóng băng SplitLedger)
   @Post(':subOrderId/disputes')
+  @Header('Cache-Control', 'private, no-store')
   @HttpCode(HttpStatus.CREATED)
   openDispute(
     @CurrentUser() user: User,

@@ -3293,11 +3293,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PayoutBatchDetail'
+  /disputes/images:
+    post:
+      summary: Buyer tải một ảnh minh chứng riêng tư trước khi mở hồ sơ
+      description: Gửi nguyên đường dẫn khi tạo hồ sơ. Đọc ảnh qua API có JWT.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: 'JPEG, PNG, WebP hoặc GIF, tối đa 5 MiB' }
+      responses:
+        '201':
+          description: Ảnh đã tải lên
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string, pattern: '^/api/v1/disputes/images/' }
+        '400': { description: Tệp không hợp lệ }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Chỉ Buyer được tải ảnh }
+        '413': { description: Tệp quá lớn }
+  /disputes/images/{buyerId}/{file}:
+    get:
+      summary: Đọc ảnh của chính Buyer hoặc ảnh thuộc hồ sơ được phép xem
+      parameters:
+      - { in: path, name: buyerId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: file, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Dữ liệu ảnh riêng tư
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không có quyền đọc ảnh }
+        '404': { description: Không tìm thấy ảnh }
+        '502': { description: Không thể đọc kho ảnh }
   /sub-orders/{subOrderId}/disputes:
     post:
       tags:
       - Khiếu nại (ODR)
-      summary: Mở khiếu nại
+      summary: Buyer nộp ảnh minh chứng và ảnh chụp chat để mở khiếu nại
       responses:
         '201':
           description: Thành công
@@ -3341,35 +3384,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          description: SUB_ORDER_NOT_DELIVERED, RECEIPT_ALREADY_CONFIRMED, DISPUTE_ALREADY_EXISTS, DISPUTE_WINDOW_CLOSED hoặc DISPUTE_WINDOW_EXPIRED
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** BUYER (chủ đơn). Trong 48 giờ sau khi giao; đóng băng tiền của đơn con.'
+      description: '**Vai trò:** BUYER (chủ đơn). Chỉ khi đơn con đã giao, chưa xác nhận và còn hạn giữ tiền (mặc định 48 giờ). Bắt buộc ảnh minh chứng và ảnh chụp trao đổi giữa Buyer và HTX qua kênh ngoài sàn. Nếu HTX chưa trả lời, chấp nhận ảnh chụp tin Buyer đã gửi. Chỉ đóng băng tiền đơn con này.'
       parameters:
       - name: subOrderId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                reason:
-                  type: string
-                evidenceUrl:
-                  type: string
-                batchCode:
-                  type: string
-                  nullable: true
-              required:
-              - reason
-              - evidenceUrl
+              $ref: '#/components/schemas/OpenDispute'
+            example:
+              reason: Hàng bị dập khi giao, đã liên hệ HTX.
+              evidenceImageUrls: ['https://media.example.com/claims/delivery.jpg']
+              chatScreenshotUrls: ['https://media.example.com/claims/chat.jpg']
   /disputes:
     get:
       tags:
@@ -3382,6 +3419,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [items, page, total]
                 properties:
                   items:
                     type: array
@@ -3430,10 +3468,15 @@ paths:
         in: query
         schema:
           type: integer
+          minimum: 1
+          default: 1
       - name: limit
         in: query
         schema:
           type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
   /disputes/{disputeId}:
     get:
       tags:
@@ -3453,7 +3496,35 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Dispute'
+                $ref: '#/components/schemas/DisputeDetail'
+        '403':
+          description: DISPUTE_FORBIDDEN
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: DISPUTE_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /admin/disputes/{disputeId}/review:
+    post:
+      tags: [Khiếu nại (ODR)]
+      summary: Admin tiếp nhận độc quyền hồ sơ OPEN để xem xét
+      parameters:
+      - name: disputeId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Đã chuyển sang UNDER_REVIEW
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dispute' }
+        '403': { description: Chỉ dành cho Admin }
+        '404': { description: DISPUTE_NOT_FOUND }
+        '409': { description: DISPUTE_ALREADY_ASSIGNED }
   /admin/disputes/{disputeId}/resolve:
     post:
       tags:
@@ -3502,38 +3573,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          description: DISPUTE_NOT_REVIEWED, DISPUTE_ALREADY_RESOLVED, INVALID_ESCROW_STATUS, INSUFFICIENT_ESCROW_BALANCE, PAID_PAYMENT_MISMATCH hoặc REFUND_LIMIT_EXCEEDED
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** ADMIN. '
+      description: Chỉ Admin đã tiếp nhận hồ sơ được phân xử. Hoàn tiền không yêu cầu trả hàng và giữ trạng thái DELIVERED. Admin phân xử dựa trên mô tả và hai nhóm ảnh Buyer đã nộp. RELEASE giải ngân phần HTX được hưởng. REFUND tạo đúng một phiếu PENDING bằng toàn bộ grossAmount của đơn con. PARTIAL_REFUND yêu cầu refundAmount từ 1 đến netCoopAmount, phần còn lại giải ngân cho HTX. Hai quyết định khác không nhận refundAmount. Chỉ báo đã hoàn tiền khi phiếu COMPLETED.
       parameters:
       - name: disputeId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                decision:
-                  type: string
-                  enum:
-                  - RELEASE
-                  - REFUND
-                  - PARTIAL_REFUND
-                refundAmount:
-                  type: number
-                note:
-                  type: string
-              required:
-              - decision
-              - note
+              $ref: '#/components/schemas/ResolveDispute'
+            examples:
+              release:
+                value: { decision: RELEASE, note: 'Biên bản giao nhận xác nhận hàng đúng quy cách.' }
+              refund:
+                value: { decision: REFUND, note: 'Đã xác minh lô hàng không đạt yêu cầu, duyệt hoàn toàn bộ.' }
   /admin/refunds:
     get:
       tags:
@@ -3602,6 +3665,8 @@ paths:
               properties:
                 refundRef:
                   type: string
+                  maxLength: 120
+                  description: Mã giao dịch duy nhất sau khi bỏ khoảng trắng hai đầu và không phân biệt hoa thường.
                 adminNote:
                   type: string
               required:
@@ -3613,6 +3678,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Refund'
+        '404': { description: REFUND_NOT_FOUND }
+        '409':
+          description: REFUND_ALREADY_FINALIZED, REFUND_PAYMENT_MISMATCH, REFUND_LEDGER_MISMATCH, REFUND_LIMIT_EXCEEDED hoặc DUPLICATE_REFUND_REFERENCE
   /admin/payout-batches/generate:
     post:
       tags:
@@ -6371,7 +6439,7 @@ components:
           - HELD
           - FROZEN
           - RELEASED
-          - REFUNDED
+          - DEDUCTED
         note:
           type: string
           nullable: true
@@ -6432,7 +6500,6 @@ components:
         paymentId:
           type: string
           format: uuid
-          nullable: true
         buyerId:
           type: string
           format: uuid
@@ -6464,7 +6531,7 @@ components:
         updatedAt:
           type: string
           format: date-time
-      required: [id, orderId, buyerId, amount, reasonType, status, createdAt]
+      required: [id, orderId, paymentId, buyerId, amount, reasonType, status, createdAt]
     PayoutBatch:
       type: object
       properties:
@@ -6541,7 +6608,7 @@ components:
         shippingPool: { type: number }
         platformFee: { type: number }
         releasedAmount: { type: number }
-        escrowStatus: { type: string, enum: [HELD, FROZEN, RELEASED, REFUNDED] }
+        escrowStatus: { type: string, enum: [HELD, FROZEN, RELEASED, REFUND_PENDING, REFUNDED] }
         releasedAt: { type: string, format: date-time, nullable: true }
     PayoutWalletTransaction:
       type: object
@@ -6568,63 +6635,104 @@ components:
             items:
               $ref: '#/components/schemas/PayoutWalletTransaction'
         required: [ledgerItems, payoutTransactions]
+    DisputeImages:
+      allOf:
+      - $ref: '#/components/schemas/DisputeImageList'
+      - type: array
+        minItems: 1
+    DisputeImageList:
+      type: array
+      description: Ảnh từ kho của sàn. Mảng rỗng nếu hồ sơ không có ảnh thật. Khi mở khiếu nại phải có ít nhất một ảnh mỗi nhóm.
+      minItems: 0
+      maxItems: 5
+      uniqueItems: true
+      items: { type: string, pattern: '^/api/v1/disputes/images/', maxLength: 2048 }
+    OpenDispute:
+      type: object
+      additionalProperties: false
+      required: [reason, evidenceImageUrls, chatScreenshotUrls]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 2000, pattern: '\S' }
+        evidenceImageUrls:
+          description: Ảnh hàng hóa, bao bì hoặc biên bản giao nhận
+          allOf:
+          - $ref: '#/components/schemas/DisputeImages'
+        chatScreenshotUrls:
+          description: Ảnh chụp trao đổi giữa Buyer và HTX qua Zalo hoặc kênh ngoài sàn khác. Có thể chụp tin đã gửi khi HTX chưa trả lời.
+          allOf:
+          - $ref: '#/components/schemas/DisputeImages'
+        batchCode: { type: string, maxLength: 64, description: Lô phải thuộc đơn con hoặc trả 400 INVALID_DISPUTE_BATCH. }
+    ResolveDispute:
+      type: object
+      additionalProperties: false
+      required: [decision, note]
+      oneOf:
+      - properties:
+          decision: { enum: [RELEASE, REFUND] }
+        not: { required: [refundAmount] }
+      - properties:
+          decision: { enum: [PARTIAL_REFUND] }
+        required: [refundAmount]
+      properties:
+        decision: { type: string, enum: [RELEASE, REFUND, PARTIAL_REFUND] }
+        refundAmount: { type: integer, minimum: 1, description: Chỉ khi hoàn một phần và tối đa bằng netCoopAmount của đơn con. }
+        note: { type: string, minLength: 1, maxLength: 2000, pattern: '\S' }
+    DisputeDetail:
+      allOf:
+      - $ref: '#/components/schemas/Dispute'
+      - type: object
+        required: [items, financialSummary]
+        properties:
+          items:
+            type: array
+            items: { $ref: '#/components/schemas/SubOrderItem' }
+          financialSummary:
+            type: object
+            nullable: true
+            description: Phân bổ tài chính chỉ dành cho Admin. Hạn mức bằng 0 nếu tiền không còn bị đóng băng.
+            required: [grossAmount, platformFee, netCoopAmount, escrowStatus, maxPartialRefundAmount]
+            properties:
+              grossAmount: { type: integer }
+              platformFee: { type: integer }
+              netCoopAmount: { type: integer }
+              escrowStatus: { type: string, enum: [HELD, FROZEN, RELEASED, REFUND_PENDING, REFUNDED] }
+              maxPartialRefundAmount: { type: integer }
     Dispute:
       type: object
+      required: [id, subOrderId, buyerId, reason, evidenceImageUrls, chatScreenshotUrls, batchCode, status, decision, refundAmount, refundId, refundStatus, adminNote, reviewedBy, reviewedAt, resolvedBy, resolvedAt, createdAt, updatedAt, subOrder]
       properties:
-        id:
-          type: string
-          format: uuid
-        subOrderId:
-          type: string
-          format: uuid
-        buyerId:
-          type: string
-          format: uuid
-        reason:
-          type: string
-        evidenceUrl:
-          type: string
-        batchCode:
-          type: string
+        id: { type: string, format: uuid }
+        subOrderId: { type: string, format: uuid }
+        buyerId: { type: string, format: uuid }
+        reason: { type: string }
+        evidenceImageUrls: { $ref: '#/components/schemas/DisputeImageList' }
+        chatScreenshotUrls: { $ref: '#/components/schemas/DisputeImageList' }
+        batchCode: { type: string, nullable: true }
+        status: { type: string, enum: [OPEN, UNDER_REVIEW, RESOLVED] }
+        decision: { type: string, nullable: true, enum: [RELEASE, REFUND, PARTIAL_REFUND, null] }
+        refundAmount: { type: integer, nullable: true, minimum: 1, readOnly: true, description: Số tiền hoàn toàn bộ hoặc một phần theo VNĐ. }
+        refundId: { type: string, format: uuid, nullable: true, readOnly: true }
+        refundStatus: { type: string, nullable: true, enum: [PENDING, PROCESSING, COMPLETED, REJECTED, null], readOnly: true }
+        adminNote: { type: string, nullable: true }
+        reviewedBy: { type: string, format: uuid, nullable: true }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        resolvedBy: { type: string, format: uuid, nullable: true }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        subOrder:
+          type: object
           nullable: true
-        status:
-          type: string
-          enum:
-          - OPEN
-          - UNDER_REVIEW
-          - RESOLVED
-        decision:
-          type: string
-          nullable: true
-          enum: [RELEASE, REFUND, PARTIAL_REFUND]
-        refundAmount:
-          type: number
-          nullable: true
-        adminNote:
-          type: string
-          nullable: true
-        resolvedBy:
-          type: string
-          format: uuid
-          nullable: true
-        resolvedAt:
-          type: string
-          format: date-time
-          nullable: true
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-      required:
-      - id
-      - subOrderId
-      - buyerId
-      - reason
-      - evidenceUrl
-      - status
-      - createdAt
+          required: [id, orderId, orderCode, coopId, cooperativeName, subTotal, shippingFee, orderStatus]
+          properties:
+            id: { type: string, format: uuid }
+            orderId: { type: string, format: uuid }
+            orderCode: { type: string, nullable: true }
+            coopId: { type: string, format: uuid }
+            cooperativeName: { type: string, nullable: true }
+            subTotal: { type: integer }
+            shippingFee: { type: integer }
+            orderStatus: { type: string, enum: [PENDING, CONFIRMED, SHIPPING, DELIVERED, CANCELLED, RETURNED] }
     StoryStatus:
       type: string
       enum: [DRAFT, PENDING, PUBLISHED, REJECTED, ARCHIVED]
@@ -6874,6 +6982,7 @@ components:
       required: [collectionId, productId, productName, cooperativeName, provinceCode, ocopStar, availableStock, moq, wholesalePrice, weightKg, description, status, sortOrder, submittedAt]
     TrafficEventInput:
       type: object
+      description: Với ADD_TO_CART, gửi productId của mặt hàng vừa thêm. Khi ghi dữ liệu, hệ thống xác định coopId theo sản phẩm và để trống nếu không xác định được HTX.
       properties:
         eventType:
           type: string

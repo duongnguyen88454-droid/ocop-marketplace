@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card'
 import { formatDate, formatDateTime } from '@/utils'
 import type { PayoutBatchDetail } from '../../../types/wallet.types'
 import { formatMoney, maskAccount } from '../../../utils/walletFormat'
-import { PayoutStatusBadge } from './PayoutStatusBadge'
+import { PayoutStatusBadge } from '../../shared/PayoutStatusBadge'
 import { PayoutOrdersTable } from './PayoutOrdersTable'
 
 export function PayoutDetailView({ batch }: { batch: PayoutBatchDetail }) {

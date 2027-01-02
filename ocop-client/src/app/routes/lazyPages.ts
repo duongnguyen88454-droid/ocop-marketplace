@@ -41,6 +41,11 @@ export const BuyerOrderDetailPage = lazy(() =>
     default: m.BuyerOrderDetailPage,
   })),
 )
+export const BuyerDisputesPage = lazy(() =>
+  import('@/features/disputes/pages/BuyerDisputesPage').then((m) => ({
+    default: m.BuyerDisputesPage,
+  })),
+)
 export const PublicStoriesPage = lazy(() =>
   import('@/features/stories/pages/PublicStoriesPage').then((m) => ({
     default: m.PublicStoriesPage,
@@ -102,7 +107,7 @@ export const SellerPage = lazy(() =>
   import('@/pages/seller/SellerPage').then((m) => ({ default: m.SellerPage })),
 )
 export const SellerDashboardPage = lazy(() =>
-  import('@/pages/seller/SellerDashboardPage').then((m) => ({
+  import('@/features/analytics/pages/SellerDashboardPage').then((m) => ({
     default: m.SellerDashboardPage,
   })),
 )
@@ -159,7 +164,7 @@ export const SellerWalletPage = lazy(() =>
   })),
 )
 export const SellerDisputesPage = lazy(() =>
-  import('@/pages/seller/SellerDisputesPage').then((m) => ({
+  import('@/features/disputes/pages/SellerDisputesPage').then((m) => ({
     default: m.SellerDisputesPage,
   })),
 )
@@ -174,7 +179,7 @@ export const AdminPage = lazy(() =>
   import('@/pages/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
 )
 export const AdminDashboardPage = lazy(() =>
-  import('@/pages/admin/AdminDashboardPage').then((m) => ({
+  import('@/features/analytics/pages/AdminDashboardPage').then((m) => ({
     default: m.AdminDashboardPage,
   })),
 )
@@ -194,8 +199,23 @@ export const AdminCertificatesPage = lazy(() =>
   })),
 )
 export const AdminDisputesPage = lazy(() =>
-  import('@/pages/admin/AdminDisputesPage').then((m) => ({
+  import('@/features/disputes/pages/AdminDisputesPage').then((m) => ({
     default: m.AdminDisputesPage,
+  })),
+)
+export const AdminRefundsPage = lazy(() =>
+  import('@/features/payments/pages/AdminRefundsPage').then((m) => ({
+    default: m.AdminRefundsPage,
+  })),
+)
+export const AdminPayoutBatchesPage = lazy(() =>
+  import('@/features/wallet/pages/AdminPayoutBatchesPage').then((m) => ({
+    default: m.AdminPayoutBatchesPage,
+  })),
+)
+export const AdminPayoutBatchDetailPage = lazy(() =>
+  import('@/features/wallet/pages/AdminPayoutBatchDetailPage').then((m) => ({
+    default: m.AdminPayoutBatchDetailPage,
   })),
 )
 export const AdminShippingRoutesPage = lazy(() =>
@@ -232,6 +252,20 @@ export const AdminCollectionSubmissionsPage = lazy(() =>
   import('@/features/collections/pages/AdminCollectionSubmissionsPage').then(
     (m) => ({
       default: m.AdminCollectionSubmissionsPage,
+    }),
+  ),
+)
+export const AdminEmailCampaignsPage = lazy(() =>
+  import('@/features/email-campaigns/pages/AdminEmailCampaignsPage').then(
+    (m) => ({
+      default: m.AdminEmailCampaignsPage,
+    }),
+  ),
+)
+export const AdminEmailCampaignFormPage = lazy(() =>
+  import('@/features/email-campaigns/pages/AdminEmailCampaignFormPage').then(
+    (m) => ({
+      default: m.AdminEmailCampaignFormPage,
     }),
   ),
 )

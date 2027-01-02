@@ -18,12 +18,12 @@ description: Bản đồ kiến trúc thư mục và danh mục định vị com
 | `src/components/` | Toàn bộ UI dùng chung toàn app (7 nhóm chuẩn ở mục 2). |
 | `src/config/` | Hằng cấu hình app: `brand.ts` (`BRAND`), `env.ts`. |
 | `src/constants/` | Hằng dữ liệu tĩnh toàn cục: `vietnamProvinces.ts`. |
-| `src/features/` | 14 module nghiệp vụ độc lập (chi tiết ở mục 4). |
+| `src/features/` | 15 module nghiệp vụ độc lập (chi tiết ở mục 4). |
 | `src/hooks/` | Hook dùng chung toàn app (export qua `@/hooks`). |
 | `src/layouts/` | 4 khung layout: `main/` (Public/Buyer), `admin/`, `seller/`, `auth/`. |
 | `src/lib/` | Tích hợp hạ tầng: `axios/`, `cache/` (`queryCache`, `cacheKeys`), `geoapify.ts`, `uploadApi.ts`, `utils.ts` (`cn`). |
 | `src/mocks/` | 100% dữ liệu mock tạm (export qua `@/mocks`). |
-| `src/pages/` | **Chỉ** giữ `NotFoundPage` và các trang placeholder chưa tách feature (`Articles`, `Dashboard`, `Disputes`, `ShippingRoutes`, `AdminPage`, `SellerPage`). |
+| `src/pages/` | **Chỉ** giữ `NotFoundPage` và các trang placeholder chưa tách feature (`Articles`, `ShippingRoutes`, `AdminPage`, `SellerPage`). |
 | `src/types/` | Type dùng chung toàn app (export qua `@/types`). |
 | `src/utils/` | Helper thuần toàn app (export qua `@/utils`). |
 
@@ -55,7 +55,7 @@ description: Bản đồ kiến trúc thư mục và danh mục định vị com
 
 ---
 
-## 4. Bản đồ 14 Feature (`src/features/`)
+## 4. Bản đồ 15 Feature (`src/features/`)
 
 Mỗi feature tuân thủ khuôn: `api/`, `components/<role>/<screen>/`, `hooks/<role>/`, `pages/`, `types/`, `utils/`, `index.ts`.
 Phân vai thống nhất: `admin/` (Quản trị), `seller/` (HTX), `public/` (Trang công khai), `buyer/` (Khu vực cần đăng nhập Buyer), `shared/` (Dùng chung nhiều vai trò trong feature).
@@ -66,16 +66,17 @@ Phân vai thống nhất: `admin/` (Quản trị), `seller/` (HTX), `public/` (T
 | **`auth`** | Guest | `LoginPage`, `RegisterBuyerPage`, `RegisterHtxPage` | `buyer-register/` (`BuyerRegisterForm`, `*Fields`), `htx-register/` (`HtxRegisterForm`, `*Fields`), `login/` (`LoginForm`, `LoginFields`); Redux `authSlice`. |
 | **`cart`** | Buyer *(1 vai trò)* | `CartPage`, `CheckoutPage` | `desktop/`, `mobile/`, `shared/` (`CartProgressHeader`, `items/`, `checkout/`, `confirmed/`); Redux `cartSlice`; `hooks/` (`useCartItems`, `useCartMutations`, `useCartSelection`, `useCheckoutFlow`, `useCheckoutQuote`). |
 | **`collections`** | Admin, Seller, Public | `AdminMarketingPage`, `AdminCollectionsPage`, `AdminCollectionFormPage`, `AdminCollectionSubmissionsPage`, `SellerMarketingPage`, `SellerCollectionsPage`, `SellerCollectionDetailPage`, `PublicCollectionPage` | `admin/` (`marketing-hub/`, `collection-list/`, `collection-form/`, `collection-submissions/{workspace,moderation,dialogs,builder}`), `seller/` (`marketing-hub/`, `collection-list/`, `collection-detail/`), `public/` (`PublicCollectionView`, `PublicCollectionBlocksRenderer`), **`shared/`** (`marketing-hub/MarketingToolCard`, `page-builder/` chứa 5 block Puck: Hero, Spotlight, ProductGrid, PromoBanner, StoryCallout). |
+| **`disputes`** | Admin, Seller, Buyer | `AdminDisputesPage`, `SellerDisputesPage`, `BuyerDisputesPage` | `admin/` (`DisputeReviewActions`, `ResolveDisputeForm`), `buyer/` (`OpenDisputeDialog`, `DisputeImagePicker`), `shared/` (`DisputesView`, `DisputeStatusBadge`, `DisputeStatsBar`, `DisputeFilterBar`, `DisputeTable`, `DisputeDetailSheet`, `DisputeOrderSummary`, `DisputeProgressStepper`, `EvidenceGallery`); `utils/buildDisputeColumns.tsx`. |
 | **`home`** | Public *(1 vai trò)* | `HomePage` | `desktop/` (`HomeDesktop`), `mobile/` (`HomeMobile*`), `shared/` (`HomeHeroCarousel`, `HomeRegionShowcase`, `HomeRelatedProducts`, `HomeStoriesShowcase`); `hooks/` (`useHomeHeroSlides`, `useHomeProductTabs`). |
 | **`orders`** | Buyer, Seller | `BuyerOrdersPage`, `BuyerOrderDetailPage`, `SellerOrdersPage` | `buyer/{desktop,mobile,shared}` (`CancelOrderDialog`, `ConfirmReceiptDialog`, `OrderStatusFilterBar`, `SubOrderCard`, `SubOrderStepper`), `seller/order-management/` (`SellerOrdersView`, `SellerOrdersTable`, `SellerOrderDetailDialog`, `RejectSubOrderDialog`), `shared/` (`SubOrderItemRow`, `DeliveryCountdown`); `utils/buildBuyerOrderColumns.tsx`, `buildSellerOrderColumns.tsx`. |
-| **`payments`** | Buyer *(1 vai trò)* | `BuyerPaymentPage` | `buyer/` (`PaidOrderView`, `PendingPaymentView`); `hooks/usePaymentStatus`, `utils/startPayment`. |
+| **`payments`** | Admin, Buyer | `AdminRefundsPage`, `BuyerPaymentPage` | `admin/refund-management/` (`AdminRefundsView`, `RefundFilterBar`, `RefundTable`, `CompleteRefundDialog`, `RefundStatusBadge`), `buyer/` (`PaidOrderView`, `PendingPaymentView`); `hooks/admin/`, `hooks/usePaymentStatus`, `utils/buildAdminRefundColumns.tsx`, `utils/startPayment`. |
 | **`producers`** | Admin, Seller, Public | `AdminCooperativesPage`, `AdminCertificatesPage`, `SellerApplicationPage`, `CooperativeDetailPage` | `admin/` (`cooperative-management/`, `certificate-management/`), `seller/application/` (`HtxApplicationStatus`, `HtxResubmitForm`...), `public/{desktop,mobile,shared}` (trang hồ sơ HTX công khai). |
 | **`products`** | Seller, Public | `ProductsPage`, `ProductDetailPage`, `BatchTracePage`, `SellerProductsPage`, `SellerBatchesPage`, `SellerProductBatchesPage` | `public/{desktop,mobile,shared/{product-detail,product-filters},trace}`, `seller/` (`product-management/{create-dialog,detail-edit-dialog,resubmit-dialog,form-fields}`, `batch-management/`); `utils/buildSellerProductColumns.tsx`, `buildInventoryColumns.tsx`, `buildProductBatchColumns.tsx`. |
 | **`reviews`** | Public *(1 vai trò)* | *(nhúng trong ProductDetail)* | `shared/` (`ProductReviewsSection`, `ReviewSummaryHeader`, `ReviewItemCard`, `ReviewAuthorColumn`, `ReviewStars`, `ReviewEmptyState`). |
 | **`search`** | Public *(1 vai trò)* | *(nhúng trong Navbar)* | `shared/` (`GlobalSearchBar`, `SearchSuggestDropdown`, `SearchSuggestProductRow`); `hooks/` (`useSearchSuggest`, `useRecentSearches`). |
 | **`stories`** | Admin, Seller, Public | `AdminStoriesPage`, `AdminStoryReviewPage`, `SellerStoriesPage`, `SellerStoryEditorPage`, `PublicStoriesPage`, `PublicStoryDetailPage` | `admin/` (`story-review/`, `story-editor/`), `seller/` (`story-management/`, `story-editor/`), `public/{desktop,mobile,shared}`, **`shared/`** (`StoryMarkdownRenderer`, `editor/` với MDXEditor + `StoryLivePreview`). |
 | **`users`** | Admin *(1 vai trò)* | `AdminUsersPage` | `admin/user-management/` (`AdminUsersView`, `UserStatsBar`, `UserFilterBar`, `UserTable`, `UserStatusBadge`); `utils/buildAdminUserColumns.tsx`. |
-| **`wallet`** | Seller *(1 vai trò)* | `SellerWalletPage` | `seller/` (`SellerWalletView`, `WalletDashboardView`, `WalletFilterBar`, `WalletEmptyState`, `WalletQueryState`, `overview/`, `bank-account/`, `payout-batches/`, `transactions/`); `hooks/` (`useWalletQuery`, `useWalletFilters`, `useEditBankAccount`). |
+| **`wallet`** | Admin, Seller | `AdminPayoutBatchesPage`, `AdminPayoutBatchDetailPage`, `SellerWalletPage` | `admin/payout-management/` (`AdminPayoutBatchesView`, `AdminPayoutDetailView`, `PayoutBatchFilterBar`, `PayoutBatchTable`, `GeneratePayoutDialog`, `MarkPayoutPaidDialog`, `CancelPayoutBatchDialog`, `AdminPayoutBankCard`, `AdminPayoutLedgerTable`), `seller/` (`SellerWalletView`, `WalletDashboardView`, `WalletFilterBar`, `WalletEmptyState`, `WalletQueryState`, `overview/`, `bank-account/`, `payout-batches/`, `transactions/`), `shared/PayoutStatusBadge`; `utils/buildAdminPayoutColumns.tsx`. |
 
 ---
 

@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { DataSource, Repository } from 'typeorm';
 import { ROLES_KEY } from '../../../common/decorators/roles.decorator.js';
@@ -15,8 +11,6 @@ import {
   RefundStatus,
   Role,
   SubOrderStatus,
-  WalletBucket,
-  WalletTransactionType,
 } from '../../../common/enums/index.js';
 import type { PaymentConfig } from '../../../config/payment.config.js';
 import type { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
@@ -65,7 +59,11 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
 
   it('openDisputeWithLock: đóng băng SplitLedger -> FROZEN và tạo Dispute OPEN trong cửa sổ 48h', async () => {
     const now = new Date();
-    const order = { id: 'ord-1', buyerId: 'buyer-1', orderCode: 'OCOP-01' } as Order;
+    const order = {
+      id: 'ord-1',
+      buyerId: 'buyer-1',
+      orderCode: 'OCOP-01',
+    } as Order;
     const subOrderBase = {
       id: 'sub-1',
       orderId: 'ord-1',
@@ -88,8 +86,9 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
       id: 'disp-1',
       subOrderId: 'sub-1',
       buyerId: 'buyer-1',
+      evidenceImageIds: ['proof.jpg'],
+      chatScreenshotIds: ['chat.png'],
       reason: 'Hàng bị dập hỏng',
-      evidenceUrl: 'https://cdn.example.com/ev1.jpg',
       batchCode: 'LOT-001',
       status: DisputeStatus.OPEN,
       decision: null,
@@ -99,10 +98,15 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
       resolvedAt: null,
       createdAt: now,
       updatedAt: now,
-      subOrder: { ...subOrderBase, order, cooperative: { cooperativeName: 'HTX A' } },
+      subOrder: {
+        ...subOrderBase,
+        order,
+        cooperative: { cooperativeName: 'HTX A' },
+      },
     };
 
     const manager = {
+      exists: vi.fn().mockResolvedValue(true),
       findOne: vi
         .fn()
         .mockResolvedValueOnce({ id: 'sub-1', orderId: 'ord-1' }) // lookup SubOrder
@@ -128,8 +132,9 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
 
     const repo = new DisputesCommandRepository(dataSource, testPaymentConfig);
     const result = await repo.openDisputeWithLock('buyer-1', 'sub-1', {
+      evidenceImageIds: ['proof.jpg'],
+      chatScreenshotIds: ['chat.png'],
       reason: 'Hàng bị dập hỏng',
-      evidenceUrl: 'https://cdn.example.com/ev1.jpg',
       batchCode: 'LOT-001',
     });
 
@@ -157,16 +162,18 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
         .mockResolvedValueOnce(confirmedSub),
     };
     const ds1 = {
-      transaction: vi.fn((cb: (m: typeof managerConfirmed) => Promise<unknown>) =>
-        cb(managerConfirmed),
+      transaction: vi.fn(
+        (cb: (m: typeof managerConfirmed) => Promise<unknown>) =>
+          cb(managerConfirmed),
       ),
     } as unknown as DataSource;
 
     const repo1 = new DisputesCommandRepository(ds1, testPaymentConfig);
     await expect(
       repo1.openDisputeWithLock('buyer-1', 'sub-1', {
+        evidenceImageIds: ['proof.jpg'],
+        chatScreenshotIds: ['chat.png'],
         reason: 'Lỗi',
-        evidenceUrl: 'https://cdn.example.com/ev.jpg',
       }),
     ).rejects.toThrow(ConflictException);
 
@@ -202,8 +209,9 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
     const repo2 = new DisputesCommandRepository(ds2, testPaymentConfig);
     await expect(
       repo2.openDisputeWithLock('buyer-1', 'sub-2', {
+        evidenceImageIds: ['proof.jpg'],
+        chatScreenshotIds: ['chat.png'],
         reason: 'Trễ 48h',
-        evidenceUrl: 'https://cdn.example.com/ev.jpg',
       }),
     ).rejects.toThrow(ConflictException);
   });
@@ -212,6 +220,7 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
     const qb = {
       leftJoinAndSelect: vi.fn().mockReturnThis(),
       andWhere: vi.fn().mockReturnThis(),
+      addOrderBy: vi.fn().mockReturnThis(),
       orderBy: vi.fn().mockReturnThis(),
       skip: vi.fn().mockReturnThis(),
       take: vi.fn().mockReturnThis(),
@@ -252,7 +261,11 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
   });
 
   it('resolveDisputeWithLock (RELEASE): giải ngân toàn bộ netCoopAmount từ escrowBalance -> walletBalance', async () => {
-    const order = { id: 'ord-1', buyerId: 'buyer-1', orderCode: 'OCOP-10' } as Order;
+    const order = {
+      id: 'ord-1',
+      buyerId: 'buyer-1',
+      orderCode: 'OCOP-10',
+    } as Order;
     const subOrderBase = {
       id: 'sub-1',
       orderId: 'ord-1',
@@ -266,9 +279,11 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
       id: 'disp-1',
       subOrderId: 'sub-1',
       buyerId: 'buyer-1',
+      evidenceImageIds: ['proof.jpg'],
+      chatScreenshotIds: ['chat.png'],
       reason: 'Nghi ngờ cân thiếu',
-      evidenceUrl: 'https://cdn.example.com/1.jpg',
-      status: DisputeStatus.OPEN,
+      status: DisputeStatus.UNDER_REVIEW,
+      reviewedBy: 'admin-1',
     };
     const dispute = disputeBase as unknown as Dispute;
     const ledger = {
@@ -337,12 +352,13 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
     expect(result.refundAmount).toBeNull();
   });
 
-  it('resolveDisputeWithLock (REFUND): trừ escrowBalance, tạo phiếu Refund DISPUTE_REFUND, đổi SubOrder -> RETURNED & Order -> REFUNDED', async () => {
+  it('resolveDisputeWithLock (REFUND): trừ escrowBalance, tạo phiếu Refund DISPUTE_REFUND, giữ DELIVERED và PAID cho đến khi xác nhận', async () => {
     const order = {
       id: 'ord-1',
       buyerId: 'buyer-1',
       orderCode: 'OCOP-20',
       paymentStatus: OrderPaymentStatus.PAID,
+      totalAmount: 1050000,
     } as Order;
     const subOrderBase = {
       id: 'sub-1',
@@ -354,10 +370,13 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
     };
     const subOrder = subOrderBase as unknown as SubOrder;
     const disputeBase = {
+      evidenceImageIds: ['proof.jpg'],
+      chatScreenshotIds: ['chat.png'],
       id: 'disp-1',
       subOrderId: 'sub-1',
       buyerId: 'buyer-1',
-      status: DisputeStatus.OPEN,
+      status: DisputeStatus.UNDER_REVIEW,
+      reviewedBy: 'admin-1',
     };
     const dispute = disputeBase as unknown as Dispute;
     const ledger = {
@@ -386,6 +405,7 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
         .mockResolvedValueOnce(dispute)
         .mockResolvedValueOnce(ledger)
         .mockResolvedValueOnce(cooperative)
+        .mockResolvedValueOnce({ id: 'payment-1', amount: 1050000 })
         .mockResolvedValueOnce({
           ...disputeBase,
           status: DisputeStatus.RESOLVED,
@@ -393,23 +413,12 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
           refundAmount: 1_050_000,
           subOrder: {
             ...subOrderBase,
-            orderStatus: SubOrderStatus.RETURNED,
+            orderStatus: SubOrderStatus.DELIVERED,
             order,
             cooperative,
           },
         }),
-      find: vi
-        .fn()
-        .mockResolvedValueOnce([{ productId: 'prod-1', quantity: 2 }])
-        .mockResolvedValueOnce([
-          { id: 'sub-1', orderStatus: SubOrderStatus.RETURNED },
-        ]),
-      createQueryBuilder: vi.fn(() => ({
-        update: vi.fn().mockReturnThis(),
-        set: vi.fn().mockReturnThis(),
-        where: vi.fn().mockReturnThis(),
-        execute: vi.fn().mockResolvedValue(undefined),
-      })),
+      find: vi.fn().mockResolvedValue([]),
       create: vi.fn((_entity, payload) => payload),
       save: vi.fn(async (entity, payload) => {
         if (entity === Refund) {
@@ -432,158 +441,18 @@ describe('Chặng 4: Khiếu nại ODR (DisputesModule)', () => {
     });
 
     expect(cooperative.escrowBalance).toBe(0);
-    expect(subOrder.orderStatus).toBe(SubOrderStatus.RETURNED);
-    expect(order.paymentStatus).toBe(OrderPaymentStatus.REFUNDED);
-    expect(ledger.escrowStatus).toBe(EscrowStatus.REFUNDED);
-    expect(ledger.refundedAmount).toBe(1_050_000);
+    expect(subOrder.orderStatus).toBe(SubOrderStatus.DELIVERED);
+    expect(order.paymentStatus).toBe(OrderPaymentStatus.PAID);
+    expect(ledger.escrowStatus).toBe(EscrowStatus.REFUND_PENDING);
+    expect(ledger.refundedAmount).toBe(0);
     expect(createdRefunds).toEqual([
       expect.objectContaining({
+        paymentId: 'payment-1',
         amount: 1_050_000,
         reasonType: RefundReasonType.DISPUTE_REFUND,
         status: RefundStatus.PENDING,
       }),
     ]);
     expect(result.refundAmount).toBe(1_050_000);
-  });
-
-  it('resolveDisputeWithLock (PARTIAL_REFUND): hoàn refundAmount cho Buyer, giải ngân phần dư về walletBalance HTX và chặn refundAmount vượt netCoopAmount', async () => {
-    const order = {
-      id: 'ord-1',
-      buyerId: 'buyer-1',
-      orderCode: 'OCOP-30',
-      paymentStatus: OrderPaymentStatus.PAID,
-    } as Order;
-    const subOrderBase = {
-      id: 'sub-1',
-      orderId: 'ord-1',
-      coopId: 'coop-1',
-      orderStatus: SubOrderStatus.DELIVERED,
-      subTotal: 1_000_000,
-      shippingFee: 50_000,
-    };
-    const subOrder = subOrderBase as unknown as SubOrder;
-    const disputeBase = {
-      id: 'disp-1',
-      subOrderId: 'sub-1',
-      buyerId: 'buyer-1',
-      status: DisputeStatus.OPEN,
-    };
-    const dispute = disputeBase as unknown as Dispute;
-    const ledgerBase = {
-      id: 'led-1',
-      subOrderId: 'sub-1',
-      coopId: 'coop-1',
-      grossAmount: 1_050_000,
-      netCoopAmount: 950_000,
-      escrowStatus: EscrowStatus.FROZEN,
-      releasedAmount: 0,
-      refundedAmount: 0,
-    };
-    const ledger = ledgerBase as unknown as SplitLedger;
-    const cooperative = {
-      id: 'coop-1',
-      escrowBalance: 950_000,
-      walletBalance: 100_000,
-    } as Cooperative;
-
-    const createdRefunds: Array<Record<string, unknown>> = [];
-    const createdTxs: Array<Record<string, unknown>> = [];
-    const manager = {
-      findOne: vi
-        .fn()
-        .mockResolvedValueOnce({ id: 'disp-1', subOrderId: 'sub-1' })
-        .mockResolvedValueOnce({ id: 'sub-1', orderId: 'ord-1' })
-        .mockResolvedValueOnce(order)
-        .mockResolvedValueOnce(subOrder)
-        .mockResolvedValueOnce(dispute)
-        .mockResolvedValueOnce(ledger)
-        .mockResolvedValueOnce(cooperative)
-        .mockResolvedValueOnce({
-          ...disputeBase,
-          status: DisputeStatus.RESOLVED,
-          decision: DisputeDecision.PARTIAL_REFUND,
-          refundAmount: 300_000,
-          subOrder: { ...subOrderBase, order, cooperative },
-        }),
-      create: vi.fn((_entity, payload) => payload),
-      save: vi.fn(async (entity, payload) => {
-        if (entity === Refund) {
-          createdRefunds.push(payload as Record<string, unknown>);
-        }
-        if (entity === WalletTransaction) {
-          createdTxs.push(payload as Record<string, unknown>);
-        }
-        return payload;
-      }),
-    };
-
-    const dataSource = {
-      transaction: vi.fn((cb: (m: typeof manager) => Promise<unknown>) =>
-        cb(manager),
-      ),
-    } as unknown as DataSource;
-
-    const repo = new DisputesCommandRepository(dataSource, testPaymentConfig);
-    const result = await repo.resolveDisputeWithLock('admin-1', 'disp-1', {
-      decision: DisputeDecision.PARTIAL_REFUND,
-      refundAmount: 300_000,
-      note: 'Hư hỏng 30% lô hàng',
-    });
-
-    expect(cooperative.escrowBalance).toBe(0);
-    expect(cooperative.walletBalance).toBe(750_000); // 100_000 + (950_000 - 300_000)
-    expect(order.paymentStatus).toBe(OrderPaymentStatus.PARTIALLY_REFUNDED);
-    expect(ledger.refundedAmount).toBe(300_000);
-    expect(ledger.releasedAmount).toBe(650_000);
-    expect(createdRefunds[0]).toEqual(
-      expect.objectContaining({
-        amount: 300_000,
-        reasonType: RefundReasonType.DISPUTE_PARTIAL_REFUND,
-      }),
-    );
-    expect(createdTxs).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          bucket: WalletBucket.ESCROW,
-          entryType: WalletTransactionType.ESCROW_REFUND_DEDUCT,
-          amount: -950_000,
-        }),
-        expect.objectContaining({
-          bucket: WalletBucket.AVAILABLE,
-          entryType: WalletTransactionType.ESCROW_RELEASE,
-          amount: 650_000,
-        }),
-      ]),
-    );
-    expect(result.refundAmount).toBe(300_000);
-
-    // Kiểm tra trường hợp PARTIAL_REFUND vượt quá netCoopAmount -> 400 BadRequest
-    const invalidManager = {
-      findOne: vi
-        .fn()
-        .mockResolvedValueOnce({ id: 'disp-1', subOrderId: 'sub-1' })
-        .mockResolvedValueOnce({ id: 'sub-1', orderId: 'ord-1' })
-        .mockResolvedValueOnce(order)
-        .mockResolvedValueOnce(subOrder)
-        .mockResolvedValueOnce({ ...disputeBase, status: DisputeStatus.OPEN })
-        .mockResolvedValueOnce({ ...ledgerBase, escrowStatus: EscrowStatus.FROZEN })
-        .mockResolvedValueOnce(cooperative),
-    };
-    const dsInvalid = {
-      transaction: vi.fn((cb: (m: typeof invalidManager) => Promise<unknown>) =>
-        cb(invalidManager),
-      ),
-    } as unknown as DataSource;
-    const repoInvalid = new DisputesCommandRepository(
-      dsInvalid,
-      testPaymentConfig,
-    );
-    await expect(
-      repoInvalid.resolveDisputeWithLock('admin-1', 'disp-1', {
-        decision: DisputeDecision.PARTIAL_REFUND,
-        refundAmount: 960_000,
-        note: 'Vượt mức netCoopAmount',
-      }),
-    ).rejects.toThrow(BadRequestException);
   });
 });

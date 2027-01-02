@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import {
   ClipboardListIcon,
+  MailIcon,
   PencilIcon,
   PlayIcon,
   PowerIcon,
@@ -15,6 +16,7 @@ interface AdminCollectionRowActionsProps {
   collection: AdminCollectionItem
   onEdit: (collection: AdminCollectionItem) => void
   onManageSubmissions: (collection: AdminCollectionItem) => void
+  onCreateEmailCampaign: (collection: AdminCollectionItem) => void
   onPublishDraft: (collection: AdminCollectionItem) => void
   onToggleActive: (collection: AdminCollectionItem) => void
   onDeleteDraft: (collection: AdminCollectionItem) => void
@@ -54,6 +56,7 @@ export function AdminCollectionRowActions({
   collection,
   onEdit,
   onManageSubmissions,
+  onCreateEmailCampaign,
   onPublishDraft,
   onToggleActive,
   onDeleteDraft,
@@ -114,6 +117,12 @@ export function AdminCollectionRowActions({
             label="Duyệt SP"
             icon={<ClipboardListIcon className="size-3.5" />}
             onClick={() => onManageSubmissions(collection)}
+          />
+          <RowActionBtn
+            label="Email"
+            icon={<MailIcon className="size-3.5" />}
+            className="border-amber-500/35 text-amber-700 hover:bg-amber-500/10 hover:text-amber-800"
+            onClick={() => onCreateEmailCampaign(collection)}
           />
           <RowActionBtn
             label="Sửa"

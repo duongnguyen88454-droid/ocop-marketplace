@@ -3,6 +3,7 @@ import {
   HomeIcon,
   LeafIcon,
   PackageIcon,
+  ScaleIcon,
   ShoppingBagIcon,
   ShoppingCartIcon,
 } from 'lucide-react'
@@ -82,6 +83,15 @@ export function NavbarMobileDrawer({
         >
           <PackageIcon className="size-4 text-primary" />
           <span>Đơn hàng</span>
+        </Link>
+
+        <Link
+          to="/disputes"
+          onClick={closeDrawer}
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+        >
+          <ScaleIcon className="size-4 text-primary" />
+          <span>Khiếu nại</span>
         </Link>
 
         <Link

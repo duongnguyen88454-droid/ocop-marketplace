@@ -20,7 +20,7 @@ export const ANALYTICS_BUFFER_CONFIG = {
 } as const;
 
 /**
- * Bộ đệm RAM gom sự kiện traffic trước khi xả Bulk INSERT xuống DB `ocop_analytics`.
+ * Gom sự kiện POST /api/v1/analytics/events và xác minh HTX trước khi ghi vào ocop_analytics.
  */
 @Injectable()
 export class AnalyticsBufferService implements OnModuleInit, OnModuleDestroy {
@@ -121,7 +121,26 @@ export class AnalyticsBufferService implements OnModuleInit, OnModuleDestroy {
     ]);
   }
 
-  // Bước 4 (Xả dữ liệu xuống Neon): cắt từng lô 100 sự kiện và ghi 1 câu Bulk INSERT
+  // Gắn đúng HTX cho lượt thêm giỏ, kể cả khi client gửi thiếu hoặc sai coopId.
+  private async resolveCartOwners(batch: NormalizedTrafficEvent[]): Promise<void> {
+    const cartEvents = batch.filter((event) => event.eventType === 'ADD_TO_CART');
+    if (!cartEvents.length) return;
+
+    const ids = new Set<string>();
+    for (const event of cartEvents) {
+      if (event.productId) ids.add(event.productId.toLowerCase());
+    }
+    const rows = ids.size
+      ? await this.analyticsRepository.findCartProductOwners([...ids])
+      : [];
+    const owners = new Map(rows.map((row) => [row.productId, row.coopId]));
+    for (const event of cartEvents) {
+      // Không quy lượt cho HTX bất kỳ nếu sản phẩm không còn tồn tại.
+      event.coopId = owners.get(event.productId?.toLowerCase() ?? '') ?? null;
+    }
+  }
+
+  // Bước 4: Xác minh chủ sản phẩm rồi ghi toàn bộ lô bằng một câu INSERT.
   async flush(drainAll = false): Promise<void> {
     if (this.isFlushing || this.buffer.length === 0) return;
 
@@ -131,6 +150,7 @@ export class AnalyticsBufferService implements OnModuleInit, OnModuleDestroy {
         // splice(0, 100) lấy 100 phần tử đầu và xóa khỏi buffer để request mới vẫn push song song được
         const batch = this.buffer.splice(0, ANALYTICS_BUFFER_CONFIG.batchSize);
         try {
+          await this.resolveCartOwners(batch);
           await this.analyticsRepository.bulkInsertEvents(batch);
         } catch (err) {
           // Nếu DB lỗi tạm thời -> đẩy ngược batch về đầu buffer (trong giới hạn RAM) để lần sau ghi lại

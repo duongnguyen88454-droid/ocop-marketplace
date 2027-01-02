@@ -1,3 +1,4 @@
+import { settleRefund } from './refund-settlement.repository.js';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -8,7 +9,7 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, QueryFailedError } from 'typeorm';
 import {
   EscrowStatus,
   OrderPaymentStatus,
@@ -499,45 +500,31 @@ export class PaymentsCommandRepository {
       });
     }
 
-    return this.dataSource.transaction(async (manager) => {
-      const refund = await manager.findOne(Refund, {
-        where: { id: refundId },
-        lock: { mode: 'pessimistic_write' },
+    // Chỉ mục duy nhất chặn cả hai Admin xác nhận đồng thời bằng cùng một mã.
+    return this.dataSource
+      .transaction(async (manager) =>
+        mapRefundToResponse(
+          await settleRefund(
+            manager,
+            refundId,
+            adminId,
+            trimmedRef,
+            dto.adminNote,
+          ),
+        ),
+      )
+      .catch((error: unknown) => {
+        if (
+          error instanceof QueryFailedError &&
+          'constraint' in error.driverError &&
+          error.driverError.constraint === 'uq_refunds_reference'
+        ) {
+          throw new ConflictException({
+            code: 'DUPLICATE_REFUND_REFERENCE',
+            message: 'Mã giao dịch đã được dùng cho phiếu hoàn khác.',
+          });
+        }
+        throw error;
       });
-
-      if (!refund) {
-        throw new NotFoundException({
-          code: 'REFUND_NOT_FOUND',
-          message: 'Không tìm thấy phiếu hoàn tiền',
-        });
-      }
-
-      if (
-        refund.status !== RefundStatus.PENDING &&
-        refund.status !== RefundStatus.PROCESSING
-      ) {
-        throw new ConflictException({
-          code: 'REFUND_ALREADY_FINALIZED',
-          message: `Phiếu hoàn tiền đang ở trạng thái ${refund.status}, không thể xác nhận hoàn tất`,
-        });
-      }
-
-      refund.status = RefundStatus.COMPLETED;
-      refund.refundRef = trimmedRef;
-      if (dto.adminNote !== undefined) {
-        const trimmedNote = dto.adminNote.trim();
-        refund.adminNote = trimmedNote || null;
-      }
-      refund.processedBy = adminId;
-      refund.processedAt = new Date();
-      await manager.save(Refund, refund);
-
-      const reloaded = await manager.findOne(Refund, {
-        where: { id: refund.id },
-        relations: { order: true },
-      });
-
-      return mapRefundToResponse(reloaded ?? refund);
-    });
   }
 }

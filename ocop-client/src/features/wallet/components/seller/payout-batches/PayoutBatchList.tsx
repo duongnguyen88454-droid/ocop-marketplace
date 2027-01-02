@@ -10,7 +10,7 @@ import {
 import { formatDate } from '@/utils'
 import type { PayoutBatch } from '../../../types/wallet.types'
 import { formatMoney } from '../../../utils/walletFormat'
-import { PayoutStatusBadge } from './PayoutStatusBadge'
+import { PayoutStatusBadge } from '../../shared/PayoutStatusBadge'
 
 export function PayoutBatchList({
   rows,

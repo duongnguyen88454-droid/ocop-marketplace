@@ -16,9 +16,14 @@ import {
   AdminCooperativesPage,
   AdminDashboardPage,
   AdminDisputesPage,
+  AdminEmailCampaignFormPage,
+  AdminEmailCampaignsPage,
   AdminLayout,
   AdminMarketingPage,
   AdminPage,
+  AdminPayoutBatchDetailPage,
+  AdminPayoutBatchesPage,
+  AdminRefundsPage,
   AdminShippingRoutesPage,
   AdminStoriesPage,
   AdminStoryReviewPage,
@@ -26,6 +31,7 @@ import {
   ArticlesPage,
   AuthLayout,
   BatchTracePage,
+  BuyerDisputesPage,
   BuyerOrderDetailPage,
   BuyerOrdersPage,
   CartPage,
@@ -105,6 +111,7 @@ export function AppRouter() {
                 path="/orders/:orderId"
                 element={<BuyerOrderDetailPage />}
               />
+              <Route path="/disputes" element={<BuyerDisputesPage />} />
             </Route>
           </Route>
 
@@ -148,6 +155,15 @@ export function AppRouter() {
               <Route path="cooperatives" element={<AdminCooperativesPage />} />
               <Route path="certificates" element={<AdminCertificatesPage />} />
               <Route path="disputes" element={<AdminDisputesPage />} />
+              <Route path="refunds" element={<AdminRefundsPage />} />
+              <Route
+                path="payout-batches"
+                element={<AdminPayoutBatchesPage />}
+              />
+              <Route
+                path="payout-batches/:batchId"
+                element={<AdminPayoutBatchDetailPage />}
+              />
               <Route
                 path="shipping-routes"
                 element={<AdminShippingRoutesPage />}
@@ -173,6 +189,18 @@ export function AppRouter() {
               <Route
                 path="marketing/collections/:collectionId/submissions"
                 element={<AdminCollectionSubmissionsPage />}
+              />
+              <Route
+                path="marketing/email-campaigns"
+                element={<AdminEmailCampaignsPage />}
+              />
+              <Route
+                path="marketing/email-campaigns/new"
+                element={<AdminEmailCampaignFormPage />}
+              />
+              <Route
+                path="marketing/email-campaigns/:campaignId/edit"
+                element={<AdminEmailCampaignFormPage />}
               />
             </Route>
           </Route>

@@ -1,5 +1,7 @@
+import { ReviewDisputeUseCase } from '../use-cases/review-dispute.use-case.js';
 import {
   Body,
+  Header,
   Controller,
   HttpCode,
   HttpStatus,
@@ -26,10 +28,25 @@ import { ResolveDisputeUseCase } from '../use-cases/resolve-dispute.use-case.js'
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
 export class AdminDisputesController {
-  constructor(private readonly resolveDisputeUseCase: ResolveDisputeUseCase) {}
+  constructor(
+    private readonly resolveDisputeUseCase: ResolveDisputeUseCase,
+    private readonly review: ReviewDisputeUseCase,
+  ) {}
+
+  // POST /api/v1/admin/disputes/:disputeId/review (tiếp nhận, 409 nếu hồ sơ đã được nhận)
+  @Post(':disputeId/review')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'private, no-store')
+  receive(
+    @CurrentUser() admin: User,
+    @Param('disputeId', ParseUUIDPipe) id: string,
+  ): Promise<DisputeResponse> {
+    return this.review.execute(admin.id, id);
+  }
 
   // POST /api/v1/admin/disputes/:disputeId/resolve (200 OK — Admin phân xử RELEASE / REFUND / PARTIAL_REFUND)
   @Post(':disputeId/resolve')
+  @Header('Cache-Control', 'private, no-store')
   @HttpCode(HttpStatus.OK)
   resolveDispute(
     @CurrentUser() admin: User,

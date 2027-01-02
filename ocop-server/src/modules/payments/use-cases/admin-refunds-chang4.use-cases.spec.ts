@@ -41,7 +41,7 @@ describe('Chặng 4: Admin Refunds Queue (`AdminRefundsController` & Repositorie
             orderId: 'ord-1',
             order: { orderCode: 'OCOP-01' },
             subOrderId: 'sub-1',
-            paymentId: null,
+            paymentId: 'payment-1',
             buyerId: 'buyer-1',
             amount: 500_000,
             reasonType: RefundReasonType.DISPUTE_REFUND,
@@ -88,7 +88,7 @@ describe('Chặng 4: Admin Refunds Queue (`AdminRefundsController` & Repositorie
       orderId: 'ord-1',
       order: { orderCode: 'OCOP-01' },
       subOrderId: 'sub-1',
-      paymentId: null,
+      paymentId: 'payment-1',
       buyerId: 'buyer-1',
       amount: 500_000,
       reasonType: RefundReasonType.DISPUTE_REFUND,
@@ -106,13 +106,24 @@ describe('Chặng 4: Admin Refunds Queue (`AdminRefundsController` & Repositorie
       findOne: vi
         .fn()
         .mockResolvedValueOnce(pendingRefund)
+        .mockResolvedValueOnce({id:'ord-1',buyerId:'buyer-1',totalAmount:500000,orderCode:'OCOP-01'})
+        .mockResolvedValueOnce(pendingRefund)
+        .mockResolvedValueOnce({ id: 'payment-1', amount: 500000 })
+        .mockResolvedValueOnce({ id: 'sub-1', coopId: 'coop-1' })
         .mockResolvedValueOnce({
-          ...pendingRefundBase,
-          status: RefundStatus.COMPLETED,
-          refundRef: 'VCB-REF-999',
-          adminNote: 'Đã hoàn tiền xong',
-          processedBy: 'admin-1',
+          escrowStatus: 'REFUND_PENDING',
+          refundedAmount: 0,
+          grossAmount: 500000,
         }),
+      findOneOrFail: vi
+        .fn()
+        .mockResolvedValue({
+          id: 'ord-1',
+          buyerId: 'buyer-1',
+          totalAmount: 500000,
+          orderCode: 'OCOP-01',
+        }),
+      find: vi.fn().mockResolvedValue([pendingRefund]),
       save: vi.fn(async (_entity, payload) => payload),
     };
 
@@ -142,14 +153,15 @@ describe('Chặng 4: Admin Refunds Queue (`AdminRefundsController` & Repositorie
 
     // Chặn 409 khi hoàn tất lại phiếu đã COMPLETED
     const managerAlreadyDone = {
-      findOne: vi.fn().mockResolvedValueOnce({
+      findOne: vi.fn().mockResolvedValue({
         id: 'ref-1',
         status: RefundStatus.COMPLETED,
       }),
     };
     const dsAlreadyDone = {
-      transaction: vi.fn((cb: (m: typeof managerAlreadyDone) => Promise<unknown>) =>
-        cb(managerAlreadyDone),
+      transaction: vi.fn(
+        (cb: (m: typeof managerAlreadyDone) => Promise<unknown>) =>
+          cb(managerAlreadyDone),
       ),
     } as unknown as DataSource;
     const cmdRepoDone = new PaymentsCommandRepository(
@@ -168,8 +180,9 @@ describe('Chặng 4: Admin Refunds Queue (`AdminRefundsController` & Repositorie
       findOne: vi.fn().mockResolvedValueOnce(null),
     };
     const dsNotFound = {
-      transaction: vi.fn((cb: (m: typeof managerNotFound) => Promise<unknown>) =>
-        cb(managerNotFound),
+      transaction: vi.fn(
+        (cb: (m: typeof managerNotFound) => Promise<unknown>) =>
+          cb(managerNotFound),
       ),
     } as unknown as DataSource;
     const cmdRepoNotFound = new PaymentsCommandRepository(

@@ -45,6 +45,12 @@ export function AdminCollectionsView() {
     void navigate(`/admin/marketing/collections/${collection.id}/submissions`)
   }
 
+  const handleCreateEmailCampaign = (collection: AdminCollectionItem) => {
+    void navigate(
+      `/admin/marketing/email-campaigns/new?collectionId=${collection.id}`,
+    )
+  }
+
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <Card className="flex flex-1 flex-col overflow-hidden rounded-none border-0 py-0 shadow-none">
@@ -88,6 +94,7 @@ export function AdminCollectionsView() {
               onCreateClick={handleCreateClick}
               onEdit={handleEdit}
               onManageSubmissions={handleManageSubmissions}
+              onCreateEmailCampaign={handleCreateEmailCampaign}
               onPublishDraft={publishDraft}
               onToggleActive={toggleActive}
               onDeleteDraft={deleteDraft}

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { OpenDisputeDialog } from '@/features/disputes'
 import type { SubOrder } from '@/features/orders/types/order.types'
 import { cn } from '@/lib/utils'
 
@@ -35,6 +36,7 @@ export function SubOrderCard({
   onConfirmReceived,
   onRequestCancel,
 }: SubOrderCardProps) {
+  const batchCodes = subOrder.items.map((item) => item.batchCode)
   const statusMeta = SUB_ORDER_STATUS_META[subOrder.orderStatus]
   const isColdRoute = subOrder.shippingMethod === 'CONSOLIDATED_ROUTE'
   const ShippingIcon = isColdRoute ? SnowflakeIcon : TruckIcon
@@ -129,10 +131,17 @@ export function SubOrderCard({
                 <CheckCircle2Icon className="size-4" /> Đã xác nhận nhận hàng
               </span>
             ) : (
-              <ConfirmReceiptDialog
-                order={subOrder}
-                onConfirmed={onConfirmReceived}
-              />
+              <>
+                <OpenDisputeDialog
+                  subOrderId={subOrder.id}
+                  orderCode={subOrder.orderCode}
+                  batchCodes={batchCodes}
+                />
+                <ConfirmReceiptDialog
+                  order={subOrder}
+                  onConfirmed={onConfirmReceived}
+                />
+              </>
             ))}
         </div>
       </div>

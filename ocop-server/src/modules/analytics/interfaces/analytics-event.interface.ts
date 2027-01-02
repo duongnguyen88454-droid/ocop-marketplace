@@ -49,6 +49,11 @@ export interface NormalizedTrafficEvent {
   metadata: Record<string, unknown> | null;
 }
 
+export interface CartProductOwnerRow {
+  productId: string;
+  coopId: string;
+}
+
 export interface IngestTrafficEventsResult {
   accepted: number;
   dropped: number;

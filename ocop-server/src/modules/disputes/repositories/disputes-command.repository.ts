@@ -1,3 +1,4 @@
+import { reservePaidRefund } from '../../payments/repositories/refund-settlement.repository.js';
 import {
   BadRequestException,
   ConflictException,
@@ -12,7 +13,6 @@ import {
   DisputeDecision,
   DisputeStatus,
   EscrowStatus,
-  OrderPaymentStatus,
   RefundReasonType,
   RefundStatus,
   SubOrderStatus,
@@ -27,9 +27,8 @@ import { Refund } from '../../payments/entities/refund.entity.js';
 import { SplitLedger } from '../../payments/entities/split-ledger.entity.js';
 import { WalletTransaction } from '../../payments/entities/wallet-transaction.entity.js';
 import { releaseEscrowInsideTx } from '../../payments/utils/escrow-ledger.helper.js';
-import { Product } from '../../products/entities/product.entity.js';
 import { Cooperative } from '../../users/entities/cooperative.entity.js';
-import type { OpenDisputeDto } from '../dto/open-dispute.dto.js';
+import type { OpenDisputeInput } from '../interfaces/dispute.interface.js';
 import type { ResolveDisputeDto } from '../dto/resolve-dispute.dto.js';
 import { Dispute } from '../entities/dispute.entity.js';
 import type { DisputeResponse } from '../interfaces/dispute.interface.js';
@@ -55,22 +54,16 @@ export class DisputesCommandRepository {
   openDisputeWithLock(
     buyerId: string,
     subOrderId: string,
-    dto: OpenDisputeDto,
+    dto: OpenDisputeInput,
   ): Promise<DisputeResponse> {
     const trimmedReason = dto.reason.trim();
-    const trimmedEvidenceUrl = dto.evidenceUrl.trim();
+
     const trimmedBatchCode = dto.batchCode?.trim() || null;
 
     if (!trimmedReason) {
       throw new BadRequestException({
         code: 'INVALID_DISPUTE_REASON',
         message: 'Lý do khiếu nại không được chỉ chứa khoảng trắng',
-      });
-    }
-    if (!trimmedEvidenceUrl) {
-      throw new BadRequestException({
-        code: 'INVALID_EVIDENCE_URL',
-        message: 'Bằng chứng khiếu nại (evidenceUrl) không được để trống',
       });
     }
 
@@ -168,10 +161,23 @@ export class DisputesCommandRepository {
             )
           : null);
 
-      if (!deadline || now.getTime() > deadline.getTime()) {
+      if (!deadline || now.getTime() >= deadline.getTime()) {
         throw new ConflictException({
           code: 'DISPUTE_WINDOW_EXPIRED',
           message: `Đã quá thời hạn khiếu nại ${this.paymentCfg.escrowHoldHours} giờ kể từ lúc giao hàng`,
+        });
+      }
+
+      // 400 nếu lô không thuộc các dòng hàng của chính đơn con đã khóa.
+      if (
+        trimmedBatchCode &&
+        !(await manager.exists(SubOrderItem, {
+          where: { subOrderId, batch: { batchCode: trimmedBatchCode } },
+        }))
+      ) {
+        throw new BadRequestException({
+          code: 'INVALID_DISPUTE_BATCH',
+          message: 'Mã lô không thuộc đơn con này.',
         });
       }
 
@@ -185,7 +191,8 @@ export class DisputesCommandRepository {
           subOrderId: subOrder.id,
           buyerId,
           reason: trimmedReason,
-          evidenceUrl: trimmedEvidenceUrl,
+          evidenceImageIds: dto.evidenceImageIds,
+          chatScreenshotIds: dto.chatScreenshotIds,
           batchCode: trimmedBatchCode,
           status: DisputeStatus.OPEN,
         }),
@@ -205,9 +212,42 @@ export class DisputesCommandRepository {
     });
   }
 
+  // Khóa hồ sơ khi nhận việc để hai Admin không thể đồng thời nhận cùng một hồ sơ.
+  async reviewDisputeWithLock(
+    adminId: string,
+    disputeId: string,
+  ): Promise<DisputeResponse> {
+    return this.dataSource.transaction(async (manager) => {
+      const dispute = await manager.findOne(Dispute, {
+        where: { id: disputeId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!dispute)
+        throw new NotFoundException({
+          code: 'DISPUTE_NOT_FOUND',
+          message: 'Không tìm thấy hồ sơ khiếu nại.',
+        });
+      if (dispute.status !== DisputeStatus.OPEN)
+        throw new ConflictException({
+          code: 'DISPUTE_ALREADY_ASSIGNED',
+          message: 'Hồ sơ đã được tiếp nhận hoặc phân xử.',
+        });
+      dispute.status = DisputeStatus.UNDER_REVIEW;
+      dispute.reviewedBy = adminId;
+      dispute.reviewedAt = new Date();
+      await manager.save(Dispute, dispute);
+      return mapDisputeToResponse(
+        await manager.findOneOrFail(Dispute, {
+          where: { id: disputeId },
+          relations: { subOrder: { order: true, cooperative: true } },
+        }),
+      );
+    });
+  }
+
   /**
    * Admin phân xử khiếu nại ODR (`POST /api/v1/admin/disputes/:disputeId/resolve`).
-   * Thứ tự khóa bắt buộc: `Order -> SubOrder -> Dispute -> SplitLedger -> Cooperative`.
+   * Khóa Order trước các bản ghi liên quan để tuần tự hóa phân xử và xác nhận hoàn cùng đơn.
    */
   resolveDisputeWithLock(
     adminId: string,
@@ -285,6 +325,17 @@ export class DisputesCommandRepository {
         });
       }
 
+      if (dispute.status !== DisputeStatus.UNDER_REVIEW)
+        throw new ConflictException({
+          code: 'DISPUTE_NOT_REVIEWED',
+          message: 'Cần tiếp nhận hồ sơ trước khi phân xử.',
+        });
+      if (dispute.reviewedBy !== adminId)
+        throw new ForbiddenException({
+          code: 'DISPUTE_REVIEWER_MISMATCH',
+          message: 'Chỉ Admin tiếp nhận được phân xử hồ sơ này.',
+        });
+
       const ledger = await manager.findOne(SplitLedger, {
         where: { subOrderId: subOrder.id },
         lock: { mode: 'pessimistic_write' },
@@ -314,7 +365,7 @@ export class DisputesCommandRepository {
       }
 
       const now = new Date();
-      let resolvedRefundAmount: number | null = null;
+      let refund: Refund | null = null;
 
       // Bước 2: Phân nhánh xử lý dòng tiền theo phán quyết của Admin
       if (dto.decision === DisputeDecision.RELEASE) {
@@ -324,182 +375,107 @@ export class DisputesCommandRepository {
           now,
           note: `Admin phân xử ODR RELEASE cho đơn ${order.orderCode}: ${trimmedNote}`,
         });
-      } else if (dto.decision === DisputeDecision.REFUND) {
-        const currentEscrow = Math.round(Number(cooperative.escrowBalance));
-        if (currentEscrow < ledger.netCoopAmount) {
-          throw new ConflictException({
-            code: 'INSUFFICIENT_ESCROW_BALANCE',
-            message: 'Số dư ví tạm giữ của HTX không đủ để hoàn toàn bộ đơn',
-          });
-        }
-
-        cooperative.escrowBalance = currentEscrow - ledger.netCoopAmount;
-        await manager.save(Cooperative, cooperative);
-
-        ledger.escrowStatus = EscrowStatus.REFUNDED;
-        ledger.refundedAmount = ledger.grossAmount;
-        await manager.save(SplitLedger, ledger);
-
-        subOrder.orderStatus = SubOrderStatus.RETURNED;
-        await manager.save(SubOrder, subOrder);
-
-        // Giảm trừ atomic `products.sold_count` theo `productId ASC` để đồng bộ 1 nguồn sự thật với `#22 deliver`
-        const subItems = await manager.find(SubOrderItem, {
-          where: { subOrderId: subOrder.id },
-        });
-        const returnQtyByProduct = new Map<string, number>();
-        for (const item of subItems) {
-          returnQtyByProduct.set(
-            item.productId,
-            (returnQtyByProduct.get(item.productId) ?? 0) + item.quantity,
-          );
-        }
-        for (const productId of Array.from(returnQtyByProduct.keys()).sort()) {
-          const qty = returnQtyByProduct.get(productId) ?? 0;
-          if (qty > 0) {
-            await manager
-              .createQueryBuilder()
-              .update(Product)
-              .set({
-                soldCount: () => `GREATEST(0, "sold_count" - ${Math.round(qty)})`,
-              })
-              .where('id = :productId', { productId })
-              .execute();
-          }
-        }
-
-        await manager.save(
-          WalletTransaction,
-          manager.create(WalletTransaction, {
-            coopId: cooperative.id,
-            subOrderId: subOrder.id,
-            payoutBatchId: null,
-            bucket: WalletBucket.ESCROW,
-            entryType: WalletTransactionType.ESCROW_REFUND_DEDUCT,
-            amount: -ledger.netCoopAmount,
-            balanceAfter: cooperative.escrowBalance,
-            note: `Trừ ví tạm giữ do Admin phân xử ODR REFUND đơn ${order.orderCode}`,
-          }),
-        );
-
-        await manager.save(
-          Refund,
-          manager.create(Refund, {
-            orderId: order.id,
-            subOrderId: subOrder.id,
-            paymentId: null,
-            buyerId: order.buyerId,
-            amount: ledger.grossAmount,
-            reasonType: RefundReasonType.DISPUTE_REFUND,
-            status: RefundStatus.PENDING,
-            adminNote: trimmedNote,
-          }),
-        );
-
-        const siblingSubOrders = await manager.find(SubOrder, {
-          select: { id: true, orderStatus: true },
-          where: { orderId: order.id },
-        });
-        const allCancelledOrReturned = siblingSubOrders.every(
-          (so) =>
-            so.orderStatus === SubOrderStatus.CANCELLED ||
-            so.orderStatus === SubOrderStatus.RETURNED,
-        );
-        order.paymentStatus = allCancelledOrReturned
-          ? OrderPaymentStatus.REFUNDED
-          : OrderPaymentStatus.PARTIALLY_REFUNDED;
-        await manager.save(Order, order);
-
-        resolvedRefundAmount = ledger.grossAmount;
-      } else {
-        // Nhánh PARTIAL_REFUND: kiểm tra refundAmount trong [1, ledger.netCoopAmount], phần còn lại trả về ví khả dụng HTX
-        const requestedRefund = dto.refundAmount;
+      } else if (
+        dto.decision === DisputeDecision.REFUND ||
+        dto.decision === DisputeDecision.PARTIAL_REFUND
+      ) {
+        // 400: Không cho phép trích nhiều hơn phần ký quỹ thực của HTX.
+        const partial = dto.decision === DisputeDecision.PARTIAL_REFUND;
+        const amount = partial ? dto.refundAmount : ledger.grossAmount;
         if (
-          requestedRefund === undefined ||
-          !Number.isInteger(requestedRefund) ||
-          requestedRefund < 1 ||
-          requestedRefund > ledger.netCoopAmount
+          amount === undefined ||
+          !Number.isSafeInteger(amount) ||
+          amount < 1 ||
+          (partial && amount > ledger.netCoopAmount)
         ) {
           throw new BadRequestException({
             code: 'INVALID_REFUND_AMOUNT',
-            message: `Với PARTIAL_REFUND, refundAmount phải là số nguyên trong khoảng [1, ${ledger.netCoopAmount}]`,
+            message:
+              'Số tiền hoàn phải từ 1 đến ' + ledger.netCoopAmount + ' VNĐ',
           });
         }
+        const remainder = partial ? ledger.netCoopAmount - amount : 0;
 
         const currentEscrow = Math.round(Number(cooperative.escrowBalance));
-        const currentAvailable = Math.round(Number(cooperative.walletBalance));
         if (currentEscrow < ledger.netCoopAmount) {
           throw new ConflictException({
             code: 'INSUFFICIENT_ESCROW_BALANCE',
-            message: 'Số dư ví tạm giữ của HTX không đủ để đối soát hoàn một phần',
+            message: 'Số dư ví tạm giữ của HTX không đủ để tất toán đơn',
           });
         }
 
-        const coopRemainder = ledger.netCoopAmount - requestedRefund;
-        cooperative.escrowBalance = currentEscrow - ledger.netCoopAmount;
-        cooperative.walletBalance = currentAvailable + coopRemainder;
-        await manager.save(Cooperative, cooperative);
-
-        ledger.escrowStatus = EscrowStatus.REFUNDED;
-        ledger.refundedAmount = requestedRefund;
-        ledger.releasedAmount = coopRemainder;
-        ledger.releasedAt = coopRemainder > 0 ? now : null;
-        await manager.save(SplitLedger, ledger);
-
-        await manager.save(
-          WalletTransaction,
-          manager.create(WalletTransaction, {
-            coopId: cooperative.id,
-            subOrderId: subOrder.id,
-            payoutBatchId: null,
-            bucket: WalletBucket.ESCROW,
-            entryType: WalletTransactionType.ESCROW_REFUND_DEDUCT,
-            amount: -ledger.netCoopAmount,
-            balanceAfter: cooperative.escrowBalance,
-            note: `Tất toán ví tạm giữ do ODR PARTIAL_REFUND đơn ${order.orderCode}`,
-          }),
-        );
-
-        if (coopRemainder > 0) {
+        // Hoàn tiền không yêu cầu trả hàng. Giữ nguyên trạng thái giao, tồn kho và số lượng đã bán.
+        const paymentId = await reservePaidRefund(manager, order, amount);
+        const deduction = ledger.netCoopAmount - remainder;
+        cooperative.escrowBalance = currentEscrow - deduction;
+        if (deduction > 0) {
           await manager.save(
             WalletTransaction,
             manager.create(WalletTransaction, {
               coopId: cooperative.id,
               subOrderId: subOrder.id,
               payoutBatchId: null,
-              bucket: WalletBucket.AVAILABLE,
-              entryType: WalletTransactionType.ESCROW_RELEASE,
-              amount: coopRemainder,
-              balanceAfter: cooperative.walletBalance,
-              note: `Giải ngân phần còn lại sau ODR PARTIAL_REFUND đơn ${order.orderCode}`,
+              bucket: WalletBucket.ESCROW,
+              entryType: WalletTransactionType.ESCROW_REFUND_DEDUCT,
+              amount: -deduction,
+              balanceAfter: cooperative.escrowBalance,
+              note: 'Khấu trừ ký quỹ để hoàn tiền đơn ' + order.orderCode,
             }),
           );
         }
-
-        await manager.save(
+        if (remainder > 0) {
+          cooperative.escrowBalance -= remainder;
+          cooperative.walletBalance += remainder;
+          const common = {
+            coopId: cooperative.id,
+            subOrderId: subOrder.id,
+            payoutBatchId: null,
+            entryType: WalletTransactionType.ESCROW_RELEASE,
+            note: 'Giải ngân phần còn lại của đơn ' + order.orderCode,
+          };
+          await manager.save(WalletTransaction, [
+            manager.create(WalletTransaction, {
+              ...common,
+              bucket: WalletBucket.ESCROW,
+              amount: -remainder,
+              balanceAfter: cooperative.escrowBalance,
+            }),
+            manager.create(WalletTransaction, {
+              ...common,
+              bucket: WalletBucket.AVAILABLE,
+              amount: remainder,
+              balanceAfter: cooperative.walletBalance,
+            }),
+          ]);
+        }
+        await manager.save(Cooperative, cooperative);
+        ledger.escrowStatus = EscrowStatus.REFUND_PENDING;
+        ledger.releasedAmount = remainder;
+        ledger.releasedAt = remainder > 0 ? now : null;
+        await manager.save(SplitLedger, ledger);
+        refund = await manager.save(
           Refund,
           manager.create(Refund, {
             orderId: order.id,
             subOrderId: subOrder.id,
-            paymentId: null,
+            paymentId,
             buyerId: order.buyerId,
-            amount: requestedRefund,
-            reasonType: RefundReasonType.DISPUTE_PARTIAL_REFUND,
+            amount,
+            reasonType: partial
+              ? RefundReasonType.DISPUTE_PARTIAL_REFUND
+              : RefundReasonType.DISPUTE_REFUND,
             status: RefundStatus.PENDING,
             adminNote: trimmedNote,
           }),
         );
-
-        order.paymentStatus = OrderPaymentStatus.PARTIALLY_REFUNDED;
-        await manager.save(Order, order);
-
-        resolvedRefundAmount = requestedRefund;
+      } else {
+        throw new BadRequestException('Quyết định không hợp lệ');
       }
 
       // Bước 3: Chốt hồ sơ khiếu nại sang trạng thái RESOLVED
       dispute.status = DisputeStatus.RESOLVED;
       dispute.decision = dto.decision;
-      dispute.refundAmount = resolvedRefundAmount;
+      dispute.refundAmount = refund?.amount ?? null;
       dispute.adminNote = trimmedNote;
       dispute.resolvedBy = adminId;
       dispute.resolvedAt = now;
@@ -515,7 +491,7 @@ export class DisputesCommandRepository {
         },
       });
 
-      return mapDisputeToResponse(reloaded ?? dispute);
+      return mapDisputeToResponse(reloaded ?? dispute, refund);
     });
   }
 }

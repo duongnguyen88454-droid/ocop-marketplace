@@ -27,6 +27,7 @@ interface RegisterBuyerPayload {
   address: string
   destLat: number
   destLng: number
+  marketingEmailOptIn?: boolean
 }
 
 interface RegisterHtxPayload {

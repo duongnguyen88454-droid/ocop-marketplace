@@ -10,6 +10,7 @@ import analyticsDatabaseConfig, {
 import cloudinaryConfig from './config/cloudinary.config.js';
 import databaseConfig from './config/database.config.js';
 import jwtConfig from './config/jwt.config.js';
+import mailConfig from './config/mail.config.js';
 import paymentConfig from './config/payment.config.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -19,6 +20,7 @@ import { CertificatesModule } from './modules/certificates/certificates.module.j
 import { CollectionsModule } from './modules/collections/collections.module.js';
 import { CooperativesModule } from './modules/cooperatives/cooperatives.module.js';
 import { DisputesModule } from './modules/disputes/disputes.module.js';
+import { EmailCampaignsModule } from './modules/email-campaigns/email-campaigns.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
@@ -36,6 +38,7 @@ import { UsersModule } from './modules/users/users.module.js';
         databaseConfig,
         analyticsDatabaseConfig,
         jwtConfig,
+        mailConfig,
         cloudinaryConfig,
         paymentConfig,
       ],
@@ -68,6 +71,7 @@ import { UsersModule } from './modules/users/users.module.js';
     SearchModule,
     StoriesModule,
     CollectionsModule,
+    EmailCampaignsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

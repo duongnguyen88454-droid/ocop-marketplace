@@ -1,7 +1,7 @@
 import type { VietnamRegion } from '../../../common/constants/vietnam-provinces.constant.js';
 import type {
   AnalyticsDrillDownType,
-  AnalyticsGranularity,
+  AdminGranularity,
   AnalyticsProvinceMetric,
   AnalyticsSecurityCategory,
 } from '../dto/admin-analytics-filter.query.dto.js';
@@ -18,6 +18,8 @@ export interface ResolvedAdminAnalyticsFilters {
   region?: VietnamRegion;
   provinceCode?: string;
   coopId?: string;
+  categoryId?: string;
+  productIds?: string[];
   channel?: string;
   channelNormalized?: string;
   isPerishable?: boolean;
@@ -61,7 +63,7 @@ export interface AdminTimeSeriesPoint {
 }
 
 export interface AdminAnalyticsTimeSeriesResponse {
-  granularity: AnalyticsGranularity;
+  granularity: AdminGranularity;
   range: { from: string; to: string };
   series: AdminTimeSeriesPoint[];
 }
@@ -241,4 +243,35 @@ export interface AdminAnalyticsDrillDownResponse {
     | AdminDrillDownProductRow
     | AdminDrillDownSecurityRow
   >;
+}
+
+export interface CommerceOverviewMetrics {
+  gmv: number;
+  platformFee: number;
+  escrowHeldAmount: number;
+  paidOrderCount: number;
+  subOrderCount: number;
+  avgOrderValue: number;
+  cancelledSubOrderCount: number;
+  cancelRate: number;
+  overdueConfirmCount: number;
+  openDisputeCount: number;
+  pendingRefundCount: number;
+  pendingRefundAmount: number;
+  pendingPayoutCount: number;
+  pendingPayoutAmount: number;
+}
+
+export interface SqlWhereBuild {
+  clauses: string[];
+  params: unknown[];
+}
+
+export interface TrafficOverviewMetrics {
+  pageViews: number;
+  uniqueVisitors: number;
+  sessions: number;
+  orderCompleteEvents: number;
+  sessionConversionRate: number;
+  suspiciousTrafficSessions: number;
 }

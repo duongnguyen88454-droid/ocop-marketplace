@@ -10,7 +10,7 @@ export function mapRefundToResponse(refund: Refund): RefundResponse {
     orderId: refund.orderId,
     orderCode: refund.order?.orderCode ?? null,
     subOrderId: refund.subOrderId ?? null,
-    paymentId: refund.paymentId ?? null,
+    paymentId: refund.paymentId,
     buyerId: refund.buyerId,
     amount: Math.round(Number(refund.amount)),
     reasonType: refund.reasonType,

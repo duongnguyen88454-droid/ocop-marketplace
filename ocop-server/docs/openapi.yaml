@@ -85,6 +85,10 @@ paths:
                   type: number
                 destLng:
                   type: number
+                marketingEmailOptIn:
+                  type: boolean
+                  default: true
+                  description: Đồng ý nhận email giới thiệu đặc sản OCOP theo mùa
               required:
               - email
               - password
@@ -3346,11 +3350,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PayoutBatchDetail'
+  /disputes/images:
+    post:
+      summary: Buyer tải một ảnh minh chứng riêng tư trước khi mở hồ sơ
+      description: Gửi nguyên đường dẫn khi tạo hồ sơ. Đọc ảnh qua API có JWT.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: 'JPEG, PNG, WebP hoặc GIF, tối đa 5 MiB' }
+      responses:
+        '201':
+          description: Ảnh đã tải lên
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string, pattern: '^/api/v1/disputes/images/' }
+        '400': { description: Tệp không hợp lệ }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Chỉ Buyer được tải ảnh }
+        '413': { description: Tệp quá lớn }
+  /disputes/images/{buyerId}/{file}:
+    get:
+      summary: Đọc ảnh của chính Buyer hoặc ảnh thuộc hồ sơ được phép xem
+      parameters:
+      - { in: path, name: buyerId, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: file, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Dữ liệu ảnh riêng tư
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không có quyền đọc ảnh }
+        '404': { description: Không tìm thấy ảnh }
+        '502': { description: Không thể đọc kho ảnh }
   /sub-orders/{subOrderId}/disputes:
     post:
       tags:
       - Khiếu nại (ODR)
-      summary: Mở khiếu nại
+      summary: Buyer nộp ảnh minh chứng và ảnh chụp chat để mở khiếu nại
       responses:
         '201':
           description: Thành công
@@ -3394,35 +3441,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          description: SUB_ORDER_NOT_DELIVERED, RECEIPT_ALREADY_CONFIRMED, DISPUTE_ALREADY_EXISTS, DISPUTE_WINDOW_CLOSED hoặc DISPUTE_WINDOW_EXPIRED
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** BUYER (chủ đơn). Trong 48 giờ sau khi giao; đóng băng tiền của đơn con.'
+      description: '**Vai trò:** BUYER (chủ đơn). Chỉ khi đơn con đã giao, chưa xác nhận và còn hạn giữ tiền (mặc định 48 giờ). Bắt buộc ảnh minh chứng và ảnh chụp trao đổi giữa Buyer và HTX qua kênh ngoài sàn. Nếu HTX chưa trả lời, chấp nhận ảnh chụp tin Buyer đã gửi. Chỉ đóng băng tiền đơn con này.'
       parameters:
       - name: subOrderId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                reason:
-                  type: string
-                evidenceUrl:
-                  type: string
-                batchCode:
-                  type: string
-                  nullable: true
-              required:
-              - reason
-              - evidenceUrl
+              $ref: '#/components/schemas/OpenDispute'
+            example:
+              reason: Hàng bị dập khi giao, đã liên hệ HTX.
+              evidenceImageUrls: ['https://media.example.com/claims/delivery.jpg']
+              chatScreenshotUrls: ['https://media.example.com/claims/chat.jpg']
   /disputes:
     get:
       tags:
@@ -3435,6 +3476,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [items, page, total]
                 properties:
                   items:
                     type: array
@@ -3483,10 +3525,15 @@ paths:
         in: query
         schema:
           type: integer
+          minimum: 1
+          default: 1
       - name: limit
         in: query
         schema:
           type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
   /disputes/{disputeId}:
     get:
       tags:
@@ -3506,7 +3553,35 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Dispute'
+                $ref: '#/components/schemas/DisputeDetail'
+        '403':
+          description: DISPUTE_FORBIDDEN
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: DISPUTE_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /admin/disputes/{disputeId}/review:
+    post:
+      tags: [Khiếu nại (ODR)]
+      summary: Admin tiếp nhận độc quyền hồ sơ OPEN để xem xét
+      parameters:
+      - name: disputeId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Đã chuyển sang UNDER_REVIEW
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dispute' }
+        '403': { description: Chỉ dành cho Admin }
+        '404': { description: DISPUTE_NOT_FOUND }
+        '409': { description: DISPUTE_ALREADY_ASSIGNED }
   /admin/disputes/{disputeId}/resolve:
     post:
       tags:
@@ -3555,38 +3630,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
+          description: DISPUTE_NOT_REVIEWED, DISPUTE_ALREADY_RESOLVED, INVALID_ESCROW_STATUS, INSUFFICIENT_ESCROW_BALANCE, PAID_PAYMENT_MISMATCH hoặc REFUND_LIMIT_EXCEEDED
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** ADMIN. '
+      description: Chỉ Admin đã tiếp nhận hồ sơ được phân xử. Hoàn tiền không yêu cầu trả hàng và giữ trạng thái DELIVERED. Admin phân xử dựa trên mô tả và hai nhóm ảnh Buyer đã nộp. RELEASE giải ngân phần HTX được hưởng. REFUND tạo đúng một phiếu PENDING bằng toàn bộ grossAmount của đơn con. PARTIAL_REFUND yêu cầu refundAmount từ 1 đến netCoopAmount, phần còn lại giải ngân cho HTX. Hai quyết định khác không nhận refundAmount. Chỉ báo đã hoàn tiền khi phiếu COMPLETED.
       parameters:
       - name: disputeId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                decision:
-                  type: string
-                  enum:
-                  - RELEASE
-                  - REFUND
-                  - PARTIAL_REFUND
-                refundAmount:
-                  type: number
-                note:
-                  type: string
-              required:
-              - decision
-              - note
+              $ref: '#/components/schemas/ResolveDispute'
+            examples:
+              release:
+                value: { decision: RELEASE, note: 'Biên bản giao nhận xác nhận hàng đúng quy cách.' }
+              refund:
+                value: { decision: REFUND, note: 'Đã xác minh lô hàng không đạt yêu cầu, duyệt hoàn toàn bộ.' }
   /admin/refunds:
     get:
       tags:
@@ -3655,6 +3722,8 @@ paths:
               properties:
                 refundRef:
                   type: string
+                  maxLength: 120
+                  description: Mã giao dịch duy nhất sau khi bỏ khoảng trắng hai đầu và không phân biệt hoa thường.
                 adminNote:
                   type: string
               required:
@@ -3666,6 +3735,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Refund'
+        '404': { description: REFUND_NOT_FOUND }
+        '409':
+          description: REFUND_ALREADY_FINALIZED, REFUND_PAYMENT_MISMATCH, REFUND_LEDGER_MISMATCH, REFUND_LIMIT_EXCEEDED hoặc DUPLICATE_REFUND_REFERENCE
   /admin/payout-batches/generate:
     post:
       tags:
@@ -5165,7 +5237,8 @@ paths:
         in: query
         schema:
           type: string
-          enum: [day, week]
+          enum: [day, week, month]
+          default: day
       - name: from
         in: query
         schema:
@@ -5662,6 +5735,368 @@ paths:
               required:
               - productId
               - rating
+  /admin/email-campaigns:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Danh sách chiến dịch email theo mùa (Admin)
+      description: '**Vai trò:** ADMIN. Lấy danh sách phân trang các chiến dịch email kèm thống kê theo từng trạng thái.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/EmailCampaignStatus'
+      - name: search
+        in: query
+        schema:
+          type: string
+      - name: collectionId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEmailCampaignListResponse'
+        '401':
+          description: Chưa đăng nhập
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không có quyền ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: Tạo chiến dịch email mới ở trạng thái Nháp (Admin)
+      description: '**Vai trò:** ADMIN. Tạo chiến dịch email theo mùa (DRAFT), có thể gắn Bộ sưu tập mùa vụ chưa kết thúc (ENDED).'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmailCampaignInput'
+      responses:
+        '201':
+          description: Tạo thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEmailCampaignItem'
+        '400':
+          description: Dữ liệu không hợp lệ hoặc Bộ sưu tập đã kết thúc
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy Bộ sưu tập mùa vụ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/email-campaigns/{campaignId}:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Chi tiết chiến dịch email (Admin)
+      description: '**Vai trò:** ADMIN.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: campaignId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEmailCampaignItem'
+        '404':
+          description: Không tìm thấy chiến dịch email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      tags:
+      - Marketing & thống kê
+      summary: Cập nhật chiến dịch email (Admin)
+      description: '**Vai trò:** ADMIN. Chỉ cho phép chỉnh sửa chiến dịch ở trạng thái DRAFT hoặc SCHEDULED.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: campaignId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEmailCampaignInput'
+      responses:
+        '200':
+          description: Cập nhật thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEmailCampaignItem'
+        '400':
+          description: Trạng thái không cho phép chỉnh sửa hoặc lịch hẹn vi phạm ràng buộc Bộ sưu tập
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy chiến dịch email hoặc Bộ sưu tập
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - Marketing & thống kê
+      summary: Xóa chiến dịch email Nháp (Admin)
+      description: '**Vai trò:** ADMIN. Chỉ cho phép xóa cứng chiến dịch ở trạng thái DRAFT.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: campaignId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Đã xóa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedEmailCampaignResult'
+        '400':
+          description: Chỉ được xóa chiến dịch DRAFT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy chiến dịch email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/email-campaigns/{campaignId}/send-test:
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: Gửi email thử nghiệm [TEST] (Admin)
+      description: '**Vai trò:** ADMIN. Gửi 1 email thử tới địa chỉ nhập tay, không lưu vào danh sách người nhận của chiến dịch.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: campaignId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                toEmail:
+                  type: string
+                  format: email
+              required: [toEmail]
+      responses:
+        '200':
+          description: Đã gửi thử thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendTestEmailResult'
+        '404':
+          description: Không tìm thấy chiến dịch email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/email-campaigns/{campaignId}/launch:
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: Phát hành chiến dịch email — Gửi ngay hoặc Hẹn giờ (Admin)
+      description: '**Vai trò:** ADMIN. Bỏ trống scheduledAt để Gửi ngay (SENDING, yêu cầu Bộ sưu tập gắn kèm phải LIVE và có >= 1 SP duyệt); truyền scheduledAt để Hẹn giờ tự gửi (SCHEDULED, nằm trong startDate..endDate của Bộ sưu tập).'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: campaignId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scheduledAt:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Phát hành thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEmailCampaignItem'
+        '400':
+          description: Không đủ điều kiện phát hành (trạng thái, Bộ sưu tập, thời gian hẹn hoặc không có Buyer hợp lệ)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy chiến dịch email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/email-campaigns/{campaignId}/cancel:
+    post:
+      tags:
+      - Marketing & thống kê
+      summary: Hủy chiến dịch email đang hẹn giờ (Admin)
+      description: '**Vai trò:** ADMIN. Chỉ hủy được chiến dịch ở trạng thái SCHEDULED.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: campaignId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: Đã hủy chiến dịch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEmailCampaignItem'
+        '400':
+          description: Chiến dịch không ở trạng thái SCHEDULED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy chiến dịch email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/email-campaigns/{campaignId}/recipients:
+    get:
+      tags:
+      - Marketing & thống kê
+      summary: Danh sách kết quả gửi email từng Buyer (Admin)
+      description: '**Vai trò:** ADMIN.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: campaignId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/EmailCampaignRecipientStatus'
+      - name: search
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailCampaignRecipientsResponse'
+        '404':
+          description: Không tìm thấy chiến dịch email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     bearerAuth:
@@ -6820,7 +7255,7 @@ components:
           - HELD
           - FROZEN
           - RELEASED
-          - REFUNDED
+          - DEDUCTED
         note:
           type: string
           nullable: true
@@ -6881,7 +7316,6 @@ components:
         paymentId:
           type: string
           format: uuid
-          nullable: true
         buyerId:
           type: string
           format: uuid
@@ -6913,7 +7347,7 @@ components:
         updatedAt:
           type: string
           format: date-time
-      required: [id, orderId, buyerId, amount, reasonType, status, createdAt]
+      required: [id, orderId, paymentId, buyerId, amount, reasonType, status, createdAt]
     PayoutBatch:
       type: object
       properties:
@@ -6990,7 +7424,7 @@ components:
         shippingPool: { type: number }
         platformFee: { type: number }
         releasedAmount: { type: number }
-        escrowStatus: { type: string, enum: [HELD, FROZEN, RELEASED, REFUNDED] }
+        escrowStatus: { type: string, enum: [HELD, FROZEN, RELEASED, REFUND_PENDING, REFUNDED] }
         releasedAt: { type: string, format: date-time, nullable: true }
     PayoutWalletTransaction:
       type: object
@@ -7017,63 +7451,104 @@ components:
             items:
               $ref: '#/components/schemas/PayoutWalletTransaction'
         required: [ledgerItems, payoutTransactions]
+    DisputeImages:
+      allOf:
+      - $ref: '#/components/schemas/DisputeImageList'
+      - type: array
+        minItems: 1
+    DisputeImageList:
+      type: array
+      description: Ảnh từ kho của sàn. Mảng rỗng nếu hồ sơ không có ảnh thật. Khi mở khiếu nại phải có ít nhất một ảnh mỗi nhóm.
+      minItems: 0
+      maxItems: 5
+      uniqueItems: true
+      items: { type: string, pattern: '^/api/v1/disputes/images/', maxLength: 2048 }
+    OpenDispute:
+      type: object
+      additionalProperties: false
+      required: [reason, evidenceImageUrls, chatScreenshotUrls]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 2000, pattern: '\S' }
+        evidenceImageUrls:
+          description: Ảnh hàng hóa, bao bì hoặc biên bản giao nhận
+          allOf:
+          - $ref: '#/components/schemas/DisputeImages'
+        chatScreenshotUrls:
+          description: Ảnh chụp trao đổi giữa Buyer và HTX qua Zalo hoặc kênh ngoài sàn khác. Có thể chụp tin đã gửi khi HTX chưa trả lời.
+          allOf:
+          - $ref: '#/components/schemas/DisputeImages'
+        batchCode: { type: string, maxLength: 64, description: Lô phải thuộc đơn con hoặc trả 400 INVALID_DISPUTE_BATCH. }
+    ResolveDispute:
+      type: object
+      additionalProperties: false
+      required: [decision, note]
+      oneOf:
+      - properties:
+          decision: { enum: [RELEASE, REFUND] }
+        not: { required: [refundAmount] }
+      - properties:
+          decision: { enum: [PARTIAL_REFUND] }
+        required: [refundAmount]
+      properties:
+        decision: { type: string, enum: [RELEASE, REFUND, PARTIAL_REFUND] }
+        refundAmount: { type: integer, minimum: 1, description: Chỉ khi hoàn một phần và tối đa bằng netCoopAmount của đơn con. }
+        note: { type: string, minLength: 1, maxLength: 2000, pattern: '\S' }
+    DisputeDetail:
+      allOf:
+      - $ref: '#/components/schemas/Dispute'
+      - type: object
+        required: [items, financialSummary]
+        properties:
+          items:
+            type: array
+            items: { $ref: '#/components/schemas/SubOrderItem' }
+          financialSummary:
+            type: object
+            nullable: true
+            description: Phân bổ tài chính chỉ dành cho Admin. Hạn mức bằng 0 nếu tiền không còn bị đóng băng.
+            required: [grossAmount, platformFee, netCoopAmount, escrowStatus, maxPartialRefundAmount]
+            properties:
+              grossAmount: { type: integer }
+              platformFee: { type: integer }
+              netCoopAmount: { type: integer }
+              escrowStatus: { type: string, enum: [HELD, FROZEN, RELEASED, REFUND_PENDING, REFUNDED] }
+              maxPartialRefundAmount: { type: integer }
     Dispute:
       type: object
+      required: [id, subOrderId, buyerId, reason, evidenceImageUrls, chatScreenshotUrls, batchCode, status, decision, refundAmount, refundId, refundStatus, adminNote, reviewedBy, reviewedAt, resolvedBy, resolvedAt, createdAt, updatedAt, subOrder]
       properties:
-        id:
-          type: string
-          format: uuid
-        subOrderId:
-          type: string
-          format: uuid
-        buyerId:
-          type: string
-          format: uuid
-        reason:
-          type: string
-        evidenceUrl:
-          type: string
-        batchCode:
-          type: string
+        id: { type: string, format: uuid }
+        subOrderId: { type: string, format: uuid }
+        buyerId: { type: string, format: uuid }
+        reason: { type: string }
+        evidenceImageUrls: { $ref: '#/components/schemas/DisputeImageList' }
+        chatScreenshotUrls: { $ref: '#/components/schemas/DisputeImageList' }
+        batchCode: { type: string, nullable: true }
+        status: { type: string, enum: [OPEN, UNDER_REVIEW, RESOLVED] }
+        decision: { type: string, nullable: true, enum: [RELEASE, REFUND, PARTIAL_REFUND, null] }
+        refundAmount: { type: integer, nullable: true, minimum: 1, readOnly: true, description: Số tiền hoàn toàn bộ hoặc một phần theo VNĐ. }
+        refundId: { type: string, format: uuid, nullable: true, readOnly: true }
+        refundStatus: { type: string, nullable: true, enum: [PENDING, PROCESSING, COMPLETED, REJECTED, null], readOnly: true }
+        adminNote: { type: string, nullable: true }
+        reviewedBy: { type: string, format: uuid, nullable: true }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        resolvedBy: { type: string, format: uuid, nullable: true }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        subOrder:
+          type: object
           nullable: true
-        status:
-          type: string
-          enum:
-          - OPEN
-          - UNDER_REVIEW
-          - RESOLVED
-        decision:
-          type: string
-          nullable: true
-          enum: [RELEASE, REFUND, PARTIAL_REFUND]
-        refundAmount:
-          type: number
-          nullable: true
-        adminNote:
-          type: string
-          nullable: true
-        resolvedBy:
-          type: string
-          format: uuid
-          nullable: true
-        resolvedAt:
-          type: string
-          format: date-time
-          nullable: true
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-      required:
-      - id
-      - subOrderId
-      - buyerId
-      - reason
-      - evidenceUrl
-      - status
-      - createdAt
+          required: [id, orderId, orderCode, coopId, cooperativeName, subTotal, shippingFee, orderStatus]
+          properties:
+            id: { type: string, format: uuid }
+            orderId: { type: string, format: uuid }
+            orderCode: { type: string, nullable: true }
+            coopId: { type: string, format: uuid }
+            cooperativeName: { type: string, nullable: true }
+            subTotal: { type: integer }
+            shippingFee: { type: integer }
+            orderStatus: { type: string, enum: [PENDING, CONFIRMED, SHIPPING, DELIVERED, CANCELLED, RETURNED] }
     StoryStatus:
       type: string
       enum: [DRAFT, PENDING, PUBLISHED, REJECTED, ARCHIVED]
@@ -7323,6 +7798,7 @@ components:
       required: [collectionId, productId, productName, cooperativeName, provinceCode, ocopStar, availableStock, moq, wholesalePrice, weightKg, description, status, sortOrder, submittedAt]
     TrafficEventInput:
       type: object
+      description: Với ADD_TO_CART, gửi productId của mặt hàng vừa thêm. Khi ghi dữ liệu, hệ thống xác định coopId theo sản phẩm và để trống nếu không xác định được HTX.
       properties:
         eventType:
           type: string
@@ -7377,3 +7853,240 @@ components:
           type: object
           nullable: true
       required: [eventType, path, visitorId, sessionId]
+    EmailCampaignStatus:
+      type: string
+      enum: [DRAFT, SCHEDULED, SENDING, COMPLETED, CANCELLED]
+    EmailCampaignRecipientStatus:
+      type: string
+      enum: [PENDING, SENT, FAILED]
+    EmailCampaignCollectionSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        seasonTag:
+          type: string
+        computedStatus:
+          type: string
+          enum: [DRAFT, UPCOMING, OPEN, SCHEDULED, LIVE, ENDED, DISABLED]
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        approvedCount:
+          type: integer
+      required: [id, slug, title, seasonTag, computedStatus, startDate, endDate, approvedCount]
+    AdminEmailCampaignItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        collectionId:
+          type: string
+          format: uuid
+          nullable: true
+        collection:
+          allOf:
+          - $ref: '#/components/schemas/EmailCampaignCollectionSummary'
+          nullable: true
+        createdBy:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        headline:
+          type: string
+        bodyText:
+          type: string
+        bannerUrl:
+          type: string
+          nullable: true
+        ctaLabel:
+          type: string
+        ctaUrl:
+          type: string
+        status:
+          $ref: '#/components/schemas/EmailCampaignStatus'
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancelReason:
+          type: string
+          nullable: true
+        totalRecipients:
+          type: integer
+        sentCount:
+          type: integer
+        failedCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, collectionId, collection, createdBy, subject, headline, bodyText, bannerUrl, ctaLabel, ctaUrl, status, scheduledAt, sentAt, cancelReason, totalRecipients, sentCount, failedCount, createdAt, updatedAt]
+    EmailCampaignStatsSummary:
+      type: object
+      properties:
+        total:
+          type: integer
+        draft:
+          type: integer
+        scheduled:
+          type: integer
+        sending:
+          type: integer
+        completed:
+          type: integer
+        cancelled:
+          type: integer
+      required: [total, draft, scheduled, sending, completed, cancelled]
+    AdminEmailCampaignListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminEmailCampaignItem'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        stats:
+          $ref: '#/components/schemas/EmailCampaignStatsSummary'
+      required: [items, page, limit, total, stats]
+    CreateEmailCampaignInput:
+      type: object
+      properties:
+        collectionId:
+          type: string
+          format: uuid
+          nullable: true
+        subject:
+          type: string
+          maxLength: 255
+        headline:
+          type: string
+          maxLength: 255
+        bodyText:
+          type: string
+          maxLength: 5000
+        bannerUrl:
+          type: string
+          nullable: true
+        ctaLabel:
+          type: string
+          maxLength: 120
+        ctaUrl:
+          type: string
+      required: [subject, headline, bodyText, ctaUrl]
+    UpdateEmailCampaignInput:
+      type: object
+      properties:
+        collectionId:
+          type: string
+          format: uuid
+          nullable: true
+        subject:
+          type: string
+          maxLength: 255
+        headline:
+          type: string
+          maxLength: 255
+        bodyText:
+          type: string
+          maxLength: 5000
+        bannerUrl:
+          type: string
+          nullable: true
+        ctaLabel:
+          type: string
+          maxLength: 120
+        ctaUrl:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+    EmailCampaignRecipientItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        campaignId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        recipientName:
+          type: string
+        status:
+          $ref: '#/components/schemas/EmailCampaignRecipientStatus'
+        errorMessage:
+          type: string
+          nullable: true
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, campaignId, userId, email, recipientName, status, errorMessage, sentAt, createdAt]
+    EmailCampaignRecipientsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailCampaignRecipientItem'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+      required: [items, page, limit, total]
+    SendTestEmailResult:
+      type: object
+      properties:
+        toEmail:
+          type: string
+          format: email
+        subject:
+          type: string
+        provider:
+          type: string
+          enum: [smtp, console]
+        messageId:
+          type: string
+      required: [toEmail, subject, provider, messageId]
+    DeletedEmailCampaignResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        deleted:
+          type: boolean
+      required: [id, deleted]

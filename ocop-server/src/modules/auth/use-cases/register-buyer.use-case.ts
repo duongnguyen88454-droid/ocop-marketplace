@@ -39,6 +39,7 @@ export class RegisterBuyerUseCase {
       address: dto.address,
       destLat: dto.destLat,
       destLng: dto.destLng,
+      marketingEmailOptIn: dto.marketingEmailOptIn ?? true,
     });
 
     return toAuthUserResponse(user);

@@ -45,6 +45,14 @@ export class User {
   })
   role: Role;
 
+  // Cờ đồng ý nhận email chiến dịch đặc sản theo mùa (áp dụng cho Buyer)
+  @Column({
+    name: 'marketing_email_opt_in',
+    type: 'boolean',
+    default: true,
+  })
+  marketingEmailOptIn: boolean;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 

@@ -23,6 +23,7 @@ export enum EscrowStatus {
   HELD = 'HELD',
   FROZEN = 'FROZEN',
   RELEASED = 'RELEASED',
+  REFUND_PENDING = 'REFUND_PENDING',
   REFUNDED = 'REFUNDED',
 }
 

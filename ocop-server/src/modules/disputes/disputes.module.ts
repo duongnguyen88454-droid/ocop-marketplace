@@ -1,3 +1,6 @@
+import { ReviewDisputeUseCase } from './use-cases/review-dispute.use-case.js';
+import { UploadsModule } from '../uploads/uploads.module.js';
+import { DisputeImagesController } from './controllers/dispute-images.controller.js';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module.js';
@@ -39,10 +42,12 @@ import { ResolveDisputeUseCase } from './use-cases/resolve-dispute.use-case.js';
       Cooperative,
     ]),
     AuthModule,
+    UploadsModule,
     UsersModule,
     CooperativesModule,
   ],
   controllers: [
+    DisputeImagesController,
     SubOrderDisputesController,
     DisputesController,
     AdminDisputesController,
@@ -54,6 +59,7 @@ import { ResolveDisputeUseCase } from './use-cases/resolve-dispute.use-case.js';
     ListDisputesUseCase,
     GetDisputeDetailUseCase,
     ResolveDisputeUseCase,
+    ReviewDisputeUseCase,
   ],
   exports: [TypeOrmModule, DisputesQueryRepository, DisputesCommandRepository],
 })

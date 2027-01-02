@@ -1,6 +1,6 @@
+import type { DisputeDetailResponse } from '../interfaces/dispute.interface.js';
 import { Injectable } from '@nestjs/common';
 import type { User } from '../../users/entities/user.entity.js';
-import type { DisputeResponse } from '../interfaces/dispute.interface.js';
 import { DisputesQueryRepository } from '../repositories/disputes-query.repository.js';
 
 /**
@@ -15,7 +15,7 @@ export class GetDisputeDetailUseCase {
   execute(
     user: Pick<User, 'id' | 'role'>,
     disputeId: string,
-  ): Promise<DisputeResponse> {
+  ): Promise<DisputeDetailResponse> {
     return this.disputesQueryRepository.getDisputeDetailByUser(user, disputeId);
   }
 }

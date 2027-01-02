@@ -7,7 +7,7 @@ export const bucketLabels = {
 export const entryLabels = {
   ESCROW_CREDIT: 'Nhận tiền đơn hàng',
   ESCROW_RELEASE: 'Giải ngân',
-  ESCROW_REFUND_DEDUCT: 'Hoàn tiền cho người mua',
+  ESCROW_REFUND_DEDUCT: 'Khấu trừ ký quỹ để hoàn tiền',
   PAYOUT_HOLD: 'Chuyển tiền đối soát',
   PAYOUT_REVERSAL: 'Hoàn tiền đối soát',
 } satisfies Record<WalletTransaction['entryType'], string>

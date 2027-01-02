@@ -2,8 +2,10 @@ import {
   AwardIcon,
   BarChart3Icon,
   Building2Icon,
+  LandmarkIcon,
   LayoutDashboardIcon,
   MegaphoneIcon,
+  RotateCcwIcon,
   ScaleIcon,
   TruckIcon,
   UsersIcon,
@@ -24,6 +26,12 @@ const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
     icon: AwardIcon,
   },
   { to: '/admin/disputes', label: 'Phân xử khiếu nại', icon: ScaleIcon },
+  { to: '/admin/refunds', label: 'Hoàn tiền', icon: RotateCcwIcon },
+  {
+    to: '/admin/payout-batches',
+    label: 'Quyết toán tuần',
+    icon: LandmarkIcon,
+  },
   { to: '/admin/shipping-routes', label: 'Tuyến xe lạnh', icon: TruckIcon },
   {
     to: '/admin/marketing',

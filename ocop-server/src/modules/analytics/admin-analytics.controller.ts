@@ -53,7 +53,7 @@ export class AdminAnalyticsController {
     return this.getOverviewUseCase.execute(query);
   }
 
-  // GET /api/v1/admin/analytics/time-series?granularity=day|week (Xu hướng doanh thu, phí sàn, đơn hàng)
+  // GET /api/v1/admin/analytics/time-series?granularity=day|week|month (Xu hướng doanh thu, phí sàn, đơn hàng)
   @Get('time-series')
   getTimeSeries(
     @Query() query: AdminAnalyticsTimeSeriesQueryDto,

@@ -1,5 +1,9 @@
+import { createHash } from 'node:crypto';
 import {
   BadRequestException,
+  BadGatewayException,
+  NotFoundException,
+  StreamableFile,
   Inject,
   Injectable,
   InternalServerErrorException,
@@ -72,6 +76,84 @@ export class UploadsService {
     }
   }
 
+  // POST /api/v1/disputes/images: không dùng thư mục công khai hoặc biến đổi ảnh gốc.
+  async uploadDisputeImage(
+    file: UploadedImageFile | undefined,
+    buyerId: string,
+  ): Promise<string> {
+    if (!file || !ALLOWED_MIME_TYPES.has(file.mimetype) || !file.buffer.length)
+      throw new BadRequestException('Chọn ảnh JPEG, PNG, WebP hoặc GIF.');
+    if (!this.config.cloudName || !this.config.apiKey || !this.config.apiSecret)
+      throw new InternalServerErrorException('Chưa cấu hình kho ảnh.');
+    const digest = createHash('sha256').update(file.buffer).digest('hex');
+    const publicId = 'ocop/disputes/' + buyerId + '/' + digest;
+    return new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          resource_type: 'image',
+          type: 'authenticated',
+          public_id: publicId,
+          overwrite: false,
+          allowed_formats: ['jpg', 'png', 'webp', 'gif'],
+        },
+        (error, result) => {
+          if (
+            error ||
+            !result ||
+            result.public_id !== publicId ||
+            !['jpg', 'png', 'webp', 'gif'].includes(result.format)
+          ) {
+            reject(
+              new BadRequestException(
+                'Không thể lưu ảnh bằng chứng. Vui lòng kiểm tra tệp và thử lại.',
+              ),
+            );
+            return;
+          }
+          resolve(publicId + '.' + result.format);
+        },
+      );
+      stream.end(file.buffer);
+    });
+  }
+
+  // Đối chiếu mã ảnh với kho riêng theo lô, chặn 400 nếu người gửi tự dựng đường dẫn.
+  async checkDisputeImages(assets: string[]): Promise<void> {
+    const ids = assets.map((asset) => asset.slice(0, asset.lastIndexOf('.')));
+    const { resources } = await cloudinary.api
+      .resources_by_ids(ids, { resource_type: 'image', type: 'authenticated' })
+      .catch(() => {
+        throw new BadGatewayException('Không thể kiểm tra kho bằng chứng');
+      });
+    const found = new Set(resources.map((r) => r.public_id + '.' + r.format));
+    if (assets.some((asset) => !found.has(asset)))
+      throw new BadRequestException('Ảnh chưa được tải lên kho bằng chứng.');
+  }
+
+  // Đọc ảnh bằng thông tin xác thực của server. Không trả liên kết Cloudinary cho client.
+  async readDisputeImage(asset: string): Promise<StreamableFile> {
+    const url = cloudinary.url(asset, {
+      resource_type: 'image',
+      type: 'authenticated',
+      secure: true,
+      sign_url: true,
+    });
+    const response = await fetch(url, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+    }).catch(() => {
+      throw new BadGatewayException('Không thể kết nối kho bằng chứng');
+    });
+    if (response.status === 404)
+      throw new NotFoundException('Không tìm thấy ảnh');
+    const type = response.headers.get('content-type') ?? '';
+    if (!response.ok || !ALLOWED_MIME_TYPES.has(type))
+      throw new BadGatewayException('Không đọc được ảnh');
+    return new StreamableFile(Buffer.from(await response.arrayBuffer()), {
+      type,
+    });
+  }
+
   // 4. HÀM CHÍNH: KIỂM TRA HỢP LỆ & STREAM ẢNH LÊN CLOUDINARY
   async uploadImage(
     file: UploadedImageFile | undefined,
@@ -120,9 +202,23 @@ export class UploadsService {
     // - Tất cả ảnh: tự nén dung lượng (quality: 'auto') và tự chuyển sang WebP/AVIF (fetch_format: 'auto')
     const transformation =
       safeFolder === 'stories'
-        ? [{ width: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }]
+        ? [
+            {
+              width: 1600,
+              crop: 'limit',
+              quality: 'auto',
+              fetch_format: 'auto',
+            },
+          ]
         : safeFolder === 'collections'
-          ? [{ width: 1920, crop: 'limit', quality: 'auto', fetch_format: 'auto' }]
+          ? [
+              {
+                width: 1920,
+                crop: 'limit',
+                quality: 'auto',
+                fetch_format: 'auto',
+              },
+            ]
           : [{ quality: 'auto', fetch_format: 'auto' }];
 
     // 4e. Đẩy buffer ảnh trực tiếp lên Cloudinary qua upload_stream (không cần ghi file tạm ra ổ cứng server)

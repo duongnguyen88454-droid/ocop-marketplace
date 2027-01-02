@@ -39,8 +39,11 @@ export class Dispute {
   @Column({ type: 'text' })
   reason: string;
 
-  @Column({ name: 'evidence_url', type: 'text' })
-  evidenceUrl: string;
+  @Column({ name: 'evidence_image_ids', type: 'text', array: true })
+  evidenceImageIds: string[];
+
+  @Column({ name: 'chat_screenshot_ids', type: 'text', array: true })
+  chatScreenshotIds: string[];
 
   @Column({ name: 'batch_code', type: 'varchar', length: 64, nullable: true })
   batchCode: string | null;
@@ -71,6 +74,12 @@ export class Dispute {
 
   @Column({ name: 'admin_note', type: 'text', nullable: true })
   adminNote: string | null;
+
+  @Column({ name: 'reviewed_by', type: 'uuid', nullable: true })
+  reviewedBy: string | null;
+
+  @Column({ name: 'reviewed_at', type: 'timestamptz', nullable: true })
+  reviewedAt: Date | null;
 
   @Column({ name: 'resolved_by', type: 'uuid', nullable: true })
   resolvedBy: string | null;

@@ -11,9 +11,10 @@ import {
   SubOrderStatus,
 } from '../../../common/enums/index.js';
 import { VIETNAM_PROVINCES_V2 } from '../../../common/constants/vietnam-provinces.constant.js';
+import type { CommerceOverviewMetrics, SqlWhereBuild } from '../interfaces/admin-analytics.interface.js';
 import type {
   AdminAnalyticsDrillDownQueryDto,
-  AnalyticsGranularity,
+  AdminGranularity,
   AnalyticsProvinceMetric,
 } from '../dto/admin-analytics-filter.query.dto.js';
 import type {
@@ -34,28 +35,6 @@ import {
   resolveTargetProvinceCodes,
 } from '../utils/analytics-filter.util.js';
 
-export interface CommerceOverviewMetrics {
-  gmv: number;
-  platformFee: number;
-  escrowHeldAmount: number;
-  paidOrderCount: number;
-  subOrderCount: number;
-  avgOrderValue: number;
-  cancelledSubOrderCount: number;
-  cancelRate: number;
-  overdueConfirmCount: number;
-  openDisputeCount: number;
-  pendingRefundCount: number;
-  pendingRefundAmount: number;
-  pendingPayoutCount: number;
-  pendingPayoutAmount: number;
-}
-
-interface SqlWhereBuild {
-  clauses: string[];
-  params: unknown[];
-}
-
 /**
  * Repository truy vấn tổng hợp cho Admin BI Dashboard từ CSDL nghiệp vụ chính (`neondb`).
  * Mọi phép lọc ngày đều quy đổi về múi giờ `Asia/Ho_Chi_Minh` (`UTC+7`).
@@ -67,6 +46,30 @@ export class AdminCommerceAnalyticsRepository {
     private readonly commerceDb: DataSource,
   ) {}
 
+  // Lấy giao các điều kiện trên cùng sản phẩm trước khi lọc dữ liệu hai CSDL.
+  async findProductIds(filters: ResolvedAdminAnalyticsFilters): Promise<string[]> {
+    const params: unknown[] = [];
+    const clauses: string[] = [];
+    if (filters.categoryId) {
+      params.push(filters.categoryId);
+      clauses.push(`EXISTS (SELECT 1 FROM product_category_memberships m
+        WHERE m.product_id = p.id AND m.category_id = $${params.length})`);
+    }
+    if (filters.ocopStar) {
+      params.push(filters.ocopStar);
+      clauses.push(`p.ocop_star = $${params.length}`);
+    }
+    if (filters.isPerishable !== undefined) {
+      params.push(filters.isPerishable);
+      clauses.push(`p.is_perishable = $${params.length}`);
+    }
+    const rows = await this.commerceDb.query<{id: string}[]>(
+      `SELECT p.id FROM products p WHERE ${clauses.join(' AND ')}`, params,
+    );
+    return rows.map(row => row.id);
+  }
+
+  // Chọn đơn con có ít nhất một mặt hàng khớp, không nhân bản giá trị đơn.
   private buildSubOrderFilterSql(
     filters: ResolvedAdminAnalyticsFilters,
     alias = 'so',
@@ -102,24 +105,10 @@ export class AdminCommerceAnalyticsRepository {
       }
     }
 
-    if (filters.isPerishable !== undefined || filters.ocopStar !== undefined) {
-      const prodConds: string[] = [];
-      if (filters.isPerishable !== undefined) {
-        params.push(filters.isPerishable);
-        prodConds.push(`p.is_perishable = $${params.length}`);
-      }
-      if (filters.ocopStar !== undefined) {
-        params.push(filters.ocopStar);
-        prodConds.push(`p.ocop_star = $${params.length}`);
-      }
-      clauses.push(
-        `EXISTS (
-          SELECT 1 FROM sub_order_items soi
-          INNER JOIN products p ON p.id = soi.product_id
-          WHERE soi.sub_order_id = ${alias}.id
-            AND ${prodConds.join(' AND ')}
-        )`,
-      );
+    if (filters.productIds) {
+      params.push(filters.productIds);
+      clauses.push(`EXISTS (SELECT 1 FROM sub_order_items soi
+        WHERE soi.sub_order_id = ${alias}.id AND soi.product_id = ANY($${params.length}::uuid[]))`);
     }
 
     return { clauses, params };
@@ -230,7 +219,7 @@ export class AdminCommerceAnalyticsRepository {
    */
   async getTimeSeriesMetrics(
     filters: ResolvedAdminAnalyticsFilters,
-    granularity: AnalyticsGranularity,
+    granularity: AdminGranularity,
   ): Promise<AdminTimeSeriesPoint[]> {
     const { clauses, params } = this.buildSubOrderFilterSql(filters);
     const paidStatuses = [
@@ -242,10 +231,10 @@ export class AdminCommerceAnalyticsRepository {
     params.push(SubOrderStatus.CANCELLED);
     const cancelledIdx = params.length;
 
-    const truncUnit = granularity === 'week' ? 'week' : 'day';
+    params.push(granularity);
     const sql = `
       SELECT
-        TO_CHAR(DATE_TRUNC('${truncUnit}', o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM-DD') AS "bucketDate",
+        TO_CHAR(DATE_TRUNC($${params.length}, o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM-DD') AS "bucketDate",
         COALESCE(SUM(CASE
           WHEN o.payment_status::text = ANY($${paidIdx}) AND so.order_status::text <> $${cancelledIdx}
           THEN so.sub_total + so.shipping_fee ELSE 0 END), 0) AS gmv,
@@ -759,19 +748,9 @@ export class AdminCommerceAnalyticsRepository {
       params.push(SubOrderStatus.CANCELLED);
       const cancelledIdx = params.length;
 
-      const prodFilterClauses: string[] = [];
-      if (filters.isPerishable !== undefined) {
-        params.push(filters.isPerishable);
-        prodFilterClauses.push(`p.is_perishable = $${params.length}`);
-      }
-      if (filters.ocopStar !== undefined) {
-        params.push(filters.ocopStar);
-        prodFilterClauses.push(`p.ocop_star = $${params.length}`);
-      }
-      const prodExtraSql =
-        prodFilterClauses.length > 0
-          ? `AND ${prodFilterClauses.join(' AND ')}`
-          : '';
+      const prodExtraSql = filters.productIds
+        ? `AND p.id = ANY($${params.push(filters.productIds)}::uuid[])`
+        : '';
 
       const baseFrom = `
         FROM sub_order_items soi
@@ -881,12 +860,6 @@ export class AdminCommerceAnalyticsRepository {
 
     // Mặc định `type === 'orders'` hoặc `type === 'security'` với `alertCategory === 'order_cancelled'`
     const { clauses, params } = this.buildSubOrderFilterSql(filters);
-    if (query.date) {
-      params.push(query.date);
-      clauses.push(
-        `TO_CHAR(o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') = $${params.length}`,
-      );
-    }
     if (
       query.type === 'security' &&
       query.alertCategory === 'order_cancelled'

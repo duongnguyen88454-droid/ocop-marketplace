@@ -63,8 +63,12 @@ describe('Payment Week 2 Chặng 2 (Pay-First, Webhook/IPN, SplitLedger & #15/#1
     expect(Object.values(PaymentMethod)).toEqual(['VNPAY']);
     const dto = new CreateOrderPaymentDto();
     expect(validateSync(dto)).toHaveLength(1);
-    expect(validateSync(Object.assign(dto, { method: 'UNSUPPORTED' }))).toHaveLength(1);
-    expect(validateSync(Object.assign(dto, { method: 'VNPAY' }))).toHaveLength(0);
+    expect(
+      validateSync(Object.assign(dto, { method: 'UNSUPPORTED' })),
+    ).toHaveLength(1);
+    expect(validateSync(Object.assign(dto, { method: 'VNPAY' }))).toHaveLength(
+      0,
+    );
   });
 
   it('CreateOrderUseCase (#15): chặn 400 INVALID_VAT_INFO khi requireVatInvoice=true mà thiếu thông tin VAT', async () => {
@@ -362,9 +366,10 @@ describe('Payment Week 2 Chặng 2 (Pay-First, Webhook/IPN, SplitLedger & #15/#1
     expect(Math.round(diffHours)).toBe(72);
   });
 
-  it('#20 rejectSubOrderWithLock sau khi đã PAID: hoàn kho + thu hồi escrowBalance + REFUNDED SplitLedger + sinh Refund + Order PARTIALLY_REFUNDED', async () => {
+  it('#20 rejectSubOrderWithLock sau khi đã PAID: hoàn kho + thu hồi escrowBalance + tạo phiếu chờ, giữ PAID', async () => {
     const orderEntity = {
       id: 'ord-1',
+      totalAmount: 1000000,
       buyerId: 'buyer-1',
       paymentStatus: OrderPaymentStatus.PAID,
     } as Order;
@@ -397,16 +402,14 @@ describe('Payment Week 2 Chặng 2 (Pay-First, Webhook/IPN, SplitLedger & #15/#1
         .mockResolvedValueOnce(orderEntity)
         .mockResolvedValueOnce(subOrderEntity)
         .mockResolvedValueOnce(ledger)
-        .mockResolvedValueOnce(coop),
+        .mockResolvedValueOnce(coop)
+        .mockResolvedValueOnce({ id: 'payment-1', amount: 1000000 }),
       find: vi
         .fn()
         .mockResolvedValueOnce([
           { subOrderId: 'sub-1', batchId: 'batch-1', quantity: 10 },
         ] as SubOrderItem[])
-        .mockResolvedValueOnce([
-          { id: 'sub-1', orderStatus: SubOrderStatus.CANCELLED },
-          { id: 'sub-2', orderStatus: SubOrderStatus.CONFIRMED },
-        ] as SubOrder[]),
+        .mockResolvedValueOnce([]),
       createQueryBuilder: vi.fn().mockReturnValue(batchQb),
       create: vi.fn((_e: unknown, data: unknown) => data),
       save: vi.fn(async (entity: unknown, data: unknown) => {
@@ -433,11 +436,9 @@ describe('Payment Week 2 Chặng 2 (Pay-First, Webhook/IPN, SplitLedger & #15/#1
     expect(batch1.remainingQty).toBe(15);
     expect(subOrderEntity.orderStatus).toBe(SubOrderStatus.CANCELLED);
     expect(coop.escrowBalance).toBe(25_000); // 500k - 475k
-    expect(ledger.escrowStatus).toBe(EscrowStatus.REFUNDED);
-    expect(ledger.refundedAmount).toBe(550_000);
-    expect(orderEntity.paymentStatus).toBe(
-      OrderPaymentStatus.PARTIALLY_REFUNDED,
-    );
+    expect(ledger.escrowStatus).toBe(EscrowStatus.REFUND_PENDING);
+    expect(ledger.refundedAmount).toBe(0);
+    expect(orderEntity.paymentStatus).toBe(OrderPaymentStatus.PAID);
     expect(savedWalletTxs[0]).toMatchObject({
       bucket: WalletBucket.ESCROW,
       entryType: WalletTransactionType.ESCROW_REFUND_DEDUCT,

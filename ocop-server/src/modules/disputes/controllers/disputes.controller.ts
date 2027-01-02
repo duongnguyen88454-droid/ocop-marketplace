@@ -1,4 +1,5 @@
 import {
+  Header,
   Controller,
   Get,
   Param,
@@ -14,7 +15,7 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../../common/guards/roles.guard.js';
 import type { User } from '../../users/entities/user.entity.js';
 import { ListDisputesQueryDto } from '../dto/list-disputes.query.dto.js';
-import type { DisputeResponse } from '../interfaces/dispute.interface.js';
+import type { DisputeDetailResponse, DisputeResponse } from '../interfaces/dispute.interface.js';
 import { GetDisputeDetailUseCase } from '../use-cases/get-dispute-detail.use-case.js';
 import { ListDisputesUseCase } from '../use-cases/list-disputes.use-case.js';
 
@@ -33,6 +34,7 @@ export class DisputesController {
 
   // GET /api/v1/disputes?status=OPEN&page=1&limit=10 (Liệt kê khiếu nại ODR theo vai trò)
   @Get()
+  @Header('Cache-Control', 'private, no-store')
   listDisputes(
     @CurrentUser() user: User,
     @Query() query: ListDisputesQueryDto,
@@ -42,10 +44,11 @@ export class DisputesController {
 
   // GET /api/v1/disputes/:disputeId (Xem chi tiết 1 khiếu nại ODR)
   @Get(':disputeId')
+  @Header('Cache-Control', 'private, no-store')
   getDisputeDetail(
     @CurrentUser() user: User,
     @Param('disputeId', ParseUUIDPipe) disputeId: string,
-  ): Promise<DisputeResponse> {
+  ): Promise<DisputeDetailResponse> {
     return this.getDisputeDetailUseCase.execute(user, disputeId);
   }
 }

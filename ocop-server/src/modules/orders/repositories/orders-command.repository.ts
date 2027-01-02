@@ -1,3 +1,4 @@
+import { reservePaidRefund } from '../../payments/repositories/refund-settlement.repository.js';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
@@ -71,10 +72,7 @@ function isValidLatitude(lat: number | null | undefined): lat is number {
 
 function isValidLongitude(lng: number | null | undefined): lng is number {
   return (
-    typeof lng === 'number' &&
-    Number.isFinite(lng) &&
-    lng >= -180 &&
-    lng <= 180
+    typeof lng === 'number' && Number.isFinite(lng) && lng >= -180 && lng <= 180
   );
 }
 
@@ -83,8 +81,7 @@ function isIdempotencyUniqueViolation(error: unknown): boolean {
     return false;
   }
   const driverError = error.driverError as
-    | { code?: string; constraint?: string }
-    | undefined;
+    { code?: string; constraint?: string } | undefined;
   return (
     driverError?.code === '23505' &&
     (!driverError.constraint ||
@@ -417,7 +414,9 @@ export class OrdersCommandRepository {
     );
 
     const subOrdersResponse: CheckoutSubOrderQuoteResponse[] =
-      subOrderSnapshots.map(({ items: _items, ...quoteSummary }) => quoteSummary);
+      subOrderSnapshots.map(
+        ({ items: _items, ...quoteSummary }) => quoteSummary,
+      );
 
     return {
       quoteId: savedQuote.id,
@@ -597,11 +596,7 @@ export class OrdersCommandRepository {
         >();
         const dirtyBatches = new Set<ProductBatch>();
 
-        for (
-          let subIdx = 0;
-          subIdx < snapshot.subOrders.length;
-          subIdx += 1
-        ) {
+        for (let subIdx = 0; subIdx < snapshot.subOrders.length; subIdx += 1) {
           const subQuote = snapshot.subOrders[subIdx];
           const subAllocations: {
             productId: string;
@@ -722,9 +717,7 @@ export class OrdersCommandRepository {
           vatAddress: dto.requireVatInvoice
             ? dto.vatAddress?.trim() || null
             : null,
-          vatEmail: dto.requireVatInvoice
-            ? dto.vatEmail?.trim() || null
-            : null,
+          vatEmail: dto.requireVatInvoice ? dto.vatEmail?.trim() || null : null,
         });
         const savedOrder = await manager.save(Order, orderEntity);
 
@@ -934,8 +927,7 @@ export class OrdersCommandRepository {
    * 4. Nếu đơn tổng đã `PAID` hoặc `PARTIALLY_REFUNDED`:
    *    - Khóa `split_ledgers` (`HELD`) & `cooperatives`, trừ `escrow_balance`, chuyển ledger sang `REFUNDED`,
    *      ghi `wallet_transactions` (`ESCROW_REFUND_DEDUCT`) và tạo phiếu `refunds` (`HTX_REJECTED_AFTER_PAID`).
-   *    - Cập nhật lại `orders.payment_status` (`REFUNDED` nếu toàn bộ đơn con đều `CANCELLED`/`RETURNED`,
-   *      ngược lại sang `PARTIALLY_REFUNDED`).
+   *    - Giữ trạng thái thanh toán đến khi hoàn tất phiếu.
    * 5. Giữ nguyên trạng thái `CANCELLED` (không dùng `REJECTED`) + `reject_reason`.
    */
   async rejectSubOrderWithLock(
@@ -1179,7 +1171,8 @@ export class OrdersCommandRepository {
       if (subOrder.orderStatus !== SubOrderStatus.DELIVERED) {
         throw new ConflictException({
           code: 'SUB_ORDER_NOT_DELIVERED',
-          message: 'Chỉ có thể xác nhận nhận hàng khi đơn con đã giao (DELIVERED)',
+          message:
+            'Chỉ có thể xác nhận nhận hàng khi đơn con đã giao (DELIVERED)',
         });
       }
 
@@ -1253,7 +1246,7 @@ export class OrdersCommandRepository {
   /**
    * Helper dùng chung cho `#20 reject` và Cronjob `expireOverdueConfirmSubOrders` (quá hạn 24h confirm):
    * hoàn kho FEFO theo đúng từng lô, đánh dấu `CANCELLED` + `rejectReason`,
-   * hoàn trừ `escrowBalance` / `SplitLedger` nếu đã `PAID`, tạo phiếu `Refund` và cập nhật `order.paymentStatus`.
+   * hoàn trừ `escrowBalance` / `SplitLedger` nếu đã `PAID`, tạo phiếu `Refund` và chờ xác nhận hoàn tiền.
    */
   async cancelSubOrderAndRefundEscrowInsideTx(
     manager: EntityManager,
@@ -1311,8 +1304,7 @@ export class OrdersCommandRepository {
         cooperative.escrowBalance -= ledger.netCoopAmount;
         await manager.save(Cooperative, cooperative);
 
-        ledger.escrowStatus = EscrowStatus.REFUNDED;
-        ledger.refundedAmount = ledger.grossAmount;
+        ledger.escrowStatus = EscrowStatus.REFUND_PENDING;
         await manager.save(SplitLedger, ledger);
 
         await manager.save(
@@ -1334,7 +1326,11 @@ export class OrdersCommandRepository {
           manager.create(Refund, {
             orderId: order.id,
             subOrderId: subOrder.id,
-            paymentId: null,
+            paymentId: await reservePaidRefund(
+              manager,
+              order,
+              ledger.grossAmount,
+            ),
             buyerId: order.buyerId,
             amount: ledger.grossAmount,
             reasonType: refundReasonType,
@@ -1342,21 +1338,13 @@ export class OrdersCommandRepository {
             adminNote: refundAdminNote,
           }),
         );
+      } else {
+        throw new ConflictException({
+          code: 'INVALID_ESCROW_STATUS',
+          message:
+            'Không thể hủy đơn đã thu tiền khi thiếu khoản ký quỹ đang giữ.',
+        });
       }
-
-      const siblingSubOrders = await manager.find(SubOrder, {
-        select: { id: true, orderStatus: true },
-        where: { orderId: order.id },
-      });
-      const allCancelledOrReturned = siblingSubOrders.every(
-        (so) =>
-          so.orderStatus === SubOrderStatus.CANCELLED ||
-          so.orderStatus === SubOrderStatus.RETURNED,
-      );
-      order.paymentStatus = allCancelledOrReturned
-        ? OrderPaymentStatus.REFUNDED
-        : OrderPaymentStatus.PARTIALLY_REFUNDED;
-      await manager.save(Order, order);
     }
   }
 
