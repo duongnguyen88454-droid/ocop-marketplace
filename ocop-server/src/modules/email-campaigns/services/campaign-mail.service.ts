@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import nodemailer, { type Transporter } from 'nodemailer';
+import type { Transporter } from 'nodemailer';
+import { createSmtpTransport } from '../../../common/mail/smtp.js';
 import mailConfig from '../../../config/mail.config.js';
 import type {
   MailMessageInput,
@@ -21,15 +22,7 @@ export class CampaignMailService {
     private readonly config: ConfigType<typeof mailConfig>,
   ) {
     if (this.config.provider === 'smtp') {
-      this.transporter = nodemailer.createTransport({
-        host: this.config.smtp.host,
-        port: this.config.smtp.port,
-        secure: this.config.smtp.secure,
-        auth: {
-          user: this.config.smtp.user,
-          pass: this.config.smtp.pass,
-        },
-      });
+      this.transporter = createSmtpTransport(this.config);
     } else {
       this.transporter = null;
       this.logger.log(
@@ -65,4 +58,3 @@ export class CampaignMailService {
     };
   }
 }
-

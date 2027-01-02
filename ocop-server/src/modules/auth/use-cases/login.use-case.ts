@@ -45,6 +45,7 @@ export class LoginUseCase {
 
     await this.authTokenRepository.createAndSave({
       userId: user.id,
+      passwordHash: user.passwordHash,
       accessToken,
       refreshTokenHash: this.tokenService.hashToken(refreshToken),
       accessTokenExpiresAt: new Date(now + accessExpiresIn * 1000),

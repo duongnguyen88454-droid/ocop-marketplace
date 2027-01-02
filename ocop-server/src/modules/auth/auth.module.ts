@@ -16,6 +16,16 @@ import { RefreshTokenUseCase } from './use-cases/refresh-token.use-case.js';
 import { RegisterBuyerUseCase } from './use-cases/register-buyer.use-case.js';
 import { RegisterHtxUseCase } from './use-cases/register-htx.use-case.js';
 
+import { PasswordResetController } from './password-reset.controller.js';
+import { PasswordResetRateGuard } from './guards/password-reset-rate.guard.js';
+import { ForgotPasswordUseCase } from './use-cases/forgot-password.use-case.js';
+import { VerifyResetOtpUseCase } from './use-cases/verify-reset-otp.use-case.js';
+import { ResetPasswordUseCase } from './use-cases/reset-password.use-case.js';
+import { PasswordResetCommandRepository } from './repositories/password-reset-command.repository.js';
+import { PasswordResetService } from './services/password-reset.service.js';
+import { PasswordResetMailService } from './services/password-reset-mail.service.js';
+
+/** Đăng ký các API xác thực và khôi phục mật khẩu tại /api/v1/auth. */
 @Module({
   imports: [
     JwtModule.register({}),
@@ -24,8 +34,15 @@ import { RegisterHtxUseCase } from './use-cases/register-htx.use-case.js';
     // Khớp forwardRef với UsersModule để tránh vòng phụ thuộc khi inject JwtAuthGuard ở AdminUsersController
     forwardRef(() => UsersModule),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, PasswordResetController],
   providers: [
+    PasswordResetRateGuard,
+    ForgotPasswordUseCase,
+    VerifyResetOtpUseCase,
+    ResetPasswordUseCase,
+    PasswordResetCommandRepository,
+    PasswordResetService,
+    PasswordResetMailService,
     AuthTokenRepository,
     TokenService,
     JwtAuthGuard,
@@ -46,4 +63,4 @@ import { RegisterHtxUseCase } from './use-cases/register-htx.use-case.js';
     JwtModule,
   ],
 })
-export class AuthModule { }
+export class AuthModule {}

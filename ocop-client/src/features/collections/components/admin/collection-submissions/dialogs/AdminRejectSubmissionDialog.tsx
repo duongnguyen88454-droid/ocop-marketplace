@@ -96,7 +96,7 @@ export function AdminRejectSubmissionDialog({
             rows={3}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Nhập lý do gửi về Hợp tác xã (bắt buộc)..."
+            placeholder="Vui lòng nhập lý do từ chối"
           />
         </div>
 

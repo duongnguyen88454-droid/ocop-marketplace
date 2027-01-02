@@ -31,7 +31,7 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     const payload = await this.tokenService.verifyAccessTokenJwt(token);
-    const user = await this.usersQueryRepository.findById(payload.sub);
+    const user = await this.usersQueryRepository.findByActiveSession(payload.sub, token);
 
     if (!user) {
       throw new UnauthorizedException({

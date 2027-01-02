@@ -53,7 +53,7 @@ export function CheckoutReceiverFormCard({
             aria-invalid={Boolean(touched.receiverName && errors.receiverName)}
             onBlur={markTouched('receiverName')}
             onChange={(e) => setField('receiverName')(e.target.value)}
-            placeholder="Nguyễn Văn A"
+            placeholder="Họ tên người đại diện"
             className={cn(
               'h-10 w-full rounded-xl border bg-background px-3.5 text-sm text-foreground outline-none focus:ring-2',
               touched.receiverName && errors.receiverName
@@ -77,7 +77,7 @@ export function CheckoutReceiverFormCard({
             aria-invalid={Boolean(touched.receiverPhone && errors.receiverPhone)}
             onBlur={markTouched('receiverPhone')}
             onChange={(e) => setField('receiverPhone')(e.target.value)}
-            placeholder="09xxxxxxxx"
+            placeholder="Nhập số điện thoại"
             className={cn(
               'h-10 w-full rounded-xl border bg-background px-3.5 text-sm text-foreground outline-none focus:ring-2',
               touched.receiverPhone && errors.receiverPhone

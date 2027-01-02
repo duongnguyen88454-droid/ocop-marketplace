@@ -68,7 +68,16 @@ export const LoginForm = ({ className, ...props }: React.ComponentProps<'div'>) 
           onChange={handleChange}
         />
 
-        <div className="flex flex-col items-center gap-4 pt-10">
+        <div className="-mt-4 flex justify-end">
+          <Link
+            to="/forgot-password"
+            className="text-sm font-medium text-primary hover:underline"
+          >
+            Quên mật khẩu?
+          </Link>
+        </div>
+
+        <div className="flex flex-col items-center gap-4 pt-6">
           <Button
             type="submit"
             disabled={isPending}

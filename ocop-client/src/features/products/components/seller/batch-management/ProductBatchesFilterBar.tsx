@@ -54,7 +54,7 @@ export function ProductBatchesFilterBar({
   return (
     <DataTableToolbar
       keyword={filter.keyword}
-      searchPlaceholder="Tìm theo mã lô (vd: LOT-...)"
+      searchPlaceholder="Tìm theo mã lô hàng..."
       onKeywordChange={onKeywordChange}
       filters={filters}
       onSearch={onSearch}

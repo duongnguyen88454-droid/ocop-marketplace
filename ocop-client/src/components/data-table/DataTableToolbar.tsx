@@ -59,6 +59,7 @@ export function DataTableToolbar({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     onSearch()
+    onKeywordChange('')
   }
 
   const filterControls = filters.map((filterItem) => {

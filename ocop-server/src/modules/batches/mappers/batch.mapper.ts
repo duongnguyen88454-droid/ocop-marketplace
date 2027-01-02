@@ -153,6 +153,7 @@ export function toBatchTraceDetail(row: BatchTraceRawRow): BatchTraceDetail {
           decisionNumber: row.certDecisionNumber as string,
           issueDate: normalizeNullableIsoDate(row.certIssueDate) ?? '',
           expiryDate: normalizeNullableIsoDate(row.certExpiryDate) ?? '',
+          certFileUrl: row.certFileUrl ?? null,
         }
       : null,
   };

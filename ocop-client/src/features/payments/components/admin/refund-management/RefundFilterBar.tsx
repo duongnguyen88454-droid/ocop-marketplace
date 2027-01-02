@@ -69,7 +69,7 @@ export function RefundFilterBar({
   return (
     <DataTableToolbar
       keyword={filter.keyword}
-      searchPlaceholder="Lọc theo orderId (UUID v4)..."
+      searchPlaceholder="Tìm theo mã đơn hàng..."
       onKeywordChange={onKeywordChange}
       filters={filters}
       onSearch={onSearch}

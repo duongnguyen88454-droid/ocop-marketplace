@@ -1,0 +1,2 @@
+export { ForgotPasswordView } from './ForgotPasswordView'
+

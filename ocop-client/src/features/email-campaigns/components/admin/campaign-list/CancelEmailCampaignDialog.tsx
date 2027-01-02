@@ -64,7 +64,7 @@ export function CancelEmailCampaignDialog({
               disabled={isSubmitting}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Ví dụ: Dời ngày mở bán Bộ sưu tập mùa vụ..."
+              placeholder="Vui lòng nhập lý do hủy chiến dịch"
               className="rounded-xl"
             />
           </div>

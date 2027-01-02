@@ -14,7 +14,10 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 
 import type { GeneratePayoutBatchesResponse } from '../../../types/wallet.types'
-import { SKIPPED_PAYOUT_REASON_LABELS } from '../../../utils/adminPayout.util'
+import {
+  getTodayPayoutDate,
+  SKIPPED_PAYOUT_REASON_LABELS,
+} from '../../../utils/adminPayout.util'
 import { formatMoney } from '../../../utils/walletFormat'
 
 interface GeneratePayoutDialogProps {
@@ -47,6 +50,9 @@ export function GeneratePayoutDialog({
   onClose,
   onSubmit,
 }: GeneratePayoutDialogProps) {
+  const today = getTodayPayoutDate()
+  const maxPeriodStart = periodEnd && periodEnd < today ? periodEnd : today
+
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     onSubmit()
@@ -118,6 +124,7 @@ export function GeneratePayoutDialog({
                   id="payout-period-start"
                   type="date"
                   value={periodStart}
+                  max={maxPeriodStart}
                   onChange={(e) => onPeriodStartChange(e.target.value)}
                   disabled={isSubmitting}
                 />
@@ -128,6 +135,8 @@ export function GeneratePayoutDialog({
                   id="payout-period-end"
                   type="date"
                   value={periodEnd}
+                  min={periodStart || undefined}
+                  max={today}
                   onChange={(e) => onPeriodEndChange(e.target.value)}
                   disabled={isSubmitting}
                 />
@@ -142,7 +151,7 @@ export function GeneratePayoutDialog({
                 id="payout-generate-note"
                 value={note}
                 onChange={(e) => onNoteChange(e.target.value)}
-                placeholder="VD: Kỳ quyết toán tuần 1 tháng 1/2027..."
+                placeholder="Vui lòng nhập ghi chú kỳ đối soát"
                 rows={2}
                 maxLength={1000}
                 disabled={isSubmitting}

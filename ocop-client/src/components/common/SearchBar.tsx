@@ -15,6 +15,7 @@ export interface SearchBarProps {
   renderDropdown?: (ctx: { close: () => void }) => React.ReactNode
   shortcut?: string
   enableShortcut?: boolean
+  clearOnSearch?: boolean
   loading?: boolean
   disabled?: boolean
   className?: string
@@ -50,6 +51,7 @@ export function SearchBar({
   renderDropdown,
   shortcut = 'Ctrl K',
   enableShortcut = true,
+  clearOnSearch = false,
   loading = false,
   disabled = false,
   className,
@@ -100,6 +102,10 @@ export function SearchBar({
 
   const submit = (keyword: string) => {
     onSearch?.(keyword.trim())
+    if (clearOnSearch) {
+      setText('')
+      inputRef.current?.blur()
+    }
     setMenuOpen(false)
     setActiveIndex(-1)
   }

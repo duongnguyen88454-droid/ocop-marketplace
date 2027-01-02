@@ -92,7 +92,7 @@ export function CancelOrderDialog({
             disabled={busy}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Ví dụ: Thay đổi số lượng đặt sỉ, đổi địa chỉ giao hàng..."
+            placeholder="Vui lòng nhập lý do hủy đơn"
             className="rounded-lg"
           />
         </div>

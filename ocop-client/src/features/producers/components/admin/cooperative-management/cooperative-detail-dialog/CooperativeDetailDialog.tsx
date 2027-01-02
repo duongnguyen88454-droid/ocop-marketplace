@@ -71,7 +71,7 @@ function CooperativeDetailBody({
         <ApprovalRejectSection
           inputId="coop-reject-reason"
           label="Lý do từ chối hồ sơ"
-          placeholder="Nhập lý do từ chối (ví dụ: Ảnh giấy phép bị mờ, thiếu thông tin...)"
+          placeholder="Vui lòng nhập lý do từ chối"
           isRejected={cooperative.approvalStatus === 'REJECTED'}
           existingRejectReason={cooperative.rejectReason}
           isRejecting={isPending && isRejecting}

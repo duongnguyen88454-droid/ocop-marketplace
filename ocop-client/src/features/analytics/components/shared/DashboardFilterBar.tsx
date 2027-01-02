@@ -10,7 +10,11 @@ import {
   SelectGroup,
   SelectItem,
 } from '@/components/ui/select'
-import { initialFilters } from '../../utils/adminDashboard'
+import {
+  getTodayVnDate,
+  initialFilters,
+  normalizeAnalyticsDateRange,
+} from '../../utils/adminDashboard'
 
 export function DashboardSelect({
   label,
@@ -78,10 +82,23 @@ export function DashboardFilterBar({
   extraRow?: ReactNode
 }) {
   const { from, to, channel } = filters
+  const today = getTodayVnDate()
+  const maxFrom = to < today ? to : today
   const options =
     channel && !channels.some((c) => c.value === channel)
       ? [...channels, { value: channel, label: channel }]
       : channels
+
+  const handleFromChange = (nextValue: string) => {
+    const normalized = normalizeAnalyticsDateRange(nextValue, to, 'from', today)
+    if (normalized) set({ ...filters, ...normalized })
+  }
+
+  const handleToChange = (nextValue: string) => {
+    const normalized = normalizeAnalyticsDateRange(from, nextValue, 'to', today)
+    if (normalized) set({ ...filters, ...normalized })
+  }
+
   return (
     <div className="space-y-2.5">
       <div className="grid min-w-0 grid-cols-1 items-end gap-2.5 @min-[21rem]:grid-cols-2 @min-[51rem]:grid-cols-[10rem_10rem_minmax(0,1fr)_11rem_auto]">
@@ -91,10 +108,8 @@ export function DashboardFilterBar({
             type="date"
             className="h-10 min-w-0 bg-background"
             value={from}
-            max={to}
-            onChange={(e) => {
-              if (e.target.value && e.target.validity.valid) set({ ...filters, from: e.target.value })
-            }}
+            max={maxFrom}
+            onChange={(e) => handleFromChange(e.target.value)}
           />
         </label>
         <label className="grid min-w-0 gap-1.5 text-xs font-medium">
@@ -104,9 +119,8 @@ export function DashboardFilterBar({
             className="h-10 min-w-0 bg-background"
             value={to}
             min={from}
-            onChange={(e) => {
-              if (e.target.value && e.target.validity.valid) set({ ...filters, to: e.target.value })
-            }}
+            max={today}
+            onChange={(e) => handleToChange(e.target.value)}
           />
         </label>
         {children}

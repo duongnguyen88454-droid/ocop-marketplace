@@ -5,7 +5,10 @@ import { getApiErrorMessage } from '@/utils'
 
 import { generateAdminPayoutBatches } from '../../api/adminPayoutsApi'
 import type { GeneratePayoutBatchesResponse } from '../../types/wallet.types'
-import { getDefaultPayoutPeriod } from '../../utils/adminPayout.util'
+import {
+  getDefaultPayoutPeriod,
+  validatePayoutPeriod,
+} from '../../utils/adminPayout.util'
 
 // Hook quản lý dialog chốt kỳ đối soát tuần & tạo lệnh chi trả SOA
 export function useGeneratePayoutBatches(onGenerated: () => void) {
@@ -38,8 +41,9 @@ export function useGeneratePayoutBatches(onGenerated: () => void) {
   }
 
   const handleSubmit = async () => {
-    if (periodStart && periodEnd && periodStart > periodEnd) {
-      setError('Ngày bắt đầu kỳ phải nhỏ hơn hoặc bằng ngày kết thúc.')
+    const periodError = validatePayoutPeriod(periodStart, periodEnd)
+    if (periodError) {
+      setError(periodError)
       return
     }
 

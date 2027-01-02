@@ -32,7 +32,7 @@ export const CloudImageUpload = ({
   error,
   disabled = false,
   folder = 'general',
-  placeholder = 'Tải ảnh lên (PNG, JPG, WEBP — tối đa 5MB)',
+  placeholder = 'Chọn hoặc kéo thả ảnh để tải lên',
   previewAlt = 'Ảnh đã tải lên',
   maxSizeBytes = DEFAULT_MAX_IMAGE_BYTES,
   acceptedTypes = DEFAULT_ACCEPTED_IMAGE_TYPES,

@@ -1,3 +1,4 @@
+import { LoaderCircleIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
 import { ListRowsSkeleton } from '@/components/skeletons'
@@ -66,12 +67,16 @@ export function CheckoutMobile() {
       <fieldset
         disabled={isSubmitting}
         aria-busy={isSubmitting}
-        className="min-w-0"
+        className="relative min-w-0"
       >
         {isSubmitting && (
-          <p role="status" className="mb-3 text-center text-sm text-primary">
-            Đang tạo đơn và phiên thanh toán…
-          </p>
+          <div
+            role="status"
+            aria-label="Đang xử lý"
+            className="absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-background/60 backdrop-blur-[2px]"
+          >
+            <LoaderCircleIcon className="size-7 animate-spin text-primary" />
+          </div>
         )}
         <AnimatePresence mode="wait">
           <motion.div

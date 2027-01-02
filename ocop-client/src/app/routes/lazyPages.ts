@@ -86,6 +86,11 @@ export const RegisterHtxPage = lazy(() =>
     default: m.RegisterHtxPage,
   })),
 )
+export const ForgotPasswordPage = lazy(() =>
+  import('@/features/auth/pages/ForgotPasswordPage').then((m) => ({
+    default: m.ForgotPasswordPage,
+  })),
+)
 
 // Lazy-load Layout & các trang Seller (HTX)
 export const SellerLayout = lazy(() =>

@@ -31,6 +31,7 @@ export function GlobalSearchBar({
 
   const handleSearch = (nextKeyword: string) => {
     const trimmed = nextKeyword.trim()
+    setKeyword('')
     if (trimmed) {
       addRecent(trimmed)
       trackEvent({
@@ -48,6 +49,7 @@ export function GlobalSearchBar({
       value={keyword}
       onValueChange={setKeyword}
       onSearch={handleSearch}
+      clearOnSearch
       placeholder={placeholder}
       enableShortcut={enableShortcut}
       shortcut={shortcut}
@@ -62,11 +64,11 @@ export function GlobalSearchBar({
           recentSearches={recentSearches}
           onSelectProduct={(product: SearchSuggestProductItem) => {
             addRecent(keyword.trim() || product.name)
+            setKeyword('')
             close()
             navigate(`/products/${product.id}`)
           }}
           onSelectKeyword={(pickedKeyword: string) => {
-            setKeyword(pickedKeyword)
             close()
             handleSearch(pickedKeyword)
           }}

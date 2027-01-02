@@ -223,6 +223,109 @@ paths:
               required:
               - email
               - password
+  /auth/forgot-password:
+    post:
+      tags:
+      - Auth
+      summary: Gửi hoặc gửi lại OTP đặt lại mật khẩu
+      security: []
+      description: >-
+        Gửi OTP 6 chữ số qua email nếu tài khoản đủ điều kiện. Mã có hiệu lực 300 giây.
+        Email phải khớp cả chữ hoa và chữ thường với địa chỉ lưu trên tài khoản.
+        Nếu sai hoa thường hoặc chưa đăng ký, không gửi thư và vẫn trả 202.
+        Chỉ cấp mã mới sau ít nhất 60 giây. Khi cấp mã mới, hủy OTP và reset token cũ.
+        Trả cùng phản hồi 202 cho email hợp lệ dù tài khoản không tồn tại, không đủ điều kiện
+        hoặc đang trong thời gian chờ gửi lại.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '202':
+          description: Đã tiếp nhận yêu cầu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForgotPasswordResponse'
+        '400':
+          description: Email không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/PasswordResetRateLimited'
+  /auth/verify-reset-otp:
+    post:
+      tags:
+      - Auth
+      summary: Xác thực OTP đặt lại mật khẩu
+      security: []
+      description: >-
+        Cho phép nhập lại khi OTP còn hạn, không khóa mã theo số lần nhập sai.
+        Email phải khớp cả chữ hoa và chữ thường với địa chỉ đã nhận OTP.
+        Khi xác thực thành công, xóa OTP và cấp reset token dùng một lần trong 600 giây.
+        Token này chỉ dùng cho POST /auth/reset-password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyResetOtpRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyResetOtpResponse'
+        '400':
+          description: Dữ liệu không hợp lệ hoặc OTP sai, hết hạn hay đã bị thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: RESET_OTP_INVALID_OR_EXPIRED
+                message: Mã OTP không hợp lệ hoặc đã hết hạn.
+        '429':
+          $ref: '#/components/responses/PasswordResetRateLimited'
+  /auth/reset-password:
+    post:
+      tags:
+      - Auth
+      summary: Đặt lại mật khẩu bằng reset token
+      security: []
+      description: >-
+        Kiểm tra reset token, cập nhật mật khẩu, xóa thông tin khôi phục và thu hồi
+        các phiên đăng nhập trong cùng giao dịch. Giữ nguyên trạng thái tài khoản.
+        Người dùng đăng nhập lại bằng mật khẩu mới.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResetPasswordResponse'
+        '400':
+          description: Dữ liệu không hợp lệ hoặc reset token sai, hết hạn hay đã được sử dụng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: RESET_TOKEN_INVALID_OR_EXPIRED
+                message: Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.
+        '429':
+          $ref: '#/components/responses/PasswordResetRateLimited'
   /auth/refresh:
     post:
       tags:
@@ -5185,61 +5288,6 @@ paths:
               required:
               - email
               - companyName
-  /admin/email-campaigns:
-    post:
-      tags:
-      - Marketing & thống kê
-      summary: Tạo và gửi chiến dịch email
-      responses:
-        '202':
-          description: Thành công
-        '400':
-          description: Dữ liệu không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Access token không dùng được
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                ACCESS_TOKEN_EXPIRED:
-                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                  value:
-                    code: ACCESS_TOKEN_EXPIRED
-                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                ACCESS_TOKEN_INVALID:
-                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
-                  value:
-                    code: ACCESS_TOKEN_INVALID
-                    message: 'Thiếu hoặc sai token: đăng nhập lại'
-        '403':
-          description: Không đủ quyền
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** ADMIN. '
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                subject:
-                  type: string
-                content:
-                  type: string
-                seasonTag:
-                  type: string
-              required:
-              - subject
-              - content
-              - seasonTag
   /admin/analytics/overview:
     get:
       tags:
@@ -6168,6 +6216,22 @@ components:
       type: apiKey
       in: cookie
       name: refreshToken
+  responses:
+    PasswordResetRateLimited:
+      description: Quá nhiều yêu cầu từ cùng địa chỉ IP. Thử lại sau thời gian trong Retry-After.
+      headers:
+        Retry-After:
+          description: Số giây cần chờ.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: PASSWORD_RESET_RATE_LIMITED
+            message: Bạn gửi quá nhiều yêu cầu. Vui lòng thử lại sau.
   schemas:
     OrderPaymentAttemptSummary:
       type: object
@@ -6254,6 +6318,71 @@ components:
       - fullName
       - role
       - accountStatus
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+    ForgotPasswordResponse:
+      type: object
+      required: [message, expiresIn, resendAfter]
+      properties:
+        message:
+          type: string
+          example: Nếu tài khoản đủ điều kiện, mã xác thực sẽ được gửi đến email của bạn.
+        expiresIn:
+          type: integer
+          description: Thời hạn của OTP tính bằng giây.
+          example: 300
+        resendAfter:
+          type: integer
+          description: Số giây chờ trước khi yêu cầu gửi lại OTP.
+          example: 60
+    VerifyResetOtpRequest:
+      type: object
+      required: [email, otp]
+      properties:
+        email:
+          type: string
+          format: email
+        otp:
+          type: string
+          pattern: '^[0-9]{6}$'
+          example: '042731'
+    VerifyResetOtpResponse:
+      type: object
+      required: [resetToken, expiresIn]
+      properties:
+        resetToken:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: Chuỗi hex từ 32 byte ngẫu nhiên.
+        expiresIn:
+          type: integer
+          description: Thời hạn của reset token tính bằng giây.
+          example: 600
+    ResetPasswordRequest:
+      type: object
+      required: [resetToken, newPassword]
+      properties:
+        resetToken:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: Chuỗi hex từ 32 byte ngẫu nhiên.
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          writeOnly: true
+    ResetPasswordResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          example: Đặt lại mật khẩu thành công.
     TokenResponse:
       type: object
       properties:
@@ -7016,6 +7145,11 @@ components:
             expiryDate:
               type: string
               format: date
+            certFileUrl:
+              type: string
+              format: uri
+              nullable: true
+              description: Đường dẫn ảnh giấy chứng nhận OCOP đã được duyệt.
           required:
           - starRating
           - decisionNumber

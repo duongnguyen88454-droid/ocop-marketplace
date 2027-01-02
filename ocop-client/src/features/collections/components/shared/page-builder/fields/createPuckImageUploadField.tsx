@@ -14,7 +14,7 @@ interface CreatePuckImageUploadFieldOptions {
 export function createPuckImageUploadField({
   label,
   previewAlt = 'Ảnh khối nội dung',
-  placeholder = 'Chọn ảnh từ máy (PNG, JPG, WEBP — tối đa 5MB)',
+  placeholder = 'Chọn ảnh từ thiết bị để tải lên',
   folder = 'collections',
 }: CreatePuckImageUploadFieldOptions): CustomField<string> {
   return {

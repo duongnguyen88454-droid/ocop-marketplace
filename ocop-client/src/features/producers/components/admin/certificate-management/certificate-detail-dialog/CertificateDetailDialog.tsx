@@ -105,7 +105,7 @@ function CertificateDetailBody({
         <ApprovalRejectSection
           inputId="cert-reject-reason"
           label="Lý do từ chối"
-          placeholder="Nhập lý do từ chối (ví dụ: Tên sản phẩm chưa đúng quy chuẩn, giá sỉ chưa hợp lý, ảnh OCOP bị mờ...)"
+          placeholder="Vui lòng nhập lý do từ chối"
           isRejected={certificate.status === 'REJECTED'}
           existingRejectReason={certificate.rejectReason}
           isRejecting={isPending && isRejecting}

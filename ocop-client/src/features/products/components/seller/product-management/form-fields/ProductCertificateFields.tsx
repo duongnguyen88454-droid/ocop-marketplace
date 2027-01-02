@@ -71,7 +71,7 @@ export function ProductCertificateFields({
             id={`${idPrefix}-decision`}
             value={decisionNumber}
             onChange={(event) => onDecisionNumberChange(event.target.value)}
-            placeholder="VD: 123/QĐ-UBND"
+            placeholder="Vui lòng nhập số chứng nhận OCOP"
             disabled={disabled}
           />
         </div>
@@ -104,7 +104,7 @@ export function ProductCertificateFields({
         folder="certificates"
         value={certFileUrl}
         disabled={disabled}
-        placeholder="Tải ảnh giấy chứng nhận OCOP (PNG, JPG, WEBP — tối đa 5MB)"
+        placeholder="Chọn ảnh giấy chứng nhận OCOP để tải lên"
         previewAlt="Ảnh giấy chứng nhận OCOP"
         onChange={onCertFileUrlChange}
       />

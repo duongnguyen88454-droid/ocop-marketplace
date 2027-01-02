@@ -211,7 +211,8 @@ export class BatchesQueryRepository {
          cert.star_rating AS "certStarRating",
          cert.decision_number AS "certDecisionNumber",
          cert.issue_date AS "certIssueDate",
-         cert.expiry_date AS "certExpiryDate"
+         cert.expiry_date AS "certExpiryDate",
+         cert.cert_file_url AS "certFileUrl"
        FROM product_batches b
        INNER JOIN products p ON p.id = b.product_id
        INNER JOIN cooperatives c ON c.id = p.coop_id
@@ -227,7 +228,8 @@ export class BatchesQueryRepository {
            oc.star_rating,
            oc.decision_number,
            oc.issue_date,
-           oc.expiry_date
+           oc.expiry_date,
+           oc.cert_file_url
          FROM ocop_certificates oc
          WHERE oc.product_id = p.id AND oc.status = 'APPROVED'
          ORDER BY oc.reviewed_at DESC NULLS LAST, oc.created_at DESC

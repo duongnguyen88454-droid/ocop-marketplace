@@ -52,7 +52,7 @@ export function PayoutBatchFilterBar({
   return (
     <DataTableToolbar
       keyword={filter.keyword}
-      searchPlaceholder="Lọc theo coopId (UUID v4)..."
+      searchPlaceholder="Tìm theo mã hợp tác xã..."
       onKeywordChange={onKeywordChange}
       filters={filters}
       onSearch={onSearch}

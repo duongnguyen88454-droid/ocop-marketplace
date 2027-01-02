@@ -115,9 +115,7 @@ export function OpenDisputeDialog({
             <div className="flex items-start gap-2.5 rounded-xl bg-amber-50/90 p-3 text-xs leading-relaxed text-amber-900">
               <ShieldAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-700" />
               <p>
-                Khi gửi khiếu nại, hệ thống sẽ <strong>tạm khóa tiền ký quỹ (Escrow)</strong>{' '}
-                của đơn con này cho đến khi Quản trị viên kiểm tra minh chứng và
-                ra phán quyết.
+                Hệ thống sẽ ghi nhận khiếu nại của bạn và sẽ được đội ngũ hỗ trợ xác minh và giải quyết vấn đề của bạn.
               </p>
             </div>
 
@@ -136,30 +134,10 @@ export function OpenDisputeDialog({
               />
             </Field>
 
-            <DisputeImagePicker
-              id={`dispute-evidence-${subOrderId}`}
-              label="Ảnh minh chứng sản phẩm"
-              helperText="Chọn 1–5 ảnh chụp thực tế kiện hàng, tem nhãn hoặc lỗi sản phẩm (JPG, PNG, WEBP, GIF ≤ 5 MB)."
-              files={evidenceFiles}
-              disabled={pending}
-              onAddFiles={addEvidenceFiles}
-              onRemoveFile={removeEvidenceFile}
-            />
-
-            <DisputeImagePicker
-              id={`dispute-chats-${subOrderId}`}
-              label="Ảnh chụp trao đổi với HTX"
-              helperText="Chọn 1–5 ảnh chụp lịch sử nhắn tin / trao đổi thương lượng với HTX (không trùng ảnh nhóm trên)."
-              files={chatFiles}
-              disabled={pending}
-              onAddFiles={addChatFiles}
-              onRemoveFile={removeChatFile}
-            />
-
             {uniqueBatchCodes.length > 0 && (
               <Field>
                 <FieldLabel htmlFor={`dispute-batch-${subOrderId}`}>
-                  Mã lô hàng liên quan (tùy chọn)
+                  Mã lô hàng khiếu nại (tùy chọn)
                 </FieldLabel>
                 <Select
                   value={batchCode || NO_BATCH_VALUE}
@@ -189,6 +167,26 @@ export function OpenDisputeDialog({
                 </Select>
               </Field>
             )}
+
+            <DisputeImagePicker
+              id={`dispute-evidence-${subOrderId}`}
+              label="Ảnh minh chứng sản phẩm"
+              helperText="Chọn 1–5 ảnh chụp thực tế kiện hàng, tem nhãn hoặc lỗi sản phẩm (JPG, PNG, WEBP, GIF ≤ 5 MB)."
+              files={evidenceFiles}
+              disabled={pending}
+              onAddFiles={addEvidenceFiles}
+              onRemoveFile={removeEvidenceFile}
+            />
+
+            <DisputeImagePicker
+              id={`dispute-chats-${subOrderId}`}
+              label="Ảnh chụp trao đổi với HTX"
+              helperText="Chọn 1–5 ảnh chụp lịch sử nhắn tin / trao đổi thương lượng với HTX (không trùng ảnh nhóm trên)."
+              files={chatFiles}
+              disabled={pending}
+              onAddFiles={addChatFiles}
+              onRemoveFile={removeChatFile}
+            />
 
             {error && <FieldError>{error}</FieldError>}
 

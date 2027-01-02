@@ -18,6 +18,16 @@ export class UsersQueryRepository {
     private readonly buyerBusinessRepo: Repository<BuyerBusiness>,
   ) {}
 
+  // Chỉ chấp nhận JWT còn gắn với phiên chưa bị thu hồi.
+  findByActiveSession(id: string, accessToken: string): Promise<User | null> {
+    return this.userRepo.createQueryBuilder('u')
+      .innerJoin('u.authTokens', 'session')
+      .where('u.id = :id', { id })
+      .andWhere('session.accessToken = :accessToken', { accessToken })
+      .andWhere('session.isRevoked = false')
+      .getOne();
+  }
+
   findById(id: string): Promise<User | null> {
     return this.userRepo.findOne({ where: { id } });
   }

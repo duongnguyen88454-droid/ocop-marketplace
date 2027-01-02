@@ -41,6 +41,7 @@ export interface BatchTraceCertificate {
   decisionNumber: string
   issueDate: string
   expiryDate: string
+  certFileUrl: string | null
 }
 
 // Schema `BatchTraceDetail` (GET /api/v1/trace/{batchCode})

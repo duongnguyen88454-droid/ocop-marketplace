@@ -60,7 +60,7 @@ export const BuyerAccountFields = ({
           value={values.password}
           onChange={onChange}
           aria-invalid={!!errors.password}
-          placeholder="Mật khẩu (tối thiểu 8 ký tự)"
+          placeholder="Vui lòng nhập mật khẩu"
           className={BUYER_FIELD_CLASS}
           disabled={disabled}
         />

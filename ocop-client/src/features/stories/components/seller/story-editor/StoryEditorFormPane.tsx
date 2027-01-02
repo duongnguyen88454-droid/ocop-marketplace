@@ -98,7 +98,7 @@ export function StoryEditorFormPane({
           folder="stories"
           value={coverImage}
           onChange={onCoverImageChange}
-          placeholder="Tải ảnh bìa lên Cloudinary (PNG/JPG/WEBP ≤ 5MB)"
+          placeholder="Chọn ảnh bìa câu chuyện để tải lên"
           previewAlt={title || 'Ảnh bìa câu chuyện'}
         />
       </div>

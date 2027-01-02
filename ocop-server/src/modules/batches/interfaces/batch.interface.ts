@@ -82,6 +82,7 @@ export interface BatchTraceCertificate {
   decisionNumber: string;
   issueDate: string;
   expiryDate: string;
+  certFileUrl: string | null;
 }
 
 // Schema `BatchTraceDetail` trong openapi.yaml
@@ -115,5 +116,6 @@ export interface BatchTraceRawRow {
   certDecisionNumber: string | null;
   certIssueDate: Date | string | null;
   certExpiryDate: Date | string | null;
+  certFileUrl: string | null;
 }
 

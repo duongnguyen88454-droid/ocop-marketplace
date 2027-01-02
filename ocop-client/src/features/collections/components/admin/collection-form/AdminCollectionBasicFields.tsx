@@ -35,7 +35,7 @@ export function AdminCollectionBasicFields({
             folder="collections"
             value={values.bannerUrl}
             onChange={(url) => onChange('bannerUrl', url)}
-            placeholder="Tải ảnh banner ngang (PNG, JPG, WEBP)"
+            placeholder="Chọn ảnh banner ngang để tải lên"
             previewAlt="Ảnh Hero Banner"
           />
         </Field>

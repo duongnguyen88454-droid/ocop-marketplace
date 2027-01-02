@@ -89,7 +89,7 @@ export function ProductImagesEditor({
           folder="products"
           value=""
           disabled={disabled}
-          placeholder="Thêm ảnh sản phẩm (PNG, JPG, WEBP — tối đa 5MB)"
+          placeholder="Chọn ảnh sản phẩm để tải lên"
           onChange={handleAddImage}
         />
       )}

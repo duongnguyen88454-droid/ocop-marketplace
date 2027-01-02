@@ -77,7 +77,7 @@ export function MarkPayoutPaidDialog({
               id="payout-bank-ref"
               value={bankRef}
               onChange={(e) => setBankRef(e.target.value)}
-              placeholder="VD: UNC-20270101-1234"
+              placeholder="Vui lòng nhập mã ủy nhiệm chi"
               maxLength={120}
               disabled={isSubmitting}
             />

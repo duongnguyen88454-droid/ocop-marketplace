@@ -74,7 +74,7 @@ export function RejectSubOrderDialog({
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Ví dụ: Sản phẩm tươi sống vừa hết hàng đạt chuẩn giao xa..."
+              placeholder="Vui lòng nhập lý do từ chối đơn hàng"
               required
             />
           </div>

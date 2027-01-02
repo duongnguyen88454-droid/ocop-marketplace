@@ -35,6 +35,7 @@ import {
   BuyerPaymentPage,
   CheckoutPage,
   CooperativeDetailPage,
+  ForgotPasswordPage,
   LoginPage,
   ProductDetailPage,
   ProductsPage,
@@ -75,6 +76,7 @@ export function AppRouter() {
           <Route element={<GuestRoute />}>
             <Route element={<AuthLayout />}>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/register/buyer" element={<RegisterBuyerPage />} />
               <Route path="/register/htx" element={<RegisterHtxPage />} />
             </Route>

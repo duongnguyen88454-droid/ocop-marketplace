@@ -74,7 +74,7 @@ export function CancelPayoutBatchDialog({
               id="payout-cancel-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="VD: Sai thông tin chi nhánh ngân hàng..."
+              placeholder="Vui lòng nhập lý do hủy lệnh chi trả"
               rows={3}
               maxLength={1000}
               disabled={isSubmitting}

@@ -43,7 +43,7 @@ export function EmailCampaignContentFields({
           disabled={disabled}
           value={values.subject}
           onChange={(e) => onChangeField('subject', e.target.value)}
-          placeholder="Ví dụ: [Mùa vụ] Khám phá đặc sản OCOP Tết 2027"
+          placeholder="Vui lòng nhập tiêu đề email"
           className="rounded-xl"
         />
       </div>
@@ -55,7 +55,7 @@ export function EmailCampaignContentFields({
           disabled={disabled}
           value={values.headline}
           onChange={(e) => onChangeField('headline', e.target.value)}
-          placeholder="Ví dụ: Bộ sưu tập Đặc sản OCOP Mùa Vụ đã mở bán"
+          placeholder="Vui lòng nhập dòng xem trước email"
           className="rounded-xl"
         />
       </div>

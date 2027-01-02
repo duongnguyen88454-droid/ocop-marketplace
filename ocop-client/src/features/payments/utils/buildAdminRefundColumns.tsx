@@ -6,7 +6,7 @@ import { formatDateTime } from '@/utils'
 
 import { RefundStatusBadge } from '../components/admin/refund-management/RefundStatusBadge'
 import type { RefundItem } from '../types/refund.types'
-import { formatVnd, REFUND_REASON_LABELS } from '../utils/refundMeta.util'
+import { formatVnd } from '../utils/refundMeta.util'
 import type { ColumnDef } from '@tanstack/react-table'
 
 interface BuildAdminRefundColumnsParams {
@@ -34,21 +34,11 @@ export function buildAdminRefundColumns({
       ),
     },
     {
-      accessorKey: 'reasonType',
-      header: 'Lý do hoàn tiền',
-      meta: { mobileLabel: 'Lý do' } satisfies ResponsiveColumnMeta,
-      cell: ({ row }) => (
-        <span className="text-sm text-foreground">
-          {REFUND_REASON_LABELS[row.original.reasonType]}
-        </span>
-      ),
-    },
-    {
       accessorKey: 'amount',
       header: 'Số tiền hoàn',
       meta: { mobileLabel: 'Số tiền' } satisfies ResponsiveColumnMeta,
       cell: ({ row }) => (
-        <span className="font-semibold text-primary tabular-nums">
+        <span className="font-semibold whitespace-nowrap text-primary tabular-nums">
           {formatVnd(row.original.amount)}
         </span>
       ),

@@ -83,7 +83,7 @@ export function EmailCampaignMarkdownEditor({
         markdown={value}
         readOnly={disabled}
         plugins={plugins}
-        placeholder="Soạn lời giới thiệu đặc sản theo mùa (hỗ trợ in đậm, in nghiêng, danh sách, trích dẫn, liên kết)..."
+        placeholder="Vui lòng nhập nội dung giới thiệu chiến dịch"
         contentEditableClassName="prose prose-sm max-w-none focus:outline-none prose-headings:text-foreground prose-a:text-primary"
         onChange={(nextMarkdown) => {
           lastEmittedRef.current = nextMarkdown

@@ -1,7 +1,9 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
@@ -13,7 +15,14 @@ import { AuthToken } from '../../auth/entities/auth-token.entity.js';
 import { BuyerBusiness } from './buyer-business.entity.js';
 import { Cooperative } from './cooperative.entity.js';
 
+/** Lưu tài khoản và thông tin đặt lại mật khẩu dùng nội bộ cho /api/v1/auth. */
 @Entity('users')
+@Check(
+  'chk_users_password_reset',
+  '(reset_otp_hash IS NULL) = (reset_otp_expires_at IS NULL) AND ' +
+    '(reset_token_hash IS NULL) = (reset_token_expires_at IS NULL) AND ' +
+    '(reset_otp_hash IS NULL OR reset_token_hash IS NULL)',
+)
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -23,6 +32,45 @@ export class User {
 
   @Column({ name: 'password_hash', type: 'varchar', length: 255 })
   passwordHash: string;
+
+  // Chỉ truy vấn thông tin khôi phục khi xác thực OTP hoặc đặt lại mật khẩu.
+  @Column({
+    name: 'reset_otp_hash',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+    select: false,
+  })
+  resetOtpHash?: string | null;
+
+  @Column({
+    name: 'reset_otp_expires_at',
+    type: 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  resetOtpExpiresAt?: Date | null;
+
+  @Index('uq_users_reset_token_hash', {
+    unique: true,
+    where: 'reset_token_hash IS NOT NULL',
+  })
+  @Column({
+    name: 'reset_token_hash',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+    select: false,
+  })
+  resetTokenHash?: string | null;
+
+  @Column({
+    name: 'reset_token_expires_at',
+    type: 'timestamptz',
+    nullable: true,
+    select: false,
+  })
+  resetTokenExpiresAt?: Date | null;
 
   @Column({ name: 'full_name', type: 'varchar', length: 255 })
   fullName: string;
