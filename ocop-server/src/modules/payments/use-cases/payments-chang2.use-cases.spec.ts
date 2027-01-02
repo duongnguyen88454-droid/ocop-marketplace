@@ -449,4 +449,126 @@ describe('Payment Week 2 Chặng 2 (Pay-First, Webhook/IPN, SplitLedger & #15/#1
       reasonType: RefundReasonType.HTX_REJECTED_AFTER_PAID,
     });
   });
+
+  it('handleVerifiedPaymentSuccess: bỏ qua đơn con đã CANCELLED khi ghi SplitLedger & rẽ OVERPAYMENT nếu Payment đã EXPIRED', async () => {
+    const expiredPay = {
+      id: 'pay-exp',
+      orderId: 'ord-1',
+      txnRef: 'TXN-EXP',
+      amount: 1_000_000,
+      status: PaymentAttemptStatus.EXPIRED,
+    } as Payment;
+    const orderEntity = {
+      id: 'ord-1',
+      buyerId: 'buyer-1',
+      paymentStatus: OrderPaymentStatus.UNPAID,
+      totalAmount: 600_000,
+      paymentExpiresAt: new Date(Date.now() + 5 * 60_000),
+    } as Order;
+    const subCancelled = {
+      id: 'sub-1',
+      coopId: 'coop-1',
+      orderStatus: SubOrderStatus.CANCELLED,
+      subTotal: 400_000,
+      shippingFee: 0,
+    } as SubOrder;
+    const subActive = {
+      id: 'sub-2',
+      coopId: 'coop-2',
+      orderStatus: SubOrderStatus.PENDING,
+      subTotal: 550_000,
+      shippingFee: 50_000,
+    } as SubOrder;
+
+    const savedRefunds: Refund[] = [];
+    const managerExpired = {
+      findOne: vi
+        .fn()
+        .mockResolvedValueOnce({ id: 'pay-exp', orderId: 'ord-1' })
+        .mockResolvedValueOnce(orderEntity)
+        .mockResolvedValueOnce(expiredPay),
+      createQueryBuilder: vi
+        .fn()
+        .mockReturnValue(createChainQb([subCancelled, subActive])),
+      create: vi.fn((_e: unknown, data: unknown) => data),
+      save: vi.fn(async (entity: unknown, data: unknown) => {
+        if (entity === Refund) savedRefunds.push(data as Refund);
+        return data;
+      }),
+    };
+
+    const repoExpired = new PaymentsCommandRepository(
+      {
+        transaction: vi.fn(async (cb: (m: unknown) => Promise<unknown>) =>
+          cb(managerExpired),
+        ),
+      } as unknown as DataSource,
+      {} as PaymentGatewayRegistry,
+    );
+
+    const expOutcome = await repoExpired.handleVerifiedPaymentSuccess({
+      txnRef: 'TXN-EXP',
+      verifiedAmount: 1_000_000,
+      gatewayTxnNo: 'GW-EXP',
+      rawCallback: {},
+    });
+
+    expect(expOutcome.kind).toBe('OVERPAYMENT');
+    expect(savedRefunds[0]).toMatchObject({
+      reasonType: RefundReasonType.OVERPAYMENT,
+      amount: 1_000_000,
+    });
+
+    // Thanh toán phiên mới khớp đơn con còn lại (600k) -> chỉ ghi SplitLedger cho subActive
+    const validPay = {
+      id: 'pay-ok',
+      orderId: 'ord-1',
+      txnRef: 'TXN-OK',
+      amount: 600_000,
+      status: PaymentAttemptStatus.PENDING,
+    } as Payment;
+    const coop2 = { id: 'coop-2', escrowBalance: 0 } as Cooperative;
+    const savedLedgers: SplitLedger[] = [];
+    const qbList = [
+      createChainQb([subCancelled, subActive]),
+      createChainQb([coop2]),
+    ];
+    let qbIdx = 0;
+
+    const managerOk = {
+      findOne: vi
+        .fn()
+        .mockResolvedValueOnce({ id: 'pay-ok', orderId: 'ord-1' })
+        .mockResolvedValueOnce(orderEntity)
+        .mockResolvedValueOnce(validPay),
+      createQueryBuilder: vi.fn(() => qbList[qbIdx++]),
+      create: vi.fn((_e: unknown, data: unknown) => data),
+      save: vi.fn(async (entity: unknown, data: unknown) => {
+        if (entity === SplitLedger) savedLedgers.push(...(data as SplitLedger[]));
+        return data;
+      }),
+    };
+
+    const repoOk = new PaymentsCommandRepository(
+      {
+        transaction: vi.fn(async (cb: (m: unknown) => Promise<unknown>) =>
+          cb(managerOk),
+        ),
+      } as unknown as DataSource,
+      {} as PaymentGatewayRegistry,
+    );
+
+    const okOutcome = await repoOk.handleVerifiedPaymentSuccess({
+      txnRef: 'TXN-OK',
+      verifiedAmount: 600_000,
+      gatewayTxnNo: 'GW-OK',
+      rawCallback: {},
+    });
+
+    expect(okOutcome.kind).toBe('PAID');
+    expect(savedLedgers).toHaveLength(1);
+    expect(savedLedgers[0]).toMatchObject({ subOrderId: 'sub-2' });
+    expect(subCancelled.confirmDeadlineAt).toBeUndefined();
+    expect(subActive.confirmDeadlineAt).toBeInstanceOf(Date);
+  });
 });

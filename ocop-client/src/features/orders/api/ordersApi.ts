@@ -2,6 +2,7 @@ import { customizeAxios } from '@/lib/axios'
 import type { PaginatedResult } from '@/utils'
 
 import type {
+  CancelSubOrderPayload,
   CheckoutPreviewPayload,
   CheckoutQuote,
   CreateOrderPayload,
@@ -80,11 +81,24 @@ export async function confirmHtxSubOrder(
   return data
 }
 
+// Buyer xác nhận đã nhận hàng sớm (giải ngân ngay & đóng cửa sổ ODR)
 export async function confirmSubOrderReceipt(
   subOrderId: string,
 ): Promise<SubOrder> {
   const { data } = await customizeAxios.post<SubOrder>(
     `/sub-orders/${subOrderId}/confirm-receipt`,
+  )
+  return data
+}
+
+// Buyer tự hủy đơn con đang PENDING trước khi HTX xác nhận
+export async function cancelBuyerSubOrder(
+  subOrderId: string,
+  payload: CancelSubOrderPayload = {},
+): Promise<SubOrder> {
+  const { data } = await customizeAxios.post<SubOrder>(
+    `/sub-orders/${subOrderId}/cancel`,
+    payload,
   )
   return data
 }

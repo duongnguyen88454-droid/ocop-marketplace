@@ -134,6 +134,16 @@ export class PaymentsCommandRepository {
         });
       }
 
+      const pendingSubOrderCount = await manager.count(SubOrder, {
+        where: { orderId: order.id, orderStatus: SubOrderStatus.PENDING },
+      });
+      if (pendingSubOrderCount === 0) {
+        throw new ConflictException({
+          code: 'ORDER_PAYMENT_NOT_ALLOWED',
+          message: 'Đơn hàng không còn đơn con khả dụng để thanh toán',
+        });
+      }
+
       // Bước 2: Sinh `txnRef` duy nhất và khởi tạo bản ghi `payments` ở trạng thái PENDING
       const suffix = randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase();
       const txnRef = `${order.orderCode}-${method}-${suffix}`;
@@ -257,17 +267,24 @@ export class PaymentsCommandRepository {
       const isOrderExpired =
         Boolean(order.paymentExpiresAt) &&
         order.paymentExpiresAt!.getTime() < now.getTime();
-      const hasCancelledSubOrder = subOrders.some(
-        (s) => s.orderStatus === SubOrderStatus.CANCELLED,
+      const activeSubOrders = subOrders.filter(
+        (s) => s.orderStatus === SubOrderStatus.PENDING,
       );
+      const hasPayableSubOrder = activeSubOrders.length > 0;
+      const orderAmountMatches =
+        order.totalAmount == null ||
+        Math.round(Number(order.totalAmount)) === payment.amount;
       const isOrderPayable =
+        payment.status === PaymentAttemptStatus.PENDING &&
         (order.paymentStatus === OrderPaymentStatus.UNPAID ||
           order.paymentStatus === OrderPaymentStatus.PENDING) &&
         !isOrderExpired &&
-        !hasCancelledSubOrder;
+        hasPayableSubOrder &&
+        orderAmountMatches;
 
-      // Bước 3A: Nhánh OVERPAYMENT (thanh toán nhiều lần hoặc tiền về muộn sau khi hết hạn 15 phút / đơn đã hủy)
+      // Bước 3A: Nhánh OVERPAYMENT (thanh toán nhiều lần hoặc tiền về muộn sau khi hết hạn 15 phút / phiên đã hết hạn / đơn đã hủy)
       if (!isOrderPayable) {
+        const previousPaymentStatus = payment.status;
         payment.status = PaymentAttemptStatus.OVERPAYMENT;
         payment.gatewayTxnNo = input.gatewayTxnNo || null;
         payment.rawCallback = input.rawCallback;
@@ -284,7 +301,11 @@ export class PaymentsCommandRepository {
           status: RefundStatus.PENDING,
           adminNote: isOrderExpired
             ? 'Tiền về sau khi đơn hàng đã hết hạn TTL thanh toán 15 phút'
-            : `Thanh toán trùng khi đơn hàng đang ở trạng thái ${order.paymentStatus}`,
+            : previousPaymentStatus === PaymentAttemptStatus.EXPIRED ||
+                !hasPayableSubOrder ||
+                !orderAmountMatches
+              ? 'Tiền về cho phiên thanh toán đã hết hạn hoặc đơn hàng đã bị hủy/điều chỉnh'
+              : `Thanh toán trùng khi đơn hàng đang ở trạng thái ${order.paymentStatus}`,
         });
         await manager.save(Refund, refundEntity);
 
@@ -296,7 +317,7 @@ export class PaymentsCommandRepository {
         };
       }
 
-      // Bước 3B: Nhánh PAID chính thức -> đánh dấu PAID, đặt hạn HTX confirm 24h & ghi SplitLedger
+      // Bước 3B: Nhánh PAID chính thức -> đánh dấu PAID, đặt hạn HTX confirm 24h & ghi SplitLedger chỉ cho đơn con đang PENDING
       payment.status = PaymentAttemptStatus.PAID;
       payment.gatewayTxnNo = input.gatewayTxnNo || null;
       payment.rawCallback = input.rawCallback;
@@ -309,18 +330,16 @@ export class PaymentsCommandRepository {
       const confirmDeadlineAt = new Date(
         now.getTime() + this.cfg.confirmSlaHours * 3_600_000,
       );
-      for (const subOrder of subOrders) {
-        if (subOrder.orderStatus === SubOrderStatus.PENDING) {
-          subOrder.confirmDeadlineAt = confirmDeadlineAt;
-        }
+      for (const subOrder of activeSubOrders) {
+        subOrder.confirmDeadlineAt = confirmDeadlineAt;
       }
-      if (subOrders.length > 0) {
-        await manager.save(SubOrder, subOrders);
+      if (activeSubOrders.length > 0) {
+        await manager.save(SubOrder, activeSubOrders);
       }
 
       // Bước 4: Khóa các bản ghi `Cooperative` theo thứ tự `coopId ASC` (luôn khóa sau cùng chống Deadlock)
       const sortedCoopIds = Array.from(
-        new Set(subOrders.map((s) => s.coopId)),
+        new Set(activeSubOrders.map((s) => s.coopId)),
       ).sort();
 
       const cooperatives =
@@ -337,7 +356,7 @@ export class PaymentsCommandRepository {
       const splitLedgers: SplitLedger[] = [];
       const walletTxs: WalletTransaction[] = [];
 
-      for (const subOrder of subOrders) {
+      for (const subOrder of activeSubOrders) {
         const coop = coopById.get(subOrder.coopId);
         if (!coop) {
           throw new NotFoundException({

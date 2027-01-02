@@ -126,6 +126,7 @@ export function BuyerOrderDetailDesktop({
 
       <CancelOrderDialog
         target={cancelTarget}
+        paymentStatus={order.paymentStatus}
         onClose={() => setCancelTarget(null)}
         onConfirm={cancelSubOrder}
       />

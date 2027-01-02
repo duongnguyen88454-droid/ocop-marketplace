@@ -138,6 +138,11 @@ export interface RejectSubOrderPayload {
   reason: string
 }
 
+// Request body cho POST /api/v1/sub-orders/{subOrderId}/cancel
+export interface CancelSubOrderPayload {
+  reason?: string
+}
+
 // Bộ lọc UI cho trang quản lý đơn hàng của HTX
 export interface SellerOrdersFilter {
   keyword: string

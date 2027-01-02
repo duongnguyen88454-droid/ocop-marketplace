@@ -7,6 +7,7 @@ import { Cart } from '../cart/entities/cart.entity.js';
 import { OcopCertificate } from '../certificates/entities/ocop-certificate.entity.js';
 import { CooperativesModule } from '../cooperatives/cooperatives.module.js';
 import { Dispute } from '../disputes/entities/dispute.entity.js';
+import { Payment } from '../payments/entities/payment.entity.js';
 import { Refund } from '../payments/entities/refund.entity.js';
 import { SplitLedger } from '../payments/entities/split-ledger.entity.js';
 import { WalletTransaction } from '../payments/entities/wallet-transaction.entity.js';
@@ -32,6 +33,7 @@ import {
   HaversineDistanceProvider,
 } from './shipping/distance.provider.js';
 import { ShippingCalculator } from './shipping/shipping.calculator.js';
+import { CancelSubOrderUseCase } from './use-cases/cancel-sub-order.use-case.js';
 import { ConfirmHtxSubOrderUseCase } from './use-cases/confirm-htx-sub-order.use-case.js';
 import { ConfirmSubOrderReceiptUseCase } from './use-cases/confirm-sub-order-receipt.use-case.js';
 import { CreateOrderUseCase } from './use-cases/create-order.use-case.js';
@@ -61,6 +63,7 @@ import { ShipHtxSubOrderUseCase } from './use-cases/ship-htx-sub-order.use-case.
       SplitLedger,
       WalletTransaction,
       Refund,
+      Payment,
       Review,
       Dispute,
     ]),
@@ -93,6 +96,7 @@ import { ShipHtxSubOrderUseCase } from './use-cases/ship-htx-sub-order.use-case.
     ShipHtxSubOrderUseCase,
     DeliverHtxSubOrderUseCase,
     ConfirmSubOrderReceiptUseCase,
+    CancelSubOrderUseCase,
   ],
   exports: [
     TypeOrmModule,

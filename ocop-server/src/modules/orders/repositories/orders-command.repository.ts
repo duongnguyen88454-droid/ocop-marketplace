@@ -15,6 +15,7 @@ import {
   ApprovalStatus,
   EscrowStatus,
   OrderPaymentStatus,
+  PaymentAttemptStatus,
   RefundReasonType,
   RefundStatus,
   ShippingMethod,
@@ -31,6 +32,7 @@ import { ProductBatch } from '../../batches/entities/product-batch.entity.js';
 import { CartItem } from '../../cart/entities/cart-item.entity.js';
 import { Cart } from '../../cart/entities/cart.entity.js';
 import { OcopCertificate } from '../../certificates/entities/ocop-certificate.entity.js';
+import { Payment } from '../../payments/entities/payment.entity.js';
 import { Refund } from '../../payments/entities/refund.entity.js';
 import { SplitLedger } from '../../payments/entities/split-ledger.entity.js';
 import { WalletTransaction } from '../../payments/entities/wallet-transaction.entity.js';
@@ -1237,6 +1239,161 @@ export class OrdersCommandRepository {
         throw new NotFoundException({
           code: 'SUB_ORDER_NOT_FOUND',
           message: 'Không tìm thấy đơn hàng con sau khi xác nhận nhận hàng',
+        });
+      }
+      return reloaded;
+    });
+  }
+
+  /**
+   * Buyer tự hủy đơn con khi còn `PENDING` trước lúc HTX xác nhận (`POST /api/v1/sub-orders/:subOrderId/cancel`).
+   *
+   * Luồng hoạt động (thứ tự khóa chuẩn: `Order -> SubOrder(id ASC) -> ProductBatch(id ASC) -> SplitLedger/Cooperative/Payment`):
+   * 1. Kiểm tra tồn tại (`404`), đúng `buyerId` chủ đơn (`403`) và `subOrder.orderStatus === PENDING` (`409`).
+   * 2. Nếu đơn tổng đã `PAID` hoặc `PARTIALLY_REFUNDED`: dùng `cancelSubOrderAndRefundEscrowInsideTx` để hoàn kho FEFO,
+   *    trừ `escrow_balance`, chuyển ledger sang `REFUND_PENDING` và tạo phiếu `Refund (PENDING)` với lý do `BUYER_CANCELLED_BEFORE_CONFIRM`.
+   * 3. Nếu đơn tổng còn `UNPAID` hoặc `PENDING`: hoàn kho FEFO, đánh dấu `CANCELLED`, hết hạn các phiên `Payment (PENDING)` cũ (`EXPIRED`),
+   *    và nếu hủy hết toàn bộ đơn con thì đóng đơn tổng sang `FAILED`; nếu còn đơn con HTX khác thì tính lại tổng tiền đơn tổng.
+   */
+  async cancelBuyerSubOrderWithLock(
+    buyerId: string,
+    subOrderId: string,
+    reason?: string,
+  ): Promise<SubOrder> {
+    const effectiveReason = reason?.trim() || 'Người mua yêu cầu hủy đơn';
+
+    return this.dataSource.transaction(async (manager) => {
+      // Bước 1: Định vị orderId trước rồi khóa theo đúng thứ tự Order -> SubOrder(id ASC)
+      const subOrderMeta = await manager.findOne(SubOrder, {
+        select: { id: true, orderId: true },
+        where: { id: subOrderId },
+      });
+      if (!subOrderMeta) {
+        throw new NotFoundException({
+          code: 'SUB_ORDER_NOT_FOUND',
+          message: 'Không tìm thấy đơn hàng con',
+        });
+      }
+
+      const order = await manager.findOne(Order, {
+        where: { id: subOrderMeta.orderId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!order) {
+        throw new NotFoundException({
+          code: 'ORDER_NOT_FOUND',
+          message: 'Không tìm thấy đơn hàng tổng tương ứng',
+        });
+      }
+
+      if (order.buyerId !== buyerId) {
+        throw new ForbiddenException({
+          code: 'SUB_ORDER_FORBIDDEN',
+          message: 'Bạn không có quyền hủy đơn hàng của người mua khác',
+        });
+      }
+
+      const allSubOrders = await manager
+        .createQueryBuilder(SubOrder, 'so')
+        .where('so.orderId = :orderId', { orderId: order.id })
+        .orderBy('so.id', 'ASC')
+        .setLock('pessimistic_write')
+        .getMany();
+
+      const subOrder = allSubOrders.find((s) => s.id === subOrderId);
+      if (!subOrder) {
+        throw new NotFoundException({
+          code: 'SUB_ORDER_NOT_FOUND',
+          message: 'Không tìm thấy đơn hàng con',
+        });
+      }
+
+      if (subOrder.orderStatus !== SubOrderStatus.PENDING) {
+        throw new ConflictException({
+          code: 'SUB_ORDER_ALREADY_PROCESSED',
+          message:
+            'Chỉ có thể hủy đơn hàng con khi đang ở trạng thái chờ xác nhận (PENDING)',
+        });
+      }
+
+      // Bước 2: Rẽ nhánh hoàn kho + hoàn tiền theo trạng thái thanh toán của đơn tổng
+      if (
+        order.paymentStatus === OrderPaymentStatus.PAID ||
+        order.paymentStatus === OrderPaymentStatus.PARTIALLY_REFUNDED
+      ) {
+        await this.cancelSubOrderAndRefundEscrowInsideTx(manager, {
+          order,
+          subOrder,
+          reason: effectiveReason,
+          refundReasonType: RefundReasonType.BUYER_CANCELLED_BEFORE_CONFIRM,
+          refundAdminNote: `Người mua hủy đơn con trước khi HTX xác nhận: ${effectiveReason}`,
+          walletNote: `Thu hồi tiền tạm giữ do Buyer hủy đơn trước khi HTX xác nhận (${effectiveReason})`,
+        });
+      } else if (
+        order.paymentStatus === OrderPaymentStatus.UNPAID ||
+        order.paymentStatus === OrderPaymentStatus.PENDING
+      ) {
+        await this.restoreBatchesInsideTx(manager, subOrder.id);
+
+        subOrder.orderStatus = SubOrderStatus.CANCELLED;
+        subOrder.rejectReason = effectiveReason;
+        await manager.save(SubOrder, subOrder);
+
+        // Vô hiệu hóa mọi phiên thanh toán PENDING cũ tránh IPN/QR cũ lệch tổng tiền
+        const pendingPayments = await manager
+          .createQueryBuilder(Payment, 'pay')
+          .where('pay.orderId = :orderId', { orderId: order.id })
+          .andWhere('pay.status = :pending', {
+            pending: PaymentAttemptStatus.PENDING,
+          })
+          .orderBy('pay.id', 'ASC')
+          .setLock('pessimistic_write')
+          .getMany();
+
+        for (const pay of pendingPayments) {
+          pay.status = PaymentAttemptStatus.EXPIRED;
+        }
+        if (pendingPayments.length > 0) {
+          await manager.save(Payment, pendingPayments);
+        }
+
+        const remainingSubOrders = allSubOrders.filter(
+          (s) => s.orderStatus !== SubOrderStatus.CANCELLED,
+        );
+        if (remainingSubOrders.length === 0) {
+          order.paymentStatus = OrderPaymentStatus.FAILED;
+        } else {
+          // Đơn chưa trả tiền gồm nhiều HTX: cập nhật lại tiền đơn tổng theo các đơn con còn hoạt động
+          const nextSubTotal = remainingSubOrders.reduce(
+            (sum, item) => sum + Math.round(Number(item.subTotal)),
+            0,
+          );
+          const nextShippingFee = remainingSubOrders.reduce(
+            (sum, item) => sum + Math.round(Number(item.shippingFee)),
+            0,
+          );
+          order.subTotal = nextSubTotal;
+          order.shippingFee = nextShippingFee;
+          order.totalAmount = nextSubTotal + nextShippingFee;
+          order.paymentStatus = OrderPaymentStatus.UNPAID;
+        }
+        await manager.save(Order, order);
+      } else {
+        throw new ConflictException({
+          code: 'ORDER_NOT_CANCELLABLE',
+          message: `Đơn hàng đang ở trạng thái ${order.paymentStatus}, không thể hủy đơn con`,
+        });
+      }
+
+      // Bước 3: Nạp lại đầy đủ thông tin đơn con trả về cho Buyer
+      const reloaded = await this.ordersQueryRepository.findSubOrderDetailById(
+        subOrderId,
+        manager,
+      );
+      if (!reloaded) {
+        throw new NotFoundException({
+          code: 'SUB_ORDER_NOT_FOUND',
+          message: 'Không tìm thấy đơn hàng con sau khi hủy',
         });
       }
       return reloaded;

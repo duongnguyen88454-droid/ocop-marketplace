@@ -25,6 +25,7 @@ export const REFUND_STATUS_META: Record<
 export const REFUND_REASON_LABELS: Record<RefundReasonType, string> = {
   HTX_REJECTED_AFTER_PAID: 'HTX từ chối sau thanh toán',
   HTX_CONFIRM_TIMEOUT: 'HTX quá hạn xác nhận 24h',
+  BUYER_CANCELLED_BEFORE_CONFIRM: 'Người mua hủy trước khi HTX xác nhận',
   DISPUTE_REFUND: 'Hoàn 100% khiếu nại ODR',
   DISPUTE_PARTIAL_REFUND: 'Hoàn một phần khiếu nại ODR',
   OVERPAYMENT: 'Thanh toán trùng / muộn',

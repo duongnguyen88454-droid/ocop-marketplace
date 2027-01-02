@@ -3152,6 +3152,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /sub-orders/{subOrderId}/cancel:
+    post:
+      tags:
+      - Giỏ hàng & đơn hàng
+      summary: Buyer tự hủy đơn con khi còn PENDING trước lúc HTX xác nhận
+      description: '**Vai trò:** BUYER (chủ đơn). Chạy trong Transaction ACID có khóa `pessimistic_write`: kiểm tra `subOrder.orderStatus === PENDING`, hoàn trả tồn kho FEFO về đúng từng `batchId`. Nếu đơn đã `PAID` / `PARTIALLY_REFUNDED`: trừ `escrowBalance`, chuyển ledger sang `REFUND_PENDING` và tạo phiếu hoàn tiền `Refund (PENDING)` với lý do `BUYER_CANCELLED_BEFORE_CONFIRM`. Nếu đơn còn `UNPAID` / `PENDING`: vô hiệu hóa link VNPay cũ (`EXPIRED`), đóng đơn tổng sang `FAILED` (hoặc tính lại tổng tiền nếu còn đơn con HTX khác).'
+      parameters:
+      - name: subOrderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 1000
+                  example: Thay đổi số lượng đặt sỉ
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubOrder'
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Access token không dùng được
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Không đủ quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Không tìm thấy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Đơn con không còn ở trạng thái PENDING hoặc đơn hàng không thể hủy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /htx/wallet:
     get:
       tags:
@@ -3670,7 +3731,7 @@ paths:
         in: query
         schema:
           type: string
-          enum: [HTX_REJECTED_AFTER_PAID, HTX_CONFIRM_TIMEOUT, DISPUTE_REFUND, DISPUTE_PARTIAL_REFUND, OVERPAYMENT]
+          enum: [HTX_REJECTED_AFTER_PAID, HTX_CONFIRM_TIMEOUT, BUYER_CANCELLED_BEFORE_CONFIRM, DISPUTE_REFUND, DISPUTE_PARTIAL_REFUND, OVERPAYMENT]
       - name: orderId
         in: query
         schema:
@@ -7337,7 +7398,7 @@ components:
           type: number
         reasonType:
           type: string
-          enum: [HTX_REJECTED_AFTER_PAID, HTX_CONFIRM_TIMEOUT, DISPUTE_REFUND, DISPUTE_PARTIAL_REFUND, OVERPAYMENT]
+          enum: [HTX_REJECTED_AFTER_PAID, HTX_CONFIRM_TIMEOUT, BUYER_CANCELLED_BEFORE_CONFIRM, DISPUTE_REFUND, DISPUTE_PARTIAL_REFUND, OVERPAYMENT]
         status:
           type: string
           enum: [PENDING, PROCESSING, COMPLETED, REJECTED]
