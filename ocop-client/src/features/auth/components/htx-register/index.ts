@@ -1,1 +1,1 @@
-export { HtxRegisterForm } from './htx-register-form'
+export { HtxRegisterForm } from './HtxRegisterForm'

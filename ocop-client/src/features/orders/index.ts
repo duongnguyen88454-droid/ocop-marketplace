@@ -1,2 +1,2 @@
 // Public API for the orders feature
-export {}
+export { SellerOrdersPage } from './pages/SellerOrdersPage'

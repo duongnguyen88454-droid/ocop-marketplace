@@ -39,6 +39,14 @@ export class Product {
   @Column({ name: 'ocop_star', type: 'smallint', nullable: true })
   ocopStar: number | null;
 
+  // Điểm sao trung bình do khách hàng đánh giá (0 - 5)
+  @Column({ name: 'rating_avg', type: 'double precision', default: 0 })
+  ratingAvg: number;
+
+  // Tổng số lượng sản phẩm đã bán thành công (cộng atomic khi hoàn tất đơn)
+  @Column({ name: 'sold_count', type: 'integer', default: 0 })
+  soldCount: number;
+
   @Column({ name: 'is_active', type: 'boolean', default: false })
   isActive: boolean;
 

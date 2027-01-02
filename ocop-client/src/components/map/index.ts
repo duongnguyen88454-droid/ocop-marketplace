@@ -1,2 +1,3 @@
 export { AddressLocationPicker } from './AddressLocationPicker'
-export { geocodeVietnamAddress, type Coordinates } from './geoapify'
+export { geocodeVietnamAddress } from '@/lib/geoapify'
+export type { Coordinates } from '@/types/geo.types'

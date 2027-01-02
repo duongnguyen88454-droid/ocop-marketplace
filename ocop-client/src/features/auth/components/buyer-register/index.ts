@@ -1,2 +1,2 @@
-export { BuyerRegisterForm } from './buyer-register-form'
+export { BuyerRegisterForm } from './BuyerRegisterForm'
 

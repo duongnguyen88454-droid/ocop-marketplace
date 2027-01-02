@@ -1,0 +1,2 @@
+export { AdminCertificatesView } from './AdminCertificatesView'
+

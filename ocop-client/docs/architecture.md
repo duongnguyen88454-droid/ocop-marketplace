@@ -21,7 +21,7 @@ ocop-client/
 │   │   ├── orders/           # Đặt hàng, thanh toán, lịch sử đơn hàng
 │   │   ├── producers/        # Chủ thể OCOP / nhà sản xuất
 │   │   └── products/         # Danh mục & chi tiết sản phẩm OCOP
-│   ├── pages/                # Các trang ứng với route (lắp ghép các features)
+│   ├── pages/                # Các trang dùng chung / tổng hợp nhiều feature (HomePage, NotFoundPage, Dashboard...)
 │   ├── layouts/              # Khung bố cục định tuyến (<Outlet />) tách theo từng khu vực
 │   │   ├── main/             # Storefront: MainLayout, Navbar, SubNavbar, Footer
 │   │   ├── auth/             # Auth: AuthLayout, AuthBannerPanel, AuthMobileHeader
@@ -56,6 +56,7 @@ src/features/products/
 ├── api/          # Hàm gọi API (Axios / RTK Query endpoints) cho feature
 ├── components/   # Component UI đặc thù của feature (ProductCard, ProductFilter...)
 ├── hooks/        # Custom hooks của feature (useProducts, useProductDetail...)
+├── pages/        # Các trang dùng riêng thuộc về feature này (export qua index.ts)
 ├── types/        # Kiểu dữ liệu TypeScript riêng của feature
 └── index.ts      # Public API (barrel file) — điểm export duy nhất ra bên ngoài
 ```

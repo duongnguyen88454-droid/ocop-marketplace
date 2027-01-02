@@ -4,6 +4,7 @@ import { AuthBannerPanel } from './AuthBannerPanel'
 import { AuthFooter } from './AuthFooter'
 import { AuthHeader } from './AuthHeader'
 
+// Bố cục chung cho các trang xác thực gồm tiêu đề, banner và biểu mẫu
 export function AuthLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">

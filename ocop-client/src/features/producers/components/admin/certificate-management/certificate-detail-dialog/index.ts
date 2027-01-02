@@ -1,0 +1,2 @@
+export { CertificateDetailDialog } from './CertificateDetailDialog'
+

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "include": [
+    "/", "/products", "/products/*", "/cooperatives/*",
+    "/stories", "/stories/*", "/collections/*", "/sitemap.xml", "/robots.txt"
+  ],
+  "exclude": []
+}

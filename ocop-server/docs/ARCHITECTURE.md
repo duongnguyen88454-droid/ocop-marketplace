@@ -16,7 +16,7 @@
 | **Validation & Error** | `class-validator`, `class-transformer` | Tự động kiểm tra DTO đầu vào qua `ValidationPipe` và chuẩn hóa lỗi `{ code, message }` qua `HttpExceptionFilter`. |
 | **Cấu hình môi trường** | `@nestjs/config` | Tách cấu hình đọc từ `.env` theo namespace (`database`, `jwt`...). |
 | **Testing & Lint** | **Vitest**, **Oxlint** (`--type-aware`), **Prettier** | Chạy Unit Test cho Use Case / Service, kiểm tra lỗi tĩnh và định dạng code. |
-| **Tích hợp mở rộng** *(giai đoạn sau)* | Goong Map / Mapbox / OSRM, VNPay Sandbox / VietQR, QR/Bar Code, Resend / Nodemailer | Tính khoảng cách vận chuyển (3PL vs Xe lạnh), thanh toán hợp nhất, truy xuất lô hàng `/trace/[batchCode]` và gửi email thông báo. |
+| **Tích hợp mở rộng** *(giai đoạn sau)* | Goong Map / Mapbox / OSRM, VNPay Sandbox, QR/Bar Code, Resend / Nodemailer | Tính khoảng cách vận chuyển (3PL vs Xe lạnh), thanh toán hợp nhất, truy xuất lô hàng `/trace/[batchCode]` và gửi email thông báo. |
 
 ---
 

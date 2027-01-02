@@ -27,6 +27,7 @@ interface RegisterBuyerPayload {
   address: string
   destLat: number
   destLng: number
+  marketingEmailOptIn?: boolean
 }
 
 interface RegisterHtxPayload {
@@ -46,6 +47,37 @@ interface LoginPayload {
   email: string
   password: string
 }
+
+interface ForgotPasswordPayload {
+  email: string
+}
+
+interface ForgotPasswordResponse {
+  message: string
+  expiresIn: number
+  resendAfter: number
+}
+
+interface VerifyResetOtpPayload {
+  email: string
+  otp: string
+}
+
+interface VerifyResetOtpResponse {
+  resetToken: string
+  expiresIn: number
+}
+
+interface ResetPasswordPayload {
+  resetToken: string
+  newPassword: string
+}
+
+interface ResetPasswordResponse {
+  message: string
+}
+
+type ForgotPasswordStep = 'email' | 'otp' | 'reset'
 
 interface BuyerFormValues {
   fullName: string
@@ -83,6 +115,9 @@ export type {
   AccountStatus,
   BuyerFormErrors,
   BuyerFormValues,
+  ForgotPasswordPayload,
+  ForgotPasswordResponse,
+  ForgotPasswordStep,
   HtxFormErrors,
   HtxFormValues,
   LoginFormErrors,
@@ -90,7 +125,11 @@ export type {
   LoginPayload,
   RegisterBuyerPayload,
   RegisterHtxPayload,
+  ResetPasswordPayload,
+  ResetPasswordResponse,
   TokenResponse,
   User,
   UserRole,
+  VerifyResetOtpPayload,
+  VerifyResetOtpResponse,
 }

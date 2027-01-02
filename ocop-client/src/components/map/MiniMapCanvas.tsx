@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-import { getGeoapifyTileUrl, roundCoord, type Coordinates } from './geoapify'
+import { getGeoapifyTileUrl, roundCoord } from '@/lib/geoapify'
+import type { Coordinates } from '@/types/geo.types'
 
 interface MiniMapCanvasProps {
   coords: Coordinates
@@ -16,6 +17,7 @@ const pinIcon = L.divIcon({
   iconAnchor: [12, 24],
 })
 
+// Hiển thị bản đồ Leaflet cho phép kéo ghim hoặc click để chọn tọa độ
 export const MiniMapCanvas = ({ coords, onSelect }: MiniMapCanvasProps) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)

@@ -8,13 +8,11 @@ export {
   setAuthInitialized,
   setCredentials,
 } from './authSlice'
-export { BuyerRegisterForm, BuyerRegisterForm as RegisterForm } from './components/buyer-register'
-export { HtxRegisterForm } from './components/htx-register'
-export { LoginForm } from './components/login'
 export { useLogin } from './hooks/useLogin'
 export { useLogout } from './hooks/useLogout'
 export { useRegisterBuyer } from './hooks/useRegisterBuyer'
 export { useRegisterHtx } from './hooks/useRegisterHtx'
+export { clearCachedUser, setCachedUser } from './utils/authStorage'
 export type {
   AccountStatus,
   LoginPayload,

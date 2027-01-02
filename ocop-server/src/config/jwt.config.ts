@@ -41,10 +41,10 @@ export default registerAs('jwt', (): JwtAuthConfig => {
     accessSecret,
     refreshSecret,
     accessExpiresInSeconds: Number(
-      process.env.JWT_ACCESS_EXPIRES_IN_SECONDS ?? 600,
+      process.env.JWT_ACCESS_EXPIRES_IN_SECONDS ?? 900,
     ),
     refreshExpiresInSeconds: Number(
-      process.env.JWT_REFRESH_EXPIRES_IN_SECONDS ?? 3600,
+      process.env.JWT_REFRESH_EXPIRES_IN_SECONDS ?? 10800,
     ),
     cookieName: 'refreshToken',
     cookiePath: '/api/v1/auth',

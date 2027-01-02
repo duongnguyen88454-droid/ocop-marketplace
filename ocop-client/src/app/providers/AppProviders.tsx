@@ -3,21 +3,29 @@ import { Provider } from 'react-redux'
 
 import { store } from '@/app/store'
 import { useAppDispatch } from '@/app/store/hooks'
-import { clearAuth, refresh, setCredentials } from '@/features/auth'
+import {
+  clearAuth,
+  refresh,
+  setAuthInitialized,
+  setCredentials,
+} from '@/features/auth'
+import { getCachedUser } from '@/features/auth/utils/authStorage'
 import { setAccessToken } from '@/lib/axios'
 
 interface AppProvidersProps {
   children: ReactNode
 }
 
-//Đoạn code này có chức năng chính là khi người dùng nhấn f5 hoặc mới vào web
-//thì hệ thống sẽ tự động request api refesh để lấy token và user nếu không có
-//thì người dùng đã đăng nhập rồi thì hệ thống đăng nhập vào luôn còn nếu hết
-//  refesh token thì sẻ để người dùng đăng nhập lại
+// Tự động làm mới phiên đăng nhập nếu trình duyệt đã có thông tin người dùng lưu trước đó
 function AuthInitializer({ children }: AppProvidersProps) {
   const dispatch = useAppDispatch()
 
   useEffect(() => {
+    if (!getCachedUser()) {
+      dispatch(setAuthInitialized())
+      return
+    }
+
     let active = true
 
     const initAuth = async () => {
@@ -27,7 +35,7 @@ function AuthInitializer({ children }: AppProvidersProps) {
         setAccessToken(response.accessToken)
         dispatch(setCredentials(response.user))
       } catch {
-        // Not logged in or refresh cookie expired
+        // Refresh cookie hết hạn hoặc bị thu hồi -> xóa phiên cũ
         if (active) {
           dispatch(clearAuth())
         }

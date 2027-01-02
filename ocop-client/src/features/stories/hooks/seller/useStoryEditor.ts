@@ -1,0 +1,166 @@
+import { useCallback, useEffect, useState } from 'react'
+import toast from 'react-hot-toast'
+import { useNavigate } from 'react-router'
+
+import { useAppSelector } from '@/app/store/hooks'
+import { selectCurrentUser } from '@/features/auth'
+import { getApiErrorMessage } from '@/utils/apiError'
+
+import {
+  createStory,
+  getManageStoryById,
+  updateStory,
+} from '../../api/storiesApi'
+import type { StoryStatus } from '../../types/story.types'
+import { validateSellerStoryForm } from '../../utils/validateStoryForm'
+import { useStorySelectableProducts } from './useStorySelectableProducts'
+
+export function countMarkdownImages(markdown: string): number {
+  const matches = markdown.match(/!\[[^\]]*\]\([^)]+\)/g)
+  return matches ? matches.length : 0
+}
+
+// Hook quản lý trạng thái tạo mới & chỉnh sửa Câu chuyện HTX (Markdown)
+export function useStoryEditor(storyId?: string) {
+  const navigate = useNavigate()
+  const user = useAppSelector(selectCurrentUser)
+  const { availableProducts, isLoadingProducts } = useStorySelectableProducts()
+
+  const [isLoadingStory, setIsLoadingStory] = useState(Boolean(storyId))
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [status, setStatus] = useState<StoryStatus>('DRAFT')
+  const [title, setTitle] = useState('')
+  const [coverImage, setCoverImage] = useState('')
+  const [initialContent, setInitialContent] = useState('')
+  const [content, setContent] = useState('')
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([])
+  const [rejectReason, setRejectReason] = useState<string | null>(null)
+  const [hasPendingEdit, setHasPendingEdit] = useState(false)
+  const [provinceCode, setProvinceCode] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+
+  useEffect(() => {
+    if (!storyId) return
+    let active = true
+
+    void getManageStoryById(storyId)
+      .then((story) => {
+        if (!active) return
+        const activeTitle = story.pendingPayload?.title ?? story.title
+        const activeCover =
+          story.pendingPayload?.coverImage ?? story.coverImage ?? ''
+        const activeContent = story.pendingPayload?.content ?? story.content
+        const activeProducts =
+          story.pendingPayload?.productIds ?? story.productIds
+
+        setStatus(story.status)
+        setTitle(activeTitle)
+        setCoverImage(activeCover)
+        setInitialContent(activeContent)
+        setContent(activeContent)
+        setSelectedProductIds(activeProducts)
+        setRejectReason(story.rejectReason)
+        setHasPendingEdit(story.hasPendingEdit)
+        setProvinceCode(story.provinceCode)
+        setLoadError(null)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        setLoadError(
+          getApiErrorMessage(error, 'Không thể tải nội dung câu chuyện để sửa'),
+        )
+      })
+      .finally(() => {
+        if (active) setIsLoadingStory(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [storyId])
+
+  const toggleProduct = useCallback((productId: string) => {
+    setSelectedProductIds((prev) => {
+      if (prev.includes(productId)) {
+        return prev.filter((id) => id !== productId)
+      }
+      if (prev.length >= 12) {
+        toast.error('Mỗi bài viết chỉ gắn tối đa 12 sản phẩm')
+        return prev
+      }
+      return [...prev, productId]
+    })
+  }, [])
+
+  const imageCount = countMarkdownImages(content)
+
+  const submitStory = useCallback(
+    async (submitForReview: boolean) => {
+      const validationError = validateSellerStoryForm({
+        title,
+        content,
+        imageCount,
+        submitForReview,
+      })
+      if (validationError) {
+        toast.error(validationError)
+        return
+      }
+      const trimmedTitle = title.trim()
+
+      setIsSaving(true)
+      try {
+        const payload = {
+          title: trimmedTitle,
+          coverImage: coverImage || null,
+          content,
+          productIds: selectedProductIds,
+          submitForReview,
+        }
+        if (storyId) {
+          await updateStory(storyId, payload)
+        } else {
+          await createStory(payload)
+        }
+        toast.success(
+          submitForReview
+            ? 'Đã gửi câu chuyện chờ Admin phê duyệt'
+            : 'Đã lưu bản nháp câu chuyện',
+        )
+        void navigate('/seller/stories')
+      } catch (error) {
+        toast.error(
+          getApiErrorMessage(error, 'Không thể lưu câu chuyện, vui lòng thử lại'),
+        )
+      } finally {
+        setIsSaving(false)
+      }
+    },
+    [content, coverImage, imageCount, navigate, selectedProductIds, storyId, title],
+  )
+
+  return {
+    isLoadingStory,
+    loadError,
+    status,
+    title,
+    coverImage,
+    initialContent,
+    content,
+    rejectReason,
+    hasPendingEdit,
+    provinceCode,
+    imageCount,
+    cooperativeName: user?.fullName || 'Hợp tác xã OCOP',
+    availableProducts,
+    selectedProductIds,
+    isLoadingProducts,
+    isSaving,
+    setTitle,
+    setCoverImage,
+    setContent,
+    toggleProduct,
+    saveDraft: () => void submitStory(false),
+    submitReview: () => void submitStory(true),
+  }
+}

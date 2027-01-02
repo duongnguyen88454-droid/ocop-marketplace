@@ -1,7 +1,9 @@
 import {
+  IsBoolean,
   IsEmail,
   IsNotEmpty,
   IsNumber,
+  IsOptional,
   IsString,
   Max,
   MaxLength,
@@ -50,5 +52,10 @@ export class RegisterBuyerDto {
   @Min(-180)
   @Max(180)
   destLng: number;
+
+  // Tùy chọn đồng ý nhận email giới thiệu đặc sản theo mùa (mặc định true)
+  @IsOptional()
+  @IsBoolean()
+  marketingEmailOptIn?: boolean;
 }
 

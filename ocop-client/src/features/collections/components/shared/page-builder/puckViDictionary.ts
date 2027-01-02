@@ -1,0 +1,51 @@
+import type { Dictionary, Viewports } from '@puckeditor/core'
+
+// Bộ từ điển tiếng Việt hóa giao diện Puck Editor (v0.24.3)
+export const PUCK_VI_DICTIONARY: Dictionary = {
+  'header-publish': 'Lưu bố cục',
+  'header-undo': 'Hoàn tác',
+  'header-redo': 'Làm lại',
+  'header-toggle-leftsidebar': 'Ẩn/hiện cột trái',
+  'header-toggle-rightsidebar': 'Ẩn/hiện cột thuộc tính',
+  'header-toggle-menubar': 'Ẩn/hiện thanh menu',
+  'action-selectparent': 'Chọn khối cha',
+  'action-drag': 'Kéo để đổi vị trí',
+  'action-duplicate': 'Nhân bản khối',
+  'action-delete': 'Xóa khối',
+  'label-page': 'Trang sự kiện',
+  'label-component': 'Khối nội dung',
+  'outline-empty': 'Chưa có khối nào',
+  'outline-item-collapse': 'Thu gọn',
+  'outline-item-expand': 'Mở rộng',
+  'outline-header-title': 'Cấu trúc trang',
+  'outline-header-collapseall': 'Thu gọn tất cả',
+  'outline-item-duplicate': 'Nhân bản',
+  'outline-item-delete': 'Xóa',
+  'drawer-category-collapse': 'Thu gọn {title}',
+  'drawer-category-expand': 'Mở rộng {title}',
+  'drawer-category-other': 'Khối khác',
+  'field-readonly': 'Chỉ xem',
+  'field-arrayitem-summary': 'Mục #{index}',
+  'field-arrayitem-duplicate': 'Nhân bản',
+  'field-arrayitem-delete': 'Xóa',
+  'viewport-zoom-in': 'Phóng to',
+  'viewport-zoom-out': 'Thu nhỏ',
+  'viewport-zoom-auto': '{zoom}% (Tự động)',
+  'viewport-toggle-menu': 'Đổi khung màn hình',
+  'viewport-switch': 'Xem chế độ {label}',
+  'viewport-switch-default': 'Đổi kích thước hiển thị',
+  'plugin-blocks': 'Khối giao diện',
+  'plugin-outline': 'Cấu trúc',
+  'plugin-fields': 'Thuộc tính',
+  'plugin-components': 'Khối',
+  'layout-maximize': 'Phóng rộng',
+  'layout-minimize': 'Thu nhỏ',
+  'loader-loading': 'Đang tải...',
+}
+
+export const PUCK_VIEWPORTS: Viewports = [
+  { width: 1280, height: 'auto', label: 'Máy tính', icon: 'Monitor' },
+  { width: 768, height: 'auto', label: 'Máy tính bảng', icon: 'Tablet' },
+  { width: 390, height: 'auto', label: 'Điện thoại', icon: 'Smartphone' },
+]
+
