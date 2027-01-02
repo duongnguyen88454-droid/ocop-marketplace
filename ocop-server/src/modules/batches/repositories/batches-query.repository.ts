@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
+import { SubOrderItem } from '../../orders/entities/sub-order-item.entity.js';
 import { ProductBatch } from '../entities/product-batch.entity.js';
 import type {
   BatchTraceRawRow,
@@ -26,7 +27,7 @@ export class BatchesQueryRepository {
   // Lấy danh sách phân trang các lô hàng của 1 sản phẩm (hỗ trợ lọc keyword mã lô & stockStatus)
   async findProductBatches(
     params: FindProductBatchesParams,
-  ): Promise<{ batches: ProductBatch[]; total: number }> {
+  ): Promise<{ batches: ProductBatch[]; total: number; usedBatchIds: Set<string> }> {
     const today = getTodayIsoDate();
     const warningCutoff = addDaysToIsoDate(today, params.expiringInDays);
 
@@ -60,7 +61,17 @@ export class BatchesQueryRepository {
       .take(params.limit);
 
     const [batches, total] = await qb.getManyAndCount();
-    return { batches, total };
+    // Chỉ lấy mã lô từng xuất hiện trong đơn hàng trên trang hiện tại.
+    const rows = batches.length
+      ? await this.batchRepo.manager
+          .createQueryBuilder(SubOrderItem, 'item')
+          .select('item.batchId', 'batchId')
+          .distinct(true)
+          .where({ batchId: In(batches.map((batch) => batch.id)) })
+          .getRawMany<{ batchId: string }>()
+      : [];
+    const usedBatchIds = new Set(rows.map((row) => row.batchId));
+    return { batches, total, usedBatchIds };
   }
 
   // Tổng quan tồn kho gom theo từng sản phẩm của HTX (chỉ cộng các lô chưa hết hạn)

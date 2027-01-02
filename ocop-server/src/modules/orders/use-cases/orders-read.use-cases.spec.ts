@@ -337,6 +337,11 @@ describe('Orders Read Module (Cụm 4 Đọc: #16–#18)', () => {
         page: 1,
         limit: 10,
       });
+      expect(idQb.andWhere).toHaveBeenCalledWith(
+        'ord.paymentStatus IN (:...paidStatuses)',
+        { paidStatuses: [OrderPaymentStatus.PAID, OrderPaymentStatus.PARTIALLY_REFUNDED] },
+      );
+      expect(idQb.andWhere).toHaveBeenCalledWith(expect.stringContaining('split_ledgers'));
 
       expect(idQb.where).toHaveBeenCalledWith('subOrder.coopId = :coopId', {
         coopId: 'coop-1',

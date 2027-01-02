@@ -1,6 +1,6 @@
 import { getTodayDateStringVn } from '@/utils/validation'
 
-const MAX_BATCH_QUANTITY = 1_000_000
+export const MAX_BATCH_QUANTITY = 1_000_000
 
 export interface CreateBatchValidationInput {
   originDate: string
@@ -43,7 +43,7 @@ export function validateCreateBatchForm(
 // Kiểm tra hợp lệ số lượng tồn kho điều chỉnh của lô hàng
 export function validateUpdateBatchQtyForm(
   rawQty: string,
-  initialQty: number,
+  maxQty: number,
 ): string | null {
   const trimmed = rawQty.trim()
   const parsed = Number(trimmed)
@@ -52,9 +52,9 @@ export function validateUpdateBatchQtyForm(
     !trimmed ||
     !Number.isSafeInteger(parsed) ||
     parsed < 0 ||
-    parsed > initialQty
+    parsed > maxQty
   ) {
-    return `Tồn kho mới phải là số nguyên từ 0 đến ${initialQty.toLocaleString('vi-VN')}.`
+    return `Tồn kho mới phải là số nguyên từ 0 đến ${maxQty.toLocaleString('vi-VN')}.`
   }
 
   return null

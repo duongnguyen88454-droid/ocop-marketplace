@@ -5,6 +5,6 @@ Disallow: /seller
 Disallow: /cart
 Disallow: /checkout
 Disallow: /orders
-Disallow: /login
-Disallow: /register
+Disallow: /disputes
+Disallow: /api/
 

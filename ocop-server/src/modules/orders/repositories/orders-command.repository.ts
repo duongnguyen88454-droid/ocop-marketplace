@@ -920,14 +920,14 @@ export class OrdersCommandRepository {
   }
 
   /**
-   * API #20: HTX từ chối đơn con (`PENDING -> CANCELLED`) + hoàn kho FEFO + hoàn tiền ví nếu đã `PAID`.
+   * API #20: HTX từ chối đơn con (`PENDING -> CANCELLED`) + hoàn kho FEFO và tạo phiếu hoàn tiền cho đơn đã thanh toán.
    *
    * Luồng hoạt động (theo thứ tự khóa: `Order` -> `SubOrder` -> `ProductBatch` -> `SplitLedger` -> `Cooperative`):
    * 1. Kiểm tra `reason` không rỗng (`400`).
    * 2. Khóa `Order` và `SubOrder`, kiểm tra `404` / `403` / `409` (`PENDING`).
    * 3. Hoàn trả đúng `remainingQty` vào từng lô `product_batches` đã trừ theo `batchIds.sort()`.
    * 4. Nếu đơn tổng đã `PAID` hoặc `PARTIALLY_REFUNDED`:
-   *    - Khóa `split_ledgers` (`HELD`) & `cooperatives`, trừ `escrow_balance`, chuyển ledger sang `REFUNDED`,
+   *    - Khóa `split_ledgers` (`HELD`) & `cooperatives`, trừ `escrow_balance`, chuyển ledger sang `REFUND_PENDING`,
    *      ghi `wallet_transactions` (`ESCROW_REFUND_DEDUCT`) và tạo phiếu `refunds` (`HTX_REJECTED_AFTER_PAID`).
    *    - Giữ trạng thái thanh toán đến khi hoàn tất phiếu.
    * 5. Giữ nguyên trạng thái `CANCELLED` (không dùng `REJECTED`) + `reject_reason`.
@@ -995,7 +995,17 @@ export class OrdersCommandRepository {
         });
       }
 
-      // Bước 2: Hoàn kho FEFO + chuyển CANCELLED + hoàn tiền Escrow nếu đã thanh toán
+      // Bước 2: Kiểm tra đơn tổng đã khóa trước khi hoàn kho và tạo phiếu hoàn tiền.
+      if (
+        order.paymentStatus !== OrderPaymentStatus.PAID &&
+        order.paymentStatus !== OrderPaymentStatus.PARTIALLY_REFUNDED
+      ) {
+        throw new ConflictException({
+          code: 'PAYMENT_REQUIRED',
+          message: 'HTX chỉ được từ chối đơn đã thanh toán.',
+        });
+      }
+
       await this.cancelSubOrderAndRefundEscrowInsideTx(manager, {
         order,
         subOrder,
@@ -1071,7 +1081,7 @@ export class OrdersCommandRepository {
   }
 
   /**
-   * API #22: HTX xác nhận đã giao hàng (`SHIPPING -> DELIVERED`).
+   * Hệ thống ghi nhận giao hàng thành công (`SHIPPING -> DELIVERED`).
    * - Lưu `deliveredAt = NOW()`.
    * - Cộng atomic `products.sold_count` theo thứ tự `productId ASC`.
    * - Khởi chạy đồng hồ Escrow 48h (`split_ledgers.escrow_release_at = NOW() + 48h`).

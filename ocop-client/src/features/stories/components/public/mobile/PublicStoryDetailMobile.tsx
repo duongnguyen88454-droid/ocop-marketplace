@@ -1,3 +1,6 @@
+import { SeoHead } from '@/components/common/SeoHead'
+import { hiddenPage } from '@/config/seo'
+import { storySeo } from '@/utils/seo/detailSeo'
 import { ArrowLeftIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
@@ -10,7 +13,6 @@ import {
   StoryDetailNotFound,
   StoryDetailProductsBox,
   StoryDetailRelatedSection,
-  StoryDetailSeoHead,
 } from '../shared/detail'
 
 // Giao diện Mobile chi tiết Câu chuyện: nối API thật GET /api/v1/stories/:slug
@@ -19,11 +21,16 @@ export function PublicStoryDetailMobile() {
   const { story, relatedStories, error, isLoading } = usePublicStoryDetail(slug)
 
   if (isLoading) return <StoryDetailLoading compact />
-  if (error || !story) return <StoryDetailNotFound error={error} compact />
+  if (error || !story) return (
+    <>
+      <SeoHead page={hiddenPage} />
+      <StoryDetailNotFound error={error} compact />
+    </>
+  )
 
   return (
     <div className="space-y-5 px-4 py-4">
-      <StoryDetailSeoHead story={story} />
+      <SeoHead page={storySeo(story)} />
 
       <Link
         to="/stories"

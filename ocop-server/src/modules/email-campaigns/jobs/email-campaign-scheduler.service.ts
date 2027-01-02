@@ -14,9 +14,9 @@ import { getCollectionSendNowViolation } from '../use-cases/validate-campaign-co
 
 // Tên định danh duy nhất cho bộ hẹn giờ động trong SchedulerRegistry
 const NEXT_CAMPAIGN_TIMEOUT_NAME = 'email_campaigns_next_schedule';
-// Kích thước mỗi lô gửi email nhằm tránh dồn tải SMTP và giữ server phản hồi mượt
+// Kích thước mỗi lô gửi email nhằm tránh dồn tải Gmail API và giữ server phản hồi mượt
 const EMAIL_BATCH_SIZE = 20;
-// Khoảng nghỉ giữa 2 lô gửi liên tiếp (ms) để hạn chế giới hạn tần suất của máy chủ SMTP
+// Khoảng nghỉ giữa 2 lô gửi liên tiếp (ms) để hạn chế giới hạn tần suất của máy chủ Gmail API
 const EMAIL_BATCH_PAUSE_MS = 2_000;
 // Bước nhảy tối đa cho setTimeout (20 ngày) tránh tràn giới hạn 32-bit signed int (~24.8 ngày) của Node.js
 const MAX_TIMEOUT_MS = 20 * 24 * 60 * 60 * 1000;
@@ -258,7 +258,7 @@ export class EmailCampaignSchedulerService
           break;
         }
 
-        // Nghỉ ngắn giữa 2 lô để tránh bị SMTP giới hạn tần suất gửi liên tục
+        // Nghỉ ngắn giữa 2 lô để tránh bị Gmail API giới hạn tần suất gửi liên tục
         await this.delay(EMAIL_BATCH_PAUSE_MS);
       }
     }

@@ -1,3 +1,4 @@
+import { ProductListSchema } from '@/components/common/ProductListSchema'
 import { PaginationBar } from '@/components/common'
 import { ProductCard } from '@/components/common'
 import { ProductCardSkeleton } from '@/components/common'
@@ -78,6 +79,7 @@ export function CatalogProductGrid({
 
   return (
     <div className="space-y-6">
+      <ProductListSchema products={products} />
       <ul className="grid list-none grid-cols-2 gap-4 @[640px]:grid-cols-3 @[920px]:grid-cols-4">
         {productItems}
       </ul>

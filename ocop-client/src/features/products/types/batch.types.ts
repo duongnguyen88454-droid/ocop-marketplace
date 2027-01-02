@@ -31,6 +31,7 @@ export interface ProductBatch {
   expiryDate: string
   initialQty: number
   remainingQty: number
+  hasTransactions: boolean
   status: BatchStockStatus
   qrCodeUrl: string
   createdAt: string

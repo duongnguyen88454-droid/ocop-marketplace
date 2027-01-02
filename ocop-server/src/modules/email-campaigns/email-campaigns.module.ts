@@ -1,3 +1,4 @@
+import { MailModule } from '../../common/mail/mail.module.js';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module.js';
@@ -23,6 +24,7 @@ import { UpdateEmailCampaignUseCase } from './use-cases/update-email-campaign.us
 
 @Module({
   imports: [
+    MailModule,
     TypeOrmModule.forFeature([
       EmailCampaign,
       EmailCampaignRecipient,

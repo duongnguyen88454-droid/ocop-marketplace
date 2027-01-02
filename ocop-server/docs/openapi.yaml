@@ -31,6 +31,7 @@ tags:
 - name: Khiếu nại (ODR)
 - name: Vận chuyển
 - name: Marketing & thống kê
+- name: SEO
 paths:
   /auth/register/buyer:
     post:
@@ -2070,7 +2071,7 @@ paths:
       tags:
       - Kho & truy xuất
       summary: Điều chỉnh số lượng tồn kho của lô hàng
-      description: '**Vai trò:** HTX (đã duyệt, chủ sở hữu lô). Chỉ cho phép chỉnh sửa `remainingQty` (>= 0) trong Transaction có khóa `pessimistic_write` để tránh xung đột với đơn đặt hàng đồng thời. Các thông tin `originDate`, `expiryDate`, `batchCode`, `productId` được khóa cố định (nếu nhập nhầm ngày SX/HSD thì dùng `DELETE /htx/batches/{batchId}` để xóa và tạo lô mới). Chặn sửa lô đã hết hạn (409).'
+      description: '**Vai trò:** HTX (đã duyệt, chủ sở hữu lô). Lô đã từng có dòng đơn hàng (kể cả đã hủy) chỉ được giảm tồn. Lô chưa giao dịch được tăng tồn và nâng số lượng nhập nếu vượt mức ban đầu. Chỉ cho phép chỉnh sửa `remainingQty` (>= 0) trong Transaction có khóa `pessimistic_write` để tránh xung đột với đơn đặt hàng đồng thời. Các thông tin `originDate`, `expiryDate`, `batchCode`, `productId` được khóa cố định (nếu nhập nhầm ngày SX/HSD thì dùng `DELETE /htx/batches/{batchId}` để xóa và tạo lô mới). Chặn sửa lô đã hết hạn (409).'
       parameters:
       - name: batchId
         in: path
@@ -2088,6 +2089,7 @@ paths:
                 remainingQty:
                   type: integer
                   minimum: 0
+                  maximum: 2147483647
                   description: Số lượng tồn kho thực tế mới (>= 0; chỉnh về 0 nếu hàng hỏng/ngừng xuất lô)
               required:
               - remainingQty
@@ -2123,7 +2125,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Lô hàng đã hết hạn sử dụng, không thể chỉnh sửa
+          description: Lô đã hết hạn hoặc yêu cầu tăng tồn của lô đã phát sinh giao dịch
           content:
             application/json:
               schema:
@@ -2688,7 +2690,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (đã duyệt). Lấy danh sách các đơn con (`SubOrder`) thuộc HTX đang đăng nhập kèm danh sách sản phẩm và mã lô FEFO (`items`) cần bốc đóng gói. Hỗ trợ lọc theo trạng thái, từ khóa và phân trang.'
+      description: '**Vai trò:** HTX (đã duyệt). Chỉ hiển thị đơn con đã có sổ ký quỹ thuộc đơn tổng `PAID` hoặc `PARTIALLY_REFUNDED`. Lấy danh sách các đơn con (`SubOrder`) thuộc HTX đang đăng nhập kèm danh sách sản phẩm và mã lô FEFO (`items`) cần bốc đóng gói. Hỗ trợ lọc theo trạng thái, từ khóa và phân trang.'
       parameters:
       - name: keyword
         in: query
@@ -2823,7 +2825,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (đã duyệt, chủ đơn). Chạy trong Transaction ACID có khóa `pessimistic_write`: kiểm tra trạng thái đang là `PENDING` (khác trả `409`), chuyển sang `CANCELLED`, lưu `rejectReason` và tự động hoàn trả lại `remainingQty` vào đúng từng `batchId` đã trừ lúc đặt hàng.'
+      description: '**Vai trò:** HTX (đã duyệt, chủ đơn). Chạy trong Transaction ACID có khóa `pessimistic_write`: yêu cầu đơn tổng `PAID` hoặc `PARTIALLY_REFUNDED` và đơn con `PENDING` (khác trả `409`). Nếu chưa thanh toán trả `PAYMENT_REQUIRED`. Khi hợp lệ, tạo phiếu hoàn tiền, chuyển sang `CANCELLED`, lưu `rejectReason` và tự động hoàn trả lại `remainingQty` vào đúng từng `batchId` đã trừ lúc đặt hàng.'
       parameters:
       - name: subOrderId
         in: path
@@ -2907,61 +2909,6 @@ paths:
                 trackingCode:
                   type: string
                   description: Mã vận đơn của đơn vị vận chuyển (tuỳ chọn)
-  /htx/sub-orders/{subOrderId}/deliver:
-    post:
-      tags:
-      - Giỏ hàng & đơn hàng
-      summary: Xác nhận đã giao
-      responses:
-        '200':
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SubOrder'
-        '401':
-          description: Access token không dùng được
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                ACCESS_TOKEN_EXPIRED:
-                  summary: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                  value:
-                    code: ACCESS_TOKEN_EXPIRED
-                    message: 'Access token hết hạn: gọi /auth/refresh rồi gửi lại request'
-                ACCESS_TOKEN_INVALID:
-                  summary: 'Thiếu hoặc sai token: đăng nhập lại'
-                  value:
-                    code: ACCESS_TOKEN_INVALID
-                    message: 'Thiếu hoặc sai token: đăng nhập lại'
-        '403':
-          description: Không đủ quyền
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Không tìm thấy
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Xung đột trạng thái (hết tồn kho, giá đã đổi, đã xử lý...)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      description: '**Vai trò:** HTX (đã duyệt, chủ đơn). Chạy trong Transaction ACID có khóa `pessimistic_write`: kiểm tra trạng thái đang là `SHIPPING` (khác trả `409`), chuyển sang `DELIVERED`, lưu `deliveredAt = NOW()`, cộng atomic `products.sold_count` cho từng sản phẩm trong đơn con.'
-      parameters:
-      - name: subOrderId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
   /htx/sub-orders/{subOrderId}/waybill:
     get:
       tags:
@@ -5200,18 +5147,31 @@ paths:
                 $ref: '#/components/schemas/Error'
   /seo/sitemap.xml:
     get:
-      tags:
-      - Marketing & thống kê
-      summary: Sinh file sitemap.xml động cho Googlebot
-      description: Tự động tổng hợp các URL công khai hợp lệ (Trang chủ, /products, sản phẩm đang bán, HTX đã duyệt, stories PUBLISHED, collections LIVE).
+      tags: [SEO]
       security: []
+      summary: Sitemap công khai cho trang sản phẩm, HTX, câu chuyện và bộ sưu tập
+      description: Đường dẫn trên website dùng tên miền đầu tiên của FRONTEND_URL. Trên 10.000 URL, trả chỉ mục các sitemap con.
+      parameters:
+      - in: query
+        name: page
+        description: Số thứ tự sitemap con, bắt đầu từ 1.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 99999
       responses:
         '200':
-          description: XML Sitemap hợp lệ
+          description: Tài liệu urlset hoặc sitemapindex
           content:
             application/xml:
               schema:
                 type: string
+        '400':
+          description: Số trang không hợp lệ
+        '404':
+          description: Không có trang sitemap này
+        '503':
+          description: Chưa cấu hình website công khai
   /analytics/events:
     post:
       tags:
@@ -7071,6 +7031,9 @@ components:
           type: integer
         remainingQty:
           type: integer
+        hasTransactions:
+          type: boolean
+          description: Lô đã từng xuất hiện trong đơn hàng, kể cả đơn đã hủy.
         status:
           type: string
           enum:
@@ -7092,6 +7055,7 @@ components:
       - expiryDate
       - initialQty
       - remainingQty
+      - hasTransactions
       - status
       - qrCodeUrl
       - createdAt
@@ -8286,7 +8250,7 @@ components:
           type: string
         provider:
           type: string
-          enum: [smtp, console]
+          enum: [gmail, console]
         messageId:
           type: string
       required: [toEmail, subject, provider, messageId]

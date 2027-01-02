@@ -108,7 +108,7 @@ export interface SendTestEmailPayload {
 export interface SendTestEmailResult {
   toEmail: string
   subject: string
-  provider: 'smtp' | 'console'
+  provider: 'gmail' | 'console'
   messageId: string
 }
 

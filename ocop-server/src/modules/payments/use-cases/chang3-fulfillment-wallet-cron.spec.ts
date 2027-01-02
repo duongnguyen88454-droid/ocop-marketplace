@@ -45,7 +45,7 @@ function createChainQb(resultList: unknown[]) {
   return qb;
 }
 
-describe('Chặng 3: Fulfillment (#21/#22/confirm-receipt), Ví HTX & 4 Cronjobs', () => {
+describe('Chặng 3: Fulfillment (ship/deliver/confirm-receipt), Ví HTX & 4 Cronjobs', () => {
   it('kiểm tra @Roles trên BuyerSubOrdersController (BUYER) và HtxWalletController (HTX)', () => {
     const reflector = new Reflector();
     expect(reflector.get<Role[]>(ROLES_KEY, BuyerSubOrdersController)).toEqual([
@@ -56,7 +56,7 @@ describe('Chặng 3: Fulfillment (#21/#22/confirm-receipt), Ví HTX & 4 Cronjobs
     ]);
   });
 
-  it('#21 shipSubOrderWithLock & #22 deliverSubOrderWithLock: chuyển trạng thái, cộng atomic soldCount và đặt escrowReleaseAt +48h', async () => {
+  it('#21 shipSubOrderWithLock & deliverSubOrderWithLock: chuyển trạng thái, cộng atomic soldCount và đặt escrowReleaseAt +48h', async () => {
     const subOrder = {
       id: 'sub-1',
       orderId: 'ord-1',
@@ -82,7 +82,7 @@ describe('Chặng 3: Fulfillment (#21/#22/confirm-receipt), Ví HTX & 4 Cronjobs
         .mockResolvedValueOnce({ id: 'sub-1', orderId: 'ord-1' })
         .mockResolvedValueOnce({ id: 'ord-1' })
         .mockResolvedValueOnce(subOrder)
-        // Call 2 (#22 deliver)
+        // Call 2 (deliver)
         .mockResolvedValueOnce({ id: 'sub-1', orderId: 'ord-1' })
         .mockResolvedValueOnce({ id: 'ord-1' })
         .mockResolvedValueOnce(subOrder)

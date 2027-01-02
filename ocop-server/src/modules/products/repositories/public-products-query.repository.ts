@@ -78,7 +78,7 @@ export class PublicProductsQueryRepository {
    *    - `product.is_active = true`
    *    - HTX `APPROVED` và tài khoản HTX `ACTIVE`
    *    - Sản phẩm có chứng nhận OCOP `APPROVED` và `expiry_date >= hôm nay (UTC+7)`
-   * 2. Đọc `soldCount` thống nhất từ `products.sold_count` (tăng tại `#22 deliver`, giảm tại `ODR REFUND`)
+   * 2. Đọc `soldCount` từ `products.sold_count` (tăng khi giao thành công, giảm tại `ODR REFUND`)
    *    cùng `minUnitPrice`, `moq`, và `availableStock` (từ các lô còn hạn và remaining_qty > 0).
    * 3. Lọc theo `minPrice`/`maxPrice`, sắp xếp và phân trang bằng `OFFSET`/`LIMIT`.
    * 4. Chỉ tải `thumbnailUrl` (ảnh `sortOrder` nhỏ nhất) cho các sản phẩm thuộc trang hiện tại.

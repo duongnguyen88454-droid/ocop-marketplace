@@ -108,7 +108,7 @@ export class CreateHtxBatchUseCase {
           remainingQty: dto.quantity,
           qrCodeUrl,
         });
-        return toBatchResponse(created);
+        return toBatchResponse(created, false);
       } catch (error) {
         if (
           isUniqueConstraintError(error) &&

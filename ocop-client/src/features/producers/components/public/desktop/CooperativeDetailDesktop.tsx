@@ -1,3 +1,6 @@
+import { SeoHead } from '@/components/common/SeoHead'
+import { hiddenPage } from '@/config/seo'
+import { cooperativeSeo } from '@/utils/seo/detailSeo'
 import { Link } from 'react-router'
 
 import { CooperativeDetailSkeleton } from '@/components/skeletons'
@@ -31,6 +34,7 @@ export function CooperativeDetailDesktop({
   if (!cooperative) {
     return (
       <div className="mx-auto max-w-[1440px] px-4 py-12 text-center lg:px-5">
+        <SeoHead page={hiddenPage} />
         <div className="rounded-xl bg-card p-8 shadow-xs">
           <p className="text-base font-semibold text-foreground">
             {error ?? 'Không tìm thấy Hợp tác xã'}
@@ -48,6 +52,7 @@ export function CooperativeDetailDesktop({
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 lg:px-5">
+      <SeoHead page={cooperativeSeo(cooperative)} />
       <CooperativeBreadcrumb cooperativeName={cooperative.cooperativeName} />
       <div className="overflow-hidden rounded-xl bg-card shadow-xs">
         <CooperativeHeader cooperative={cooperative} avatarUrl={avatarUrl} />

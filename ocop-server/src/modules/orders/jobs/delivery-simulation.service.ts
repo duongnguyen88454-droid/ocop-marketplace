@@ -10,7 +10,7 @@ const PREPARATION_MS = 5_000;
 /**
  * Mô phỏng vận chuyển sau POST /api/v1/htx/sub-orders/:subOrderId/confirm.
  * Chỉ lên lịch cho đơn vừa xác nhận trên BE này, không quét đơn cũ trong DB chung.
- * Dùng cùng transaction với các API /ship và /deliver để tránh ghi nhận giao hai lần.
+ * Khóa đơn trong từng bước để tránh ghi nhận giao hai lần.
  */
 @Injectable()
 export class DeliverySimulationService implements OnModuleDestroy {

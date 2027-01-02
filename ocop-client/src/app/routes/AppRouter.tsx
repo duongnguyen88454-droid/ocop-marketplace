@@ -1,3 +1,4 @@
+import { RouteSeoHead } from '@/components/common/SeoHead'
 import { Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
@@ -70,6 +71,7 @@ function AnalyticsPageTracker() {
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <RouteSeoHead />
       <AnalyticsPageTracker />
       <Suspense fallback={<PageLoader />}>
         <Routes>

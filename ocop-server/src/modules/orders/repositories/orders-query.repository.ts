@@ -179,7 +179,12 @@ export class OrdersQueryRepository {
     const baseQb = this.subOrderRepo
       .createQueryBuilder('subOrder')
       .innerJoin('subOrder.order', 'ord')
-      .where('subOrder.coopId = :coopId', { coopId: params.coopId });
+      .where('subOrder.coopId = :coopId', { coopId: params.coopId })
+      .andWhere('ord.paymentStatus IN (:...paidStatuses)', {
+        paidStatuses: [OrderPaymentStatus.PAID, OrderPaymentStatus.PARTIALLY_REFUNDED],
+      })
+      // Đơn con bị Buyer hủy trước thanh toán không có sổ ký quỹ.
+      .andWhere('EXISTS (SELECT 1 FROM split_ledgers sl WHERE sl.sub_order_id = subOrder.id)');
 
     if (params.status) {
       baseQb.andWhere('subOrder.orderStatus = :status', {

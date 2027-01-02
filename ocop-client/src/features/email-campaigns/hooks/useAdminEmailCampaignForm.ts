@@ -246,7 +246,7 @@ export function useAdminEmailCampaignForm(
           toEmail: trimmedEmail,
         })
         toast.success(
-          res.provider === 'smtp'
+          res.provider === 'gmail'
             ? `Đã gửi email tới ${res.toEmail}!`
             : `Đã gửi thử (Console) tới ${res.toEmail}.`,
         )

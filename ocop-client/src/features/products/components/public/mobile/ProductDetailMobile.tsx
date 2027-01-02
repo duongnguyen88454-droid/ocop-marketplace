@@ -1,3 +1,6 @@
+import { SeoHead } from '@/components/common/SeoHead'
+import { hiddenPage } from '@/config/seo'
+import { productSeo } from '@/utils/seo/detailSeo'
 import { AwardIcon, MapPinIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -69,6 +72,7 @@ function ProductDetailMobileContent({
 
   return (
     <div className="mx-auto w-full max-w-lg space-y-3.5 px-3 pt-3 pb-32">
+      <SeoHead page={productSeo(product)} />
       <ProductMobileGallery
         images={product.images}
         productName={product.name}
@@ -154,6 +158,7 @@ export function ProductDetailMobile({ productId }: ProductDetailMobileProps) {
   if (!product) {
     return (
       <div className="mx-auto w-full max-w-lg px-3 py-8 text-center">
+        <SeoHead page={hiddenPage} />
         <div className="rounded-xl bg-card p-6 shadow-xs">
           <p className="text-sm font-semibold text-foreground">
             {error ?? 'Không tìm thấy sản phẩm'}

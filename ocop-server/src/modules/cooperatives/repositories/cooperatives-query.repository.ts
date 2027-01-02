@@ -93,7 +93,7 @@ export class CooperativesQueryRepository {
    * API #9: Lấy hồ sơ gian hàng công khai của HTX.
    * - Chỉ trả kết quả khi `approvalStatus = APPROVED` và tài khoản đại diện `ACTIVE`.
    * - `totalProducts`: đếm sản phẩm thỏa đủ 3 điều kiện mở bán công khai (active + HTX duyệt + OCOP còn hạn UTC+7).
-   * - `totalSoldCount`: tổng `products.sold_count` của HTX (1 nguồn sự thật thống nhất với `#7`, `#8`, `#22` và `ODR REFUND`).
+   * - `totalSoldCount`: tổng `products.sold_count` của HTX, cập nhật khi giao thành công và hoàn tiền qua ODR.
    * - `avgRating`, `storySlug`: tạm trả `null` ở Tuần 1 (chưa có bảng `reviews` và `stories`).
    */
   async findPublicProfileById(

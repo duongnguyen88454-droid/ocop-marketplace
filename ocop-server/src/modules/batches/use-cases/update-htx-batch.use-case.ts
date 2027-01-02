@@ -25,7 +25,7 @@ export class UpdateHtxBatchUseCase {
     dto: UpdateHtxBatchDto,
   ): Promise<BatchResponse> {
     // Bước 1: Chạy Transaction có khóa pessimistic_write để kiểm tra tồn tại (404), quyền sở hữu (403), chưa hết hạn (409) và cập nhật remainingQty
-    const updatedBatch =
+    const { batch, hasTransactions } =
       await this.batchesCommandRepository.updateRemainingQtyWithLock(
         batchId,
         coopId,
@@ -34,6 +34,6 @@ export class UpdateHtxBatchUseCase {
 
     // Bước 2: Map sang BatchResponse kèm qrCodeUrl theo domain FE hiện tại
     const clientBaseUrl = resolveClientBaseUrl(this.configService);
-    return toBatchResponse(updatedBatch, 7, clientBaseUrl);
+    return toBatchResponse(batch, hasTransactions, 7, clientBaseUrl);
   }
 }

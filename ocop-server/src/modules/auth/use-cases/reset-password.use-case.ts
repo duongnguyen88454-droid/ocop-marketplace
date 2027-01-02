@@ -27,7 +27,7 @@ export class ResetPasswordUseCase {
         code: 'RESET_TOKEN_INVALID_OR_EXPIRED',
         message: 'Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
       });
-    // Bước 3: Lỗi SMTP không làm thay đổi kết quả giao dịch.
+    // Bước 3: Lỗi Gmail API không làm thay đổi kết quả giao dịch.
     void this.mail.notifyChanged(email);
     return { message: 'Đặt lại mật khẩu thành công.' };
   }

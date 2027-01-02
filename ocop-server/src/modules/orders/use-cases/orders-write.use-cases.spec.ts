@@ -290,10 +290,30 @@ describe('Orders Write Module (Cụm 4 Ghi: #19–#20)', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('API #20: hoàn trả đúng số lượng về từng lô FEFO (sắp batchId chống deadlock) và chuyển CANCELLED', async () => {
+    it.each([
+      OrderPaymentStatus.UNPAID,
+      OrderPaymentStatus.PENDING,
+      OrderPaymentStatus.FAILED,
+      OrderPaymentStatus.REFUNDED,
+    ])('chặn HTX từ chối đơn %s trước khi hoàn kho', async (paymentStatus) => {
+      const save = vi.fn();
+      const { repo } = buildRepo({
+        findOne: vi.fn()
+          .mockResolvedValueOnce({ orderId: 'ord-1' })
+          .mockResolvedValueOnce({ paymentStatus })
+          .mockResolvedValueOnce({ coopId: 'coop-1', orderStatus: SubOrderStatus.PENDING }),
+        save,
+      }, buildReloadedSubOrder(SubOrderStatus.PENDING));
+      await expect(repo.rejectSubOrderWithLock('coop-1', 'sub-1', 'Hết hàng'))
+        .rejects.toMatchObject({ status: 409, response: { code: 'PAYMENT_REQUIRED' } });
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it.each([OrderPaymentStatus.PAID, OrderPaymentStatus.PARTIALLY_REFUNDED])('API #20 %s: hoàn trả đúng số lượng về từng lô FEFO (sắp batchId chống deadlock) và chuyển CANCELLED', async (paymentStatus) => {
       const orderEntity = {
         id: 'ord-1',
-        paymentStatus: OrderPaymentStatus.UNPAID,
+        totalAmount: 100,
+        paymentStatus,
       };
       const subOrderEntity = {
         id: 'sub-1',
@@ -319,8 +339,12 @@ describe('Orders Write Module (Cụm 4 Ghi: #19–#20)', () => {
             .fn()
             .mockResolvedValueOnce({ id: 'sub-1', orderId: 'ord-1' })
             .mockResolvedValueOnce(orderEntity)
-            .mockResolvedValueOnce(subOrderEntity),
-          find: findMock,
+            .mockResolvedValueOnce(subOrderEntity)
+            .mockResolvedValueOnce({ escrowStatus: 'HELD', grossAmount: 50, netCoopAmount: 45 })
+            .mockResolvedValueOnce({ id: 'coop-1', escrowBalance: 45 })
+            .mockResolvedValueOnce({ id: 'payment-1', amount: 100 }),
+          create: (_entity: unknown, data: unknown) => data,
+          find: findMock.mockResolvedValueOnce([]),
           createQueryBuilder: vi.fn().mockReturnValue(batchQb),
           save: saveMock,
         },
@@ -336,6 +360,9 @@ describe('Orders Write Module (Cụm 4 Ghi: #19–#20)', () => {
       expect(batchQb.where).toHaveBeenCalledWith('pb.id IN (:...batchIds)', {
         batchIds: ['batch-a', 'batch-b'],
       });
+      expect(saveMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+        reasonType: 'HTX_REJECTED_AFTER_PAID', amount: 50, status: 'PENDING',
+      }));
       expect(batchA.remainingQty).toBe(15);
       expect(batchB.remainingQty).toBe(20);
       expect(subOrderEntity.orderStatus).toBe(SubOrderStatus.CANCELLED);

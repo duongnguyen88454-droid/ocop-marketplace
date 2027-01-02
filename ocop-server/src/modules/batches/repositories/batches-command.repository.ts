@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
+import { SubOrderItem } from '../../orders/entities/sub-order-item.entity.js';
 import { Product } from '../../products/entities/product.entity.js';
 import { ProductBatch } from '../entities/product-batch.entity.js';
 import type {
@@ -45,7 +46,7 @@ export class BatchesCommandRepository {
     batchId: string,
     coopId: string,
     remainingQty: number,
-  ): Promise<ProductBatch> {
+  ): Promise<{ batch: ProductBatch; hasTransactions: boolean }> {
     return this.dataSource.transaction(async (manager) => {
       // Khóa duy nhất dòng product_batches bằng FOR UPDATE trước khi đọc và cập nhật
       const batch = await manager
@@ -83,8 +84,20 @@ export class BatchesCommandRepository {
         });
       }
 
+      // Đọc lịch sử sau khi khóa lô để thấy cả đơn vừa đặt và đơn đã hoàn kho.
+      const hasTransactions = await manager.existsBy(SubOrderItem, { batchId });
+      if (hasTransactions && remainingQty > batch.remainingQty) {
+        throw new ConflictException({
+          code: 'BATCH_QTY_INCREASE_FORBIDDEN',
+          message: 'Lô đã phát sinh giao dịch, chỉ được giảm tồn kho.',
+        });
+      }
+
+      if (!hasTransactions && remainingQty > batch.initialQty) {
+        batch.initialQty = remainingQty;
+      }
       batch.remainingQty = remainingQty;
-      return manager.save(ProductBatch, batch);
+      return { batch: await manager.save(ProductBatch, batch), hasTransactions };
     });
   }
 

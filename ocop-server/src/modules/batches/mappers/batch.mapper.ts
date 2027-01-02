@@ -53,6 +53,7 @@ export function resolveBatchStockStatus(
 
 export function toBatchResponse(
   batch: ProductBatch,
+  hasTransactions: boolean,
   expiringInDays = 7,
   clientBaseUrl?: string,
 ): BatchResponse {
@@ -67,6 +68,7 @@ export function toBatchResponse(
     expiryDate,
     initialQty: batch.initialQty,
     remainingQty: batch.remainingQty,
+    hasTransactions,
     status: resolveBatchStockStatus(
       batch.remainingQty,
       expiryDate,

@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 import type { ProductBatch } from '../../../types/batch.types'
-import { validateUpdateBatchQtyForm } from '../../../utils/validateBatchForm'
+import { MAX_BATCH_QUANTITY, validateUpdateBatchQtyForm } from '../../../utils/validateBatchForm'
 
 interface UpdateBatchQtyDialogProps {
   batch: ProductBatch | null
@@ -31,6 +31,7 @@ export function UpdateBatchQtyDialog({
 }: UpdateBatchQtyDialogProps) {
   const [draftQty, setDraftQty] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const maxQty = batch?.hasTransactions ? batch.remainingQty : MAX_BATCH_QUANTITY
   const remainingQty = draftQty ?? (batch ? String(batch.remainingQty) : '')
 
   const handleClose = () => {
@@ -45,7 +46,7 @@ export function UpdateBatchQtyDialog({
 
     const validationError = validateUpdateBatchQtyForm(
       remainingQty,
-      batch.initialQty,
+      maxQty,
     )
     if (validationError) {
       setError(validationError)
@@ -69,19 +70,22 @@ export function UpdateBatchQtyDialog({
           <DialogTitle>Điều chỉnh tồn kho lô hàng</DialogTitle>
           <DialogDescription>
             Mã lô: <strong className="text-foreground">{batch?.batchCode}</strong>
+            {batch?.hasTransactions && (
+              <span className="block">Lô đã phát sinh giao dịch, chỉ được giảm tồn kho.</span>
+            )}
           </DialogDescription>
         </DialogHeader>
 
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="batch-remaining-qty">
-              Số lượng tồn kho còn lại (tối đa {batch?.initialQty ?? 0} SP)
+              Số lượng tồn kho còn lại (tối đa {maxQty.toLocaleString('vi-VN')} SP)
             </Label>
             <Input
               id="batch-remaining-qty"
               type="number"
               min={0}
-              max={batch?.initialQty}
+              max={maxQty}
               step={1}
               aria-invalid={Boolean(error)}
               value={remainingQty}
@@ -102,7 +106,7 @@ export function UpdateBatchQtyDialog({
             >
               Hủy
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" disabled={isSubmitting || Number(remainingQty) === batch?.remainingQty}>
               {isSubmitting ? 'Đang lưu...' : 'Lưu tồn kho'}
             </Button>
           </DialogFooter>

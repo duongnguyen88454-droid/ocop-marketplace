@@ -54,7 +54,7 @@ export class ListProductBatchesUseCase {
     const expiringInDays = query.expiringInDays ?? 7;
 
     // Bước 5: Truy vấn danh sách lô theo productId, lọc keyword/stockStatus và sắp xếp FEFO (hết hạn sớm lên đầu)
-    const { batches, total } =
+    const { batches, total, usedBatchIds } =
       await this.batchesQueryRepository.findProductBatches({
         productId: product.id,
         // Cắt khoảng trắng thừa; nếu rỗng thì đổi thành undefined để repository bỏ qua điều kiện ILIKE
@@ -71,7 +71,7 @@ export class ListProductBatchesUseCase {
     // Bước 7: Map entity ProductBatch -> BatchResponse (tính stockStatus, isExpiringSoon, qrCodeUrl) và trả kết quả phân trang
     return {
       items: batches.map((batch) =>
-        toBatchResponse(batch, expiringInDays, clientBaseUrl),
+        toBatchResponse(batch, usedBatchIds.has(batch.id), expiringInDays, clientBaseUrl),
       ),
       page,
       total,

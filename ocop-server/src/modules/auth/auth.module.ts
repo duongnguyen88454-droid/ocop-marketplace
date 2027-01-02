@@ -1,3 +1,4 @@
+import { MailModule } from '../../common/mail/mail.module.js';
 import { forwardRef, Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -28,6 +29,7 @@ import { PasswordResetMailService } from './services/password-reset-mail.service
 /** Đăng ký các API xác thực và khôi phục mật khẩu tại /api/v1/auth. */
 @Module({
   imports: [
+    MailModule,
     JwtModule.register({}),
     TypeOrmModule.forFeature([AuthToken]),
     forwardRef(() => AnalyticsModule),

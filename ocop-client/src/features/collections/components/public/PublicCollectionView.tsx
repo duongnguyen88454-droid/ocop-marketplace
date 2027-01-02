@@ -1,3 +1,6 @@
+import { SeoHead } from '@/components/common/SeoHead'
+import { hiddenPage } from '@/config/seo'
+import { collectionSeo } from '@/utils/seo/detailSeo'
 import { ArrowLeftIcon, CalendarOffIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
@@ -13,7 +16,7 @@ export function PublicCollectionView() {
   const { collection, layoutData, metadata, isLoading } =
     usePublicCollectionDetail(slug)
 
-  if (isLoading) {
+  if (isLoading || (collection && collection.slug !== slug)) {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6">
         <Skeleton className="h-[280px] w-full rounded-2xl" />
@@ -34,6 +37,7 @@ export function PublicCollectionView() {
   if (!collection || !layoutData || !metadata) {
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-3 px-4 py-16 text-center">
+        <SeoHead page={hiddenPage} />
         <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
           <CalendarOffIcon className="size-6" />
         </span>
@@ -62,9 +66,9 @@ export function PublicCollectionView() {
   }
 
   return (
-    <PublicCollectionBlocksRenderer
-      layoutData={layoutData}
-      metadata={metadata}
-    />
+    <>
+      <SeoHead page={collectionSeo(collection)} />
+      <PublicCollectionBlocksRenderer layoutData={layoutData} metadata={metadata} />
+    </>
   )
 }

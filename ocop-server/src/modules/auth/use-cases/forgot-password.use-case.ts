@@ -22,7 +22,7 @@ export class ForgotPasswordUseCase {
       email,
       this.reset.hashOtp(email, otp),
     );
-    // Bước 2: Không chờ SMTP để tránh tiết lộ tài khoản qua thời gian gửi thư.
+    // Bước 2: Không chờ Gmail API để tránh tiết lộ tài khoản qua thời gian gửi thư.
     if (issued) void this.mail.sendOtp(email, otp);
     return {
       message:

@@ -125,7 +125,7 @@ export function useAdminEmailCampaignsList() {
       try {
         const res = await sendTestEmailCampaign(campaignId, { toEmail })
         toast.success(
-          res.provider === 'smtp'
+          res.provider === 'gmail'
             ? `Đã gửi email thật tới ${res.toEmail}!`
             : `Đã gửi thử (chế độ Console) tới ${res.toEmail}.`,
         )

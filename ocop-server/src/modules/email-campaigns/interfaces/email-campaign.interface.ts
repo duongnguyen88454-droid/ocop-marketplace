@@ -84,7 +84,7 @@ export interface EmailCampaignRecipientsResult {
 export interface SendTestEmailResult {
   toEmail: string;
   subject: string;
-  provider: 'smtp' | 'console';
+  provider: 'gmail' | 'console';
   messageId: string;
 }
 
@@ -101,6 +101,6 @@ export interface MailMessageInput {
 }
 
 export interface MailSendResult {
-  provider: 'smtp' | 'console';
+  provider: 'gmail' | 'console';
   messageId: string;
 }

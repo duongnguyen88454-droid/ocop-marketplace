@@ -186,7 +186,8 @@ export class HtxCommerceAnalyticsRepository {
         COUNT(CASE WHEN so.order_status::text = $${cancelledIdx} THEN 1 END)::int AS "cancelledCount"
       FROM sub_orders so
       INNER JOIN orders o ON o.id = so.order_id
-      LEFT JOIN split_ledgers sl ON sl.sub_order_id = so.id
+      -- Chỉ tính đơn con đã thu tiền, kể cả đơn được hoàn sau đó.
+      INNER JOIN split_ledgers sl ON sl.sub_order_id = so.id
       WHERE ${clauses.join(' AND ')}
     `;
 

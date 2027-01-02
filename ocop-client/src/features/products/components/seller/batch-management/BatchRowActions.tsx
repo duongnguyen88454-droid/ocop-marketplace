@@ -45,6 +45,7 @@ export function BatchRowActions({
         type="button"
         variant="outline"
         size="sm"
+        disabled={batch.hasTransactions && batch.remainingQty === 0}
         onClick={() => onOpenEdit(batch)}
         className="gap-1"
       >

@@ -25,7 +25,6 @@ import { ListHtxSubOrdersQueryDto } from './dto/list-htx-sub-orders.query.dto.js
 import { ShipSubOrderDto } from './dto/ship-sub-order.dto.js';
 import type { SubOrderResponse } from './interfaces/order.interface.js';
 import { ConfirmHtxSubOrderUseCase } from './use-cases/confirm-htx-sub-order.use-case.js';
-import { DeliverHtxSubOrderUseCase } from './use-cases/deliver-htx-sub-order.use-case.js';
 import { ListHtxSubOrdersUseCase } from './use-cases/list-htx-sub-orders.use-case.js';
 import { RejectHtxSubOrderUseCase } from './use-cases/reject-htx-sub-order.use-case.js';
 import { ShipHtxSubOrderUseCase } from './use-cases/ship-htx-sub-order.use-case.js';
@@ -43,7 +42,6 @@ export class HtxSubOrdersController {
     private readonly confirmHtxSubOrderUseCase: ConfirmHtxSubOrderUseCase,
     private readonly rejectHtxSubOrderUseCase: RejectHtxSubOrderUseCase,
     private readonly shipHtxSubOrderUseCase: ShipHtxSubOrderUseCase,
-    private readonly deliverHtxSubOrderUseCase: DeliverHtxSubOrderUseCase,
   ) {}
 
   // API #18: GET /api/v1/htx/sub-orders?keyword=...&status=...&page=1&limit=10
@@ -89,15 +87,5 @@ export class HtxSubOrdersController {
     @Body() dto: ShipSubOrderDto,
   ): Promise<SubOrderResponse> {
     return this.shipHtxSubOrderUseCase.execute(cooperative.id, subOrderId, dto);
-  }
-
-  // API #22: POST /api/v1/htx/sub-orders/:subOrderId/deliver (xác nhận đã giao -> bắt đầu đếm Escrow 48h)
-  @Post(':subOrderId/deliver')
-  @HttpCode(HttpStatus.OK)
-  deliverSubOrder(
-    @CurrentCooperative() cooperative: Cooperative,
-    @Param('subOrderId', ParseUUIDPipe) subOrderId: string,
-  ): Promise<SubOrderResponse> {
-    return this.deliverHtxSubOrderUseCase.execute(cooperative.id, subOrderId);
   }
 }

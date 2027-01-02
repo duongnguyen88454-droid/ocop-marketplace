@@ -37,7 +37,6 @@ import { CancelSubOrderUseCase } from './use-cases/cancel-sub-order.use-case.js'
 import { ConfirmHtxSubOrderUseCase } from './use-cases/confirm-htx-sub-order.use-case.js';
 import { ConfirmSubOrderReceiptUseCase } from './use-cases/confirm-sub-order-receipt.use-case.js';
 import { CreateOrderUseCase } from './use-cases/create-order.use-case.js';
-import { DeliverHtxSubOrderUseCase } from './use-cases/deliver-htx-sub-order.use-case.js';
 import { GetOrderDetailUseCase } from './use-cases/get-order-detail.use-case.js';
 import { ListBuyerOrdersUseCase } from './use-cases/list-buyer-orders.use-case.js';
 import { ListHtxSubOrdersUseCase } from './use-cases/list-htx-sub-orders.use-case.js';
@@ -94,7 +93,6 @@ import { ShipHtxSubOrderUseCase } from './use-cases/ship-htx-sub-order.use-case.
     ConfirmHtxSubOrderUseCase,
     RejectHtxSubOrderUseCase,
     ShipHtxSubOrderUseCase,
-    DeliverHtxSubOrderUseCase,
     ConfirmSubOrderReceiptUseCase,
     CancelSubOrderUseCase,
   ],
