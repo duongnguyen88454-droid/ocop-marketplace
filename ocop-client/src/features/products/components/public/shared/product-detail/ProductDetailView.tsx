@@ -57,6 +57,8 @@ export function ProductDetailView({
       <ProductCooperativeCard cooperative={product.cooperative} />
 
       <ProductDetailTabs
+        productId={product.id}
+        productName={product.name}
         description={product.description}
         specs={specs}
         certificate={product.certificate}

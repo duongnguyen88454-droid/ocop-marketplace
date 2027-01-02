@@ -22,7 +22,7 @@ interface BuyerOrderDetailDesktopProps {
 export function BuyerOrderDetailDesktop({
   orderId,
 }: BuyerOrderDetailDesktopProps) {
-  const { order, isLoading, confirmReceived, cancelSubOrder } =
+  const { order, isLoading, confirmReceived, markProductReviewed, cancelSubOrder } =
     useBuyerOrderDetail(orderId)
 
   const [cancelTarget, setCancelTarget] = useState<{
@@ -65,6 +65,7 @@ export function BuyerOrderDetailDesktop({
         orderId={order.id}
         subOrder={sub}
         onConfirmReceived={confirmReceived}
+        onProductReviewed={markProductReviewed}
         onRequestCancel={(targetOrderId, targetSub) =>
           setCancelTarget({ orderId: targetOrderId, subOrder: targetSub })
         }

@@ -28,7 +28,20 @@ function mapCardToRelatedProduct(card: PublicProductCard): RelatedProduct {
   }
 }
 
+// Ưu tiên đưa sản phẩm chưa xuất hiện ở khối trên lên đầu để tránh lặp nhàm chán giữa các dải
+function prioritizeFreshItems<T extends { id: string }>(
+  items: T[],
+  excludeIds: ReadonlySet<string>,
+  limit: number,
+): T[] {
+  const fresh = items.filter((item) => !excludeIds.has(item.id))
+  if (fresh.length >= limit) return fresh.slice(0, limit)
+  const fallback = items.filter((item) => excludeIds.has(item.id))
+  return [...fresh, ...fallback].slice(0, limit)
+}
+
 interface UseHomeProductTabsResult {
+  hotProducts: RelatedProduct[]
   tabs: RelatedProductTab[]
   recommendedTabs: RelatedProductTab[]
   recommendedProducts: RelatedProduct[]
@@ -40,7 +53,7 @@ interface UseHomeProductTabsResult {
   isLoading: boolean
 }
 
-// Hook lấy sản phẩm trang chủ và tính danh sách "Gợi ý dành riêng cho bạn" từ hành vi localStorage
+// Hook lấy sản phẩm trang chủ, khử trùng lặp giữa các khối và tính "Gợi ý dành riêng cho bạn"
 export function useHomeProductTabs(): UseHomeProductTabsResult {
   const user = useAppSelector(selectCurrentUser)
   const userId = user?.id ?? null
@@ -69,20 +82,28 @@ export function useHomeProductTabs(): UseHomeProductTabsResult {
 
   return useMemo<UseHomeProductTabsResult>(() => {
     const products = rawCards.map(mapCardToRelatedProduct)
+    const hotProducts = products.slice(0, 3)
+    const hotIds = new Set(hotProducts.map((item) => item.id))
+
     const signals = getRecommendationSignals(userId)
     const scored = scoreProductsForUser(rawCards, signals)
-    const recommendedProducts = scored.items
-      .slice(0, 12)
-      .map(mapCardToRelatedProduct)
+    const scoredMapped = scored.items.map(mapCardToRelatedProduct)
+    const recommendedProducts = scored.isPersonalized
+      ? scoredMapped.slice(0, 8)
+      : prioritizeFreshItems(scoredMapped, hotIds, 8)
 
     const recommendationSubtitle = scored.isPersonalized
       ? scored.topRegionLabel
         ? `Cá nhân hóa theo các đặc sản ${scored.topRegionLabel} và sản phẩm bạn vừa xem hoặc thêm vào giỏ.`
         : 'Cá nhân hóa dựa trên các đặc sản OCOP bạn vừa xem và quan tâm gần đây.'
-      : 'Những đặc sản OCOP nổi bật nhất trên sàn — xem thêm sản phẩm để gợi ý tự động phù hợp hơn.'
+      : 'Tuyển chọn đặc sản OCOP tiêu biểu trên sàn — xem thêm sản phẩm để gợi ý tự động phù hợp hơn.'
 
     const regionTabs: RelatedProductTab[] = [
-      { id: 'all-regions', label: 'Cả 3 Miền', products: products.slice(0, 12) },
+      {
+        id: 'all-regions',
+        label: 'Cả 3 Miền',
+        products: prioritizeFreshItems(products, hotIds, 12),
+      },
       ...VIETNAM_REGION_OPTIONS.map((region) => ({
         id: region.value,
         label: region.shortLabel,
@@ -101,6 +122,7 @@ export function useHomeProductTabs(): UseHomeProductTabsResult {
     })
 
     return {
+      hotProducts,
       tabs: [
         {
           id: 'best-sellers',

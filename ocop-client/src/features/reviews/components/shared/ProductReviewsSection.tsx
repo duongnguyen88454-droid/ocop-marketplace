@@ -1,41 +1,69 @@
 import { useId } from 'react'
 import { AnimatePresence } from 'motion/react'
 
-import { MOCK_PRODUCT_REVIEWS } from '@/mocks'
+import { Button } from '@/components/ui/button'
 
 import { useProductReviews } from '../../hooks/useProductReviews'
-import type { ProductReviewItem } from '../../types/review.types'
 import { ReviewEmptyState } from './ReviewEmptyState'
 import { ReviewItemCard } from './ReviewItemCard'
+import { ReviewListSkeleton } from './ReviewListSkeleton'
 import { ReviewSummaryHeader } from './ReviewSummaryHeader'
 
 interface ProductReviewsSectionProps {
+  productId: string
   productName?: string
-  reviews?: ProductReviewItem[]
   pageSize?: number
 }
 
-// Khối Đánh giá sản phẩm OCOP (tạm dùng dữ liệu mock)
+// Khối Đánh giá sản phẩm OCOP nối trực tiếp GET /api/v1/products/:productId/reviews
 export function ProductReviewsSection({
+  productId,
   productName,
-  reviews = MOCK_PRODUCT_REVIEWS,
-  pageSize = 4,
+  pageSize = 6,
 }: ProductReviewsSectionProps) {
   const uid = useId()
   const headingId = `${uid}-reviews-heading`
 
   const {
     sort,
-    shown,
-    averageRating,
-    sortedReviews,
-    visibleReviews,
+    items,
+    total,
+    summary,
+    isLoading,
+    isLoadingMore,
+    error,
     remainingCount,
     changeSort,
     loadMore,
-  } = useProductReviews({ reviews, pageSize })
+    retry,
+  } = useProductReviews({ productId, pageSize })
 
-  const reviewCards = visibleReviews.map((review, index) => (
+  if (isLoading) {
+    return (
+      <section className="w-full" aria-busy="true">
+        <ReviewListSkeleton />
+      </section>
+    )
+  }
+
+  if (error && items.length === 0) {
+    return (
+      <section className="w-full rounded-xl border border-border/70 bg-muted/30 p-6 text-center">
+        <p className="text-sm text-muted-foreground">{error}</p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={retry}
+          className="mt-3"
+        >
+          Thử tải lại
+        </Button>
+      </section>
+    )
+  }
+
+  const reviewCards = items.map((review, index) => (
     <ReviewItemCard key={review.id} review={review} index={index} />
   ))
 
@@ -43,20 +71,18 @@ export function ProductReviewsSection({
     <section className="w-full" aria-labelledby={headingId}>
       <ReviewSummaryHeader
         headingId={headingId}
-        averageRating={averageRating}
-        totalCount={reviews.length}
+        summary={summary}
         productName={productName}
         sort={sort}
         onSortChange={changeSort}
       />
 
-      {sortedReviews.length === 0 ? (
+      {total === 0 ? (
         <ReviewEmptyState />
       ) : (
         <>
           <p className="mt-3 text-xs text-muted-foreground" aria-live="polite">
-            Hiển thị {Math.min(shown, sortedReviews.length)} trên{' '}
-            {sortedReviews.length} đánh giá
+            Hiển thị {items.length} trên {total} đánh giá
           </p>
 
           <ul className="mt-3 list-none p-0">
@@ -67,13 +93,18 @@ export function ProductReviewsSection({
 
           {remainingCount > 0 && (
             <div className="pt-2 text-center">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
+                disabled={isLoadingMore}
                 onClick={loadMore}
-                className="inline-flex h-9 cursor-pointer items-center rounded-xl border border-border/70 bg-card px-5 text-xs font-semibold text-foreground transition-colors hover:bg-muted/50"
+                className="rounded-xl px-5 text-xs font-semibold"
               >
-                Xem thêm đánh giá ({remainingCount})
-              </button>
+                {isLoadingMore
+                  ? 'Đang tải thêm...'
+                  : `Xem thêm đánh giá (${remainingCount})`}
+              </Button>
             </div>
           )}
         </>

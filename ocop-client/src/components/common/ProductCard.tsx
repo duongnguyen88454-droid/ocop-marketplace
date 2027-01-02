@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { AwardIcon, MapPinIcon, StoreIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Link } from 'react-router'
 
@@ -31,7 +30,7 @@ function formatPriceVnd(amount: number) {
   return `${amount.toLocaleString('vi-VN')}đ`
 }
 
-// Component thẻ sản phẩm chuẩn dùng chung toàn dự án (ảnh bo góc, vị trí, tên, giá/SP, MOQ + khối lượng, chân thẻ HTX)
+// Thẻ sản phẩm B2B tối giản: góc bo gọn (rounded-lg), bỏ icon trang trí thừa, hiện rõ MOQ & xuất xứ
 export function ProductCard({
   product,
   index = 0,
@@ -55,23 +54,25 @@ export function ProductCard({
   )
 
   const footerCoopText = product.cooperativeName ?? product.metaText
-  const formattedBadge = product.badge?.replace(/\s*sao$/i, '★')
+  const metaParts: string[] = []
+  if (product.moq && product.moq > 0) metaParts.push(`Từ ${product.moq} SP`)
+  if (product.weightKg !== undefined) metaParts.push(`${product.weightKg} kg`)
 
   return (
     <motion.li
       initial={reduce ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.3,
+        duration: 0.28,
         delay: reduce ? 0 : Math.min(index, 8) * 0.03,
         ease: [0.22, 1, 0.36, 1],
       }}
       className={cn(
-        'group flex min-w-0 flex-col rounded-xl bg-card p-3 shadow-xs transition-shadow hover:shadow-sm',
+        'group flex min-w-0 flex-col rounded-lg border border-border bg-card p-3 transition-shadow hover:shadow-sm',
         className,
       )}
     >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-muted">
         {hasImage ? (
           <img
             src={product.image}
@@ -89,22 +90,18 @@ export function ProductCard({
       </div>
 
       <div className="mt-2.5 flex flex-1 flex-col gap-1.5">
-        {(product.provinceCode || formattedBadge) && (
-          <div className="flex items-center justify-between gap-2 text-[13px] leading-snug text-neutral-600">
+        {(product.provinceCode || product.badge) && (
+          <div className="flex items-center justify-between gap-2 text-xs leading-snug text-muted-foreground">
             {product.provinceCode ? (
-              <span className="inline-flex min-w-0 items-center gap-1 truncate">
-                <MapPinIcon className="size-3.5 shrink-0 text-neutral-500" />
-                <span className="truncate">
-                  {getProvinceDisplayName(product.provinceCode)}
-                </span>
+              <span className="truncate">
+                {getProvinceDisplayName(product.provinceCode)}
               </span>
             ) : (
               <span />
             )}
-            {formattedBadge && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[#A6822A]">
-                <AwardIcon className="size-3.5 shrink-0" />
-                <span>{formattedBadge}</span>
+            {product.badge && (
+              <span className="shrink-0 font-semibold text-cta">
+                {product.badge}
               </span>
             )}
           </div>
@@ -124,20 +121,19 @@ export function ProductCard({
               </span>
             )}
           </div>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-            {product.weightKg !== undefined
-              ? `${product.weightKg} kg`
-              : 'nhớ thêm weightKg'}
-          </span>
+          {metaParts.length > 0 && (
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+              {metaParts.join(' · ')}
+            </span>
+          )}
         </div>
 
         {footerCoopText && (
-          <div className="mt-auto flex items-center gap-1.5 border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
-            <StoreIcon className="size-3.5 shrink-0" />
-            <span className="truncate">{footerCoopText}</span>
+          <div className="mt-auto border-t border-border/70 pt-2 text-xs text-muted-foreground">
+            <span className="block truncate">{footerCoopText}</span>
           </div>
         )}
       </div>
-    </motion.li >
+    </motion.li>
   )
 }

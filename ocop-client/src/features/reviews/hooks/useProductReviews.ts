@@ -1,51 +1,114 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
-import type { ProductReviewItem, ReviewSortOption } from '../types/review.types'
+import { getApiErrorMessage } from '@/utils/apiError'
+
+import { getProductReviews } from '../api/reviewsApi'
+import type {
+  ProductReview,
+  ProductReviewSummary,
+  ReviewSortOption,
+} from '../types/review.types'
+
+const EMPTY_SUMMARY: ProductReviewSummary = {
+  averageRating: 0,
+  totalReviews: 0,
+  fiveStarCount: 0,
+  fiveStarRate: 0,
+}
 
 interface UseProductReviewsParams {
-  reviews: ProductReviewItem[]
+  productId: string
   pageSize: number
 }
 
-// Quản lý sắp xếp và phân trang cho danh sách đánh giá sản phẩm
+interface ReviewsFetchState {
+  requestKey: string
+  items: ProductReview[]
+  total: number
+  summary: ProductReviewSummary
+  error: string | null
+}
+
+// Hook tải danh sách đánh giá công khai của sản phẩm từ API thật kèm sắp xếp và tải thêm theo trang
 export function useProductReviews({
-  reviews,
+  productId,
   pageSize,
 }: UseProductReviewsParams) {
   const [sort, setSort] = useState<ReviewSortOption>('newest')
-  const [shown, setShown] = useState(pageSize)
+  const [page, setPage] = useState(1)
+  const [reloadKey, setReloadKey] = useState(0)
 
-  const averageRating = useMemo(() => {
-    if (reviews.length === 0) return 0
-    return reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length
-  }, [reviews])
+  const currentKey = `${productId}:${sort}:${page}:${pageSize}:${reloadKey}`
+  const [state, setState] = useState<ReviewsFetchState>({
+    requestKey: '',
+    items: [],
+    total: 0,
+    summary: EMPTY_SUMMARY,
+    error: null,
+  })
 
-  const sortedReviews = useMemo(() => {
-    return [...reviews].sort((a, b) => {
-      if (sort === 'high') return b.rating - a.rating || b.order - a.order
-      if (sort === 'low') return a.rating - b.rating || b.order - a.order
-      return b.order - a.order
-    })
-  }, [reviews, sort])
+  useEffect(() => {
+    const controller = new AbortController()
+    const isFirstPage = page === 1
 
-  const visibleReviews = sortedReviews.slice(0, shown)
-  const remainingCount = Math.max(0, sortedReviews.length - shown)
+    void getProductReviews(
+      productId,
+      { sort, page, limit: pageSize },
+      controller.signal,
+    )
+      .then((res) => {
+        if (controller.signal.aborted) return
+        setState((prev) => ({
+          requestKey: currentKey,
+          items: isFirstPage ? res.items : [...prev.items, ...res.items],
+          total: res.total,
+          summary: res.summary,
+          error: null,
+        }))
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return
+        setState((prev) => ({
+          ...prev,
+          requestKey: currentKey,
+          error: getApiErrorMessage(err, 'Không thể tải danh sách đánh giá'),
+        }))
+      })
 
-  const changeSort = (next: ReviewSortOption) => {
+    return () => {
+      controller.abort()
+    }
+  }, [productId, sort, page, pageSize, currentKey])
+
+  const changeSort = useCallback((next: ReviewSortOption) => {
     setSort(next)
-    setShown(pageSize)
-  }
+    setPage(1)
+  }, [])
 
-  const loadMore = () => setShown((prev) => prev + pageSize)
+  const loadMore = useCallback(() => {
+    setPage((prev) => prev + 1)
+  }, [])
+
+  const retry = useCallback(() => {
+    setReloadKey((prev) => prev + 1)
+  }, [])
+
+  const isPending = state.requestKey !== currentKey
+  const isLoading = isPending && page === 1
+  const isLoadingMore = isPending && page > 1
+  const remainingCount = Math.max(0, state.total - state.items.length)
 
   return {
     sort,
-    shown,
-    averageRating,
-    sortedReviews,
-    visibleReviews,
+    items: state.items,
+    total: state.total,
+    summary: state.summary,
+    isLoading,
+    isLoadingMore,
+    error: state.error,
     remainingCount,
     changeSort,
     loadMore,
+    retry,
   }
 }

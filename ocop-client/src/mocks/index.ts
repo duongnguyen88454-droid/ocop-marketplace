@@ -6,7 +6,6 @@ export { MOCK_HOME_HERO_SLIDES } from './homeHeroSlides.mock'
 export { MOCK_HOME_PRODUCT_TABS } from './homeProducts.mock'
 export { MOCK_HOME_QUICK_LINKS } from './homeQuickLinks.mock'
 export { getMockProductDetail } from './productDetail.mock'
-export { MOCK_PRODUCT_REVIEWS } from './productReviews.mock'
 export {
   getMockCooperativeBestSellers,
   getMockCooperativeProducts,

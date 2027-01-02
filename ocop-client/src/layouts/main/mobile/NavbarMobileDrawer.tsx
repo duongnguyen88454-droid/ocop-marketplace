@@ -12,6 +12,9 @@ import { Link } from 'react-router'
 import { Drawer } from '@/components/ui/drawer'
 import { BRAND } from '@/config/brand'
 import { type User } from '@/features/auth'
+import { cn } from '@/lib/utils'
+
+import { useBuyerNavCounts } from '../useBuyerNavCounts'
 
 interface NavbarMobileDrawerProps {
   open: boolean
@@ -24,7 +27,7 @@ export function NavbarMobileDrawer({
   open,
   onOpenChange,
 }: NavbarMobileDrawerProps) {
-
+  const { cartItemCount, orderCount } = useBuyerNavCounts(open)
   const closeDrawer = () => onOpenChange(false)
 
   const drawerTitle = (
@@ -79,10 +82,22 @@ export function NavbarMobileDrawer({
         <Link
           to="/orders"
           onClick={closeDrawer}
-          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+          className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         >
-          <PackageIcon className="size-4 text-primary" />
-          <span>Đơn hàng</span>
+          <span className="flex items-center gap-3">
+            <PackageIcon className="size-4 text-primary" />
+            <span>Đơn hàng</span>
+          </span>
+          <span
+            className={cn(
+              'inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1.5 text-[11px] font-semibold tabular-nums',
+              orderCount > 0
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            {orderCount > 99 ? '99+' : orderCount}
+          </span>
         </Link>
 
         <Link
@@ -97,10 +112,22 @@ export function NavbarMobileDrawer({
         <Link
           to="/cart"
           onClick={closeDrawer}
-          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+          className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         >
-          <ShoppingCartIcon className="size-4 text-primary" />
-          <span>Giỏ hàng</span>
+          <span className="flex items-center gap-3">
+            <ShoppingCartIcon className="size-4 text-primary" />
+            <span>Giỏ hàng</span>
+          </span>
+          <span
+            className={cn(
+              'inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1.5 text-[11px] font-semibold tabular-nums',
+              cartItemCount > 0
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            {cartItemCount > 99 ? '99+' : cartItemCount}
+          </span>
         </Link>
       </nav>
     </Drawer>

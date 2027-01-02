@@ -1,7 +1,18 @@
-import type { ChannelBreakdownItem, FunnelStepItem } from './adminDashboard.types'
+import type {
+  ChannelBreakdownItem,
+  FunnelStepItem,
+  OcopStarFilter,
+} from './adminDashboard.types'
 type VietnamRegion = 'NORTH' | 'CENTRAL' | 'SOUTH'
 export type AnalyticsGranularity = 'day' | 'week'
-export type SellerFilters = { from: string; to: string; productId?: string; channel?: string }
+export type SellerFilters = {
+  from: string
+  to: string
+  productId?: string
+  channel?: string
+  isPerishable?: boolean
+  ocopStar?: OcopStarFilter
+}
 export type SellerReports = {
   overview: HtxAnalyticsOverviewResponse
   'time-series': HtxAnalyticsTimeSeriesResponse

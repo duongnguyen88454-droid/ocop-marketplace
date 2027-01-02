@@ -97,7 +97,7 @@ export function HomeHeroBento({
       <div className={showSideColumn ? 'lg:col-span-8' : 'lg:col-span-12'}>
         <HeroSliderCarousel
           items={sliderItems}
-          className="!h-[340px] rounded-2xl border-0 shadow-xs xl:!h-[400px]"
+          className="!h-[340px] rounded-lg border-0 shadow-xs xl:!h-[400px]"
         />
       </div>
 
@@ -112,8 +112,8 @@ export function HomeHeroBento({
         >
           {isLoadingSpotlights ? (
             <>
-              <Skeleton className="h-40 rounded-2xl lg:h-full" />
-              <Skeleton className="h-40 rounded-2xl lg:h-full" />
+              <Skeleton className="h-40 rounded-lg lg:h-full" />
+              <Skeleton className="h-40 rounded-lg lg:h-full" />
             </>
           ) : (
             spotlightCards

@@ -106,11 +106,14 @@ export function AdminCollectionBasicFields({
           <FieldLabel htmlFor="col-slug">Đường dẫn</FieldLabel>
           <Input
             id="col-slug"
+            maxLength={160}
+            aria-invalid={Boolean(errors.slug)}
             value={values.slug}
             disabled={isEditMode}
             onChange={(e) => onChange('slug', e.target.value)}
             placeholder="tu-dong-tao-tu-ten"
           />
+          {errors.slug && <FieldError>{errors.slug}</FieldError>}
         </Field>
       </div>
 
@@ -120,10 +123,13 @@ export function AdminCollectionBasicFields({
           <Textarea
             id="col-description"
             rows={3}
+            maxLength={2000}
+            aria-invalid={Boolean(errors.description)}
             value={values.description}
             onChange={(e) => onChange('description', e.target.value)}
             placeholder="Mô tả ngắn hiển thị trên trang sự kiện"
           />
+          {errors.description && <FieldError>{errors.description}</FieldError>}
         </Field>
       </div>
     </div>

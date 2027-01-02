@@ -6,6 +6,7 @@ import {
   RefundReasonType,
   RefundStatus,
   Role,
+  SubOrderStatus,
 } from '../../../common/enums/index.js';
 import type { Order } from '../../orders/entities/order.entity.js';
 import type { Cooperative } from '../../users/entities/cooperative.entity.js';
@@ -102,6 +103,11 @@ describe('Chặng 4: Admin Refunds Queue (`AdminRefundsController` & Repositorie
     };
     const pendingRefund = pendingRefundBase as unknown as Refund;
 
+    const deliveredSubOrder = {
+      id: 'sub-1',
+      coopId: 'coop-1',
+      orderStatus: SubOrderStatus.DELIVERED,
+    };
     const managerOk = {
       findOne: vi
         .fn()
@@ -109,7 +115,7 @@ describe('Chặng 4: Admin Refunds Queue (`AdminRefundsController` & Repositorie
         .mockResolvedValueOnce({id:'ord-1',buyerId:'buyer-1',totalAmount:500000,orderCode:'OCOP-01'})
         .mockResolvedValueOnce(pendingRefund)
         .mockResolvedValueOnce({ id: 'payment-1', amount: 500000 })
-        .mockResolvedValueOnce({ id: 'sub-1', coopId: 'coop-1' })
+        .mockResolvedValueOnce(deliveredSubOrder)
         .mockResolvedValueOnce({
           escrowStatus: 'REFUND_PENDING',
           refundedAmount: 0,
@@ -150,6 +156,7 @@ describe('Chặng 4: Admin Refunds Queue (`AdminRefundsController` & Repositorie
     expect(completed.status).toBe(RefundStatus.COMPLETED);
     expect(completed.refundRef).toBe('VCB-REF-999');
     expect(completed.processedBy).toBe('admin-1');
+    expect(deliveredSubOrder.orderStatus).toBe(SubOrderStatus.RETURNED);
 
     // Chặn 409 khi hoàn tất lại phiếu đã COMPLETED
     const managerAlreadyDone = {

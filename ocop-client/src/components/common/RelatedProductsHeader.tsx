@@ -1,6 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { cn } from '@/lib/utils'
 import type { RelatedProductTab } from '@/types'
 
 interface RelatedProductsHeaderProps {
@@ -17,21 +18,52 @@ interface RelatedProductsHeaderProps {
   onScrollNext: () => void
 }
 
-// Phần đầu khối sản phẩm: tiêu đề, link Xem thêm và nút điều hướng trái/phải
+// Phần đầu khối sản phẩm: tiêu đề, tab gạch chân sắc nét (không dùng pill) và nút điều hướng
 export function RelatedProductsHeader({
   uid,
   title,
   tabs,
+  activeTabId,
   atStart,
   atEnd,
   viewMoreTo,
   viewMoreLabel = 'Xem thêm',
+  onSelectTab,
   onScrollPrev,
   onScrollNext,
 }: RelatedProductsHeaderProps) {
+  const tabButtons =
+    tabs.length > 1
+      ? tabs.map((tab) => {
+          const isActive = tab.id === activeTabId
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onSelectTab(tab.id)}
+              className={cn(
+                'relative cursor-pointer pb-2 text-sm transition-colors',
+                isActive
+                  ? 'font-semibold text-primary'
+                  : 'font-medium text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {tab.label}
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 h-0.5 bg-primary"
+                />
+              )}
+            </button>
+          )
+        })
+      : null
 
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-3">
       <div>
         <h2
           id={`${uid}-title`}
@@ -40,12 +72,13 @@ export function RelatedProductsHeader({
           {title}
         </h2>
 
-        {tabs.length > 1 && (
+        {tabButtons && (
           <div
             role="tablist"
             aria-label="Nhóm sản phẩm"
-            className="mt-3 flex flex-wrap gap-1"
+            className="mt-3 flex flex-wrap gap-5"
           >
+            {tabButtons}
           </div>
         )}
       </div>
@@ -54,19 +87,19 @@ export function RelatedProductsHeader({
         {viewMoreTo && (
           <Link
             to={viewMoreTo}
-            className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hover:underline"
+            className="text-sm font-medium text-primary transition-colors hover:text-primary-hover hover:underline"
           >
-            <span>{viewMoreLabel}</span>
+            {viewMoreLabel}
           </Link>
         )}
 
-        <div className="hidden items-center gap-2 @[560px]:flex">
+        <div className="hidden items-center gap-1.5 @[560px]:flex">
           <button
             type="button"
             onClick={onScrollPrev}
             disabled={atStart}
             aria-label="Sản phẩm trước"
-            className="grid size-9 cursor-pointer place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary disabled:cursor-default disabled:opacity-35"
+            className="grid size-8 cursor-pointer place-items-center rounded-md border border-border bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary disabled:cursor-default disabled:opacity-35"
           >
             <ChevronLeftIcon className="size-4" />
           </button>
@@ -76,7 +109,7 @@ export function RelatedProductsHeader({
             onClick={onScrollNext}
             disabled={atEnd}
             aria-label="Sản phẩm tiếp theo"
-            className="grid size-9 cursor-pointer place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary disabled:cursor-default disabled:opacity-35"
+            className="grid size-8 cursor-pointer place-items-center rounded-md border border-border bg-card text-foreground transition-colors hover:border-primary/40 hover:text-primary disabled:cursor-default disabled:opacity-35"
           >
             <ChevronRightIcon className="size-4" />
           </button>
@@ -85,4 +118,3 @@ export function RelatedProductsHeader({
     </div>
   )
 }
-

@@ -1,4 +1,5 @@
 import type {
+  DisputeStatus,
   OrderPaymentStatus,
   ShippingMethod,
   SubOrderStatus,
@@ -39,6 +40,8 @@ export interface SubOrderResponse {
   confirmDeadlineAt?: Date | null;
   shipDeadlineAt?: Date | null;
   buyerConfirmedAt: Date | null;
+  reviewedProductIds: string[];
+  disputeStatus: DisputeStatus | null;
   createdAt: Date;
   items: SubOrderItemResponse[];
 }

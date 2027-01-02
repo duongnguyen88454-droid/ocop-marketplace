@@ -5,6 +5,7 @@ import type {
   OcopStarRating,
   WholesaleTierItem,
 } from '../../../types/product.types'
+import { validateFullProductForm } from '../../../utils/validateProductForm'
 
 // Quản lý state và validate cho form đăng sản phẩm OCOP mới
 export function useCreateProductForm(
@@ -25,26 +26,16 @@ export function useCreateProductForm(
   const [certFileUrl, setCertFileUrl] = useState('')
   const [formError, setFormError] = useState('')
 
-  // Kiểm tra dữ liệu tối thiểu và gửi payload tạo sản phẩm
+  // Kiểm tra đầy đủ dữ liệu sản phẩm, bậc giá sỉ và chứng nhận OCOP trước khi tạo
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const parsedWeight = Number(weightKg)
-    if (
-      !name.trim() ||
-      !description.trim() ||
-      Number.isNaN(parsedWeight) ||
-      parsedWeight <= 0 ||
-      images.length === 0 ||
-      tiers.length === 0 ||
-      !decisionNumber.trim() ||
-      !issueDate ||
-      !expiryDate ||
-      !certFileUrl
-    ) {
-      setFormError(
-        'Vui lòng điền đầy đủ thông tin sản phẩm, tải ít nhất 1 ảnh, bảng giá sỉ và chứng nhận OCOP.',
-      )
+    const validationError = validateFullProductForm(
+      { name, description, weightKg, images, tiers },
+      { decisionNumber, issueDate, expiryDate, certFileUrl },
+    )
+    if (validationError) {
+      setFormError(validationError)
       return
     }
 
@@ -54,14 +45,14 @@ export function useCreateProductForm(
       description: description.trim(),
       images,
       isPerishable,
-      weightKg: parsedWeight,
-      tiers,
+      weightKg: Number(weightKg),
+      tiers: [...tiers].sort((a, b) => a.minQuantity - b.minQuantity),
       certificate: {
         starRating,
         decisionNumber: decisionNumber.trim(),
         issueDate,
         expiryDate,
-        certFileUrl,
+        certFileUrl: certFileUrl.trim(),
       },
     })
   }

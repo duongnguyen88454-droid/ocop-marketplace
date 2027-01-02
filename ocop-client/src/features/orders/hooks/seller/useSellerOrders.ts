@@ -88,9 +88,7 @@ export function useSellerOrders() {
   const handleKeywordChange = (keyword: string) =>
     setFilter((prev) => ({ ...prev, keyword }))
 
-  const handleStatusChange = (
-    status: Exclude<SubOrderStatus, 'RETURNED'> | 'ALL',
-  ) => {
+  const handleStatusChange = (status: SubOrderStatus | 'ALL') => {
     const next = { ...filter, status }
     setFilter(next)
     setAppliedFilter(next)

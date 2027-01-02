@@ -6,11 +6,13 @@ import { CartItem } from '../cart/entities/cart-item.entity.js';
 import { Cart } from '../cart/entities/cart.entity.js';
 import { OcopCertificate } from '../certificates/entities/ocop-certificate.entity.js';
 import { CooperativesModule } from '../cooperatives/cooperatives.module.js';
+import { Dispute } from '../disputes/entities/dispute.entity.js';
 import { Refund } from '../payments/entities/refund.entity.js';
 import { SplitLedger } from '../payments/entities/split-ledger.entity.js';
 import { WalletTransaction } from '../payments/entities/wallet-transaction.entity.js';
 import { Product } from '../products/entities/product.entity.js';
 import { WholesaleTier } from '../products/entities/wholesale-tier.entity.js';
+import { Review } from '../reviews/entities/review.entity.js';
 import { BuyerBusiness } from '../users/entities/buyer-business.entity.js';
 import { Cooperative } from '../users/entities/cooperative.entity.js';
 import { UsersModule } from '../users/users.module.js';
@@ -59,6 +61,8 @@ import { ShipHtxSubOrderUseCase } from './use-cases/ship-htx-sub-order.use-case.
       SplitLedger,
       WalletTransaction,
       Refund,
+      Review,
+      Dispute,
     ]),
     AuthModule,
     UsersModule,

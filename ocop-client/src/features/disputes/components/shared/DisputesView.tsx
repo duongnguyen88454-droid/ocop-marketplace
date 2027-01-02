@@ -11,34 +11,12 @@ import { DisputeFilterBar } from './DisputeFilterBar'
 import { DisputeStatsBar } from './DisputeStatsBar'
 import { DisputeTable } from './DisputeTable'
 
-const HEADER_COPY: Record<
-  DisputeRoleView,
-  { title: string; description: string }
-> = {
-  ADMIN: {
-    title: 'Phân xử khiếu nại (ODR)',
-    description:
-      'Tiếp nhận hồ sơ, kiểm tra minh chứng sản phẩm cùng ảnh trao đổi và ra phán quyết giải ngân hoặc hoàn tiền.',
-  },
-  SELLER: {
-    title: 'Khiếu nại đơn hàng (ODR)',
-    description:
-      'Theo dõi các hồ sơ khiếu nại thuộc gian hàng HTX, trạng thái đóng băng ký quỹ và kết quả phân xử từ sàn.',
-  },
-  BUYER: {
-    title: 'Khiếu nại của tôi',
-    description:
-      'Theo dõi tiến độ xem xét hồ sơ khiếu nại, kết quả phân xử và trạng thái hoàn tiền cho các đơn hàng.',
-  },
-}
-
 // Màn hình danh sách & chi tiết khiếu nại ODR dùng chung cho Admin, Seller HTX và Buyer
 export function DisputesView({ role }: { role: DisputeRoleView }) {
   const { list, stats, filter, page, limit, setPage, changeFilter, refresh } =
     useDisputesList()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const isBuyer = role === 'BUYER'
-  const header = HEADER_COPY[role]
 
   return (
     <div
@@ -55,15 +33,18 @@ export function DisputesView({ role }: { role: DisputeRoleView }) {
             : 'rounded-none border-0 shadow-none',
         )}
       >
-        <CardContent className="flex flex-1 flex-col gap-4 px-5 py-5">
-          <header>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              {header.title}
-            </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {header.description}
-            </p>
-          </header>
+        <CardContent className="flex flex-1 flex-col gap-4 px-5 py-4">
+          {isBuyer && (
+            <header>
+              <h1 className="text-xl font-bold tracking-tight text-foreground">
+                Khiếu nại của tôi
+              </h1>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                Theo dõi tiến độ xem xét hồ sơ khiếu nại, kết quả phân xử và
+                trạng thái hoàn tiền cho các đơn hàng.
+              </p>
+            </header>
+          )}
 
           {stats.data ? (
             <DisputeStatsBar stats={stats.data} />

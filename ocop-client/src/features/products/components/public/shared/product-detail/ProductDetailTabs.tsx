@@ -22,6 +22,8 @@ const TAB_ITEMS: { id: DetailTabKey; label: string }[] = [
 ]
 
 interface ProductDetailTabsProps {
+  productId: string
+  productName: string
   description: string
   specs: ProductDetailSpec[]
   certificate: PublicProductCertificate
@@ -29,6 +31,8 @@ interface ProductDetailTabsProps {
 
 // Khu vực 4 tab chi tiết sản phẩm (Mô tả, Thông số, Chứng nhận OCOP, Đánh giá)
 export function ProductDetailTabs({
+  productId,
+  productName,
   description,
   specs,
   certificate,
@@ -73,7 +77,7 @@ export function ProductDetailTabs({
     ) : activeTab === 'certificate' ? (
       <ProductCertificateTab certificate={certificate} />
     ) : (
-      <ProductReviewsSection />
+      <ProductReviewsSection productId={productId} productName={productName} />
     )
 
   return (

@@ -14,6 +14,7 @@ import type {
   CheckoutReceiverForm,
   CheckoutRouteState,
 } from '../types/cart.types'
+import { validateCheckoutReceiverForm } from '../utils/validateCheckoutForm'
 import { useCheckoutQuote } from './useCheckoutQuote'
 
 export const checkoutStepper = defineStepper(
@@ -51,11 +52,13 @@ export function useCheckoutFlow() {
   const { quote, isLoadingQuote, quoteError } = useCheckoutQuote(routeState)
 
   const goToPayment = () => {
-    if (
-      !receiverForm.receiverName.trim() ||
-      !receiverForm.receiverPhone.trim()
-    ) {
-      toast.error('Vui lòng nhập đầy đủ tên và số điện thoại người nhận')
+    const errors = validateCheckoutReceiverForm(
+      receiverForm,
+      quote?.shippingAddress ?? '',
+    )
+    const firstError = Object.values(errors).find(Boolean)
+    if (firstError) {
+      toast.error(firstError)
       return
     }
     void stepper.next()

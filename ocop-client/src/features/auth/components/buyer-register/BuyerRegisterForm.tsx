@@ -127,7 +127,7 @@ export const BuyerRegisterForm = ({ className, ...props }: React.ComponentProps<
                 className="mt-0.5 size-4 accent-primary"
               />
               <span className="leading-snug">
-                Nhận email giới thiệu đặc sản OCOP theo mùa vụ và các bộ sưu tập
+                Nhận email giới thiệu đặc sản theo mùa vụ và các bộ sưu tập
                 mới trên sàn
               </span>
             </label>

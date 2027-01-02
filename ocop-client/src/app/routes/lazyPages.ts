@@ -61,11 +61,6 @@ export const PublicCollectionPage = lazy(() =>
     default: m.PublicCollectionPage,
   })),
 )
-export const ArticlesPage = lazy(() =>
-  import('@/pages/common/ArticlesPage').then((m) => ({
-    default: m.ArticlesPage,
-  })),
-)
 export const BatchTracePage = lazy(() =>
   import('@/features/products/pages/BatchTracePage').then((m) => ({
     default: m.BatchTracePage,
@@ -102,9 +97,6 @@ export const SellerApplicationPage = lazy(() =>
   import('@/features/producers/pages/SellerApplicationPage').then((m) => ({
     default: m.SellerApplicationPage,
   })),
-)
-export const SellerPage = lazy(() =>
-  import('@/pages/seller/SellerPage').then((m) => ({ default: m.SellerPage })),
 )
 export const SellerDashboardPage = lazy(() =>
   import('@/features/analytics/pages/SellerDashboardPage').then((m) => ({
@@ -175,9 +167,6 @@ export const AdminLayout = lazy(() =>
     default: m.AdminLayout,
   })),
 )
-export const AdminPage = lazy(() =>
-  import('@/pages/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
-)
 export const AdminDashboardPage = lazy(() =>
   import('@/features/analytics/pages/AdminDashboardPage').then((m) => ({
     default: m.AdminDashboardPage,
@@ -216,11 +205,6 @@ export const AdminPayoutBatchesPage = lazy(() =>
 export const AdminPayoutBatchDetailPage = lazy(() =>
   import('@/features/wallet/pages/AdminPayoutBatchDetailPage').then((m) => ({
     default: m.AdminPayoutBatchDetailPage,
-  })),
-)
-export const AdminShippingRoutesPage = lazy(() =>
-  import('@/pages/admin/AdminShippingRoutesPage').then((m) => ({
-    default: m.AdminShippingRoutesPage,
   })),
 )
 export const AdminStoriesPage = lazy(() =>

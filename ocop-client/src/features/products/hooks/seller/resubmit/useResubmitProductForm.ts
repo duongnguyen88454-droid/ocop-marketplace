@@ -6,6 +6,7 @@ import type {
   ResubmitHtxProductPayload,
   WholesaleTierItem,
 } from '../../../types/product.types'
+import { validateFullProductForm } from '../../../utils/validateProductForm'
 
 // Quản lý state và validate cho form nộp lại trọn gói sản phẩm (tự điền sẵn dữ liệu cũ)
 export function useResubmitProductForm(
@@ -48,22 +49,12 @@ export function useResubmitProductForm(
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const parsedWeight = Number(weightKg)
-    if (
-      !name.trim() ||
-      !description.trim() ||
-      Number.isNaN(parsedWeight) ||
-      parsedWeight <= 0 ||
-      images.length === 0 ||
-      tiers.length === 0 ||
-      !decisionNumber.trim() ||
-      !issueDate ||
-      !expiryDate ||
-      !certFileUrl
-    ) {
-      setFormError(
-        'Vui lòng điền đầy đủ thông tin sản phẩm, ảnh sản phẩm, bảng giá sỉ và chứng nhận OCOP.',
-      )
+    const validationError = validateFullProductForm(
+      { name, description, weightKg, images, tiers },
+      { decisionNumber, issueDate, expiryDate, certFileUrl },
+    )
+    if (validationError) {
+      setFormError(validationError)
       return
     }
 
@@ -73,14 +64,14 @@ export function useResubmitProductForm(
       description: description.trim(),
       images,
       isPerishable,
-      weightKg: parsedWeight,
-      tiers,
+      weightKg: Number(weightKg),
+      tiers: [...tiers].sort((a, b) => a.minQuantity - b.minQuantity),
       certificate: {
         starRating,
         decisionNumber: decisionNumber.trim(),
         issueDate,
         expiryDate,
-        certFileUrl,
+        certFileUrl: certFileUrl.trim(),
       },
     })
   }

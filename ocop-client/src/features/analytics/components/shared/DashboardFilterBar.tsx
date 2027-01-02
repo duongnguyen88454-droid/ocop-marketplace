@@ -70,10 +70,12 @@ export function DashboardFilterBar({
   filters,
   set,
   children,
+  extraRow,
 }: {
   filters: { from: string; to: string; channel?: string }
   set: (v: { from: string; to: string; channel?: string }) => void
   children: ReactNode
+  extraRow?: ReactNode
 }) {
   const { from, to, channel } = filters
   const options =
@@ -81,50 +83,53 @@ export function DashboardFilterBar({
       ? [...channels, { value: channel, label: channel }]
       : channels
   return (
-    <div className="grid min-w-0 grid-cols-1 items-end gap-2.5 @min-[21rem]:grid-cols-2 @min-[51rem]:grid-cols-[10rem_10rem_minmax(0,1fr)_11rem_auto]">
-      <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-        Từ ngày
-        <Input
-          type="date"
-          className="h-10 min-w-0 bg-background"
-          value={from}
-          max={to}
-          onChange={(e) => {
-            if (e.target.value && e.target.validity.valid) set({ ...filters, from: e.target.value })
-          }}
-        />
-      </label>
-      <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-        Đến ngày
-        <Input
-          type="date"
-          className="h-10 min-w-0 bg-background"
-          value={to}
-          min={from}
-          onChange={(e) => {
-            if (e.target.value && e.target.validity.valid) set({ ...filters, to: e.target.value })
-          }}
-        />
-      </label>
-      {children}
-      <div className="grid min-w-0 gap-1.5 text-xs font-medium">
-        Kênh tiếp cận
-        <DashboardSelect
-          label="Kênh tiếp cận"
-          value={channel}
-          options={options}
-          onSelect={(channel) => set({ ...filters, channel })}
-        />
+    <div className="space-y-2.5">
+      <div className="grid min-w-0 grid-cols-1 items-end gap-2.5 @min-[21rem]:grid-cols-2 @min-[51rem]:grid-cols-[10rem_10rem_minmax(0,1fr)_11rem_auto]">
+        <label className="grid min-w-0 gap-1.5 text-xs font-medium">
+          Từ ngày
+          <Input
+            type="date"
+            className="h-10 min-w-0 bg-background"
+            value={from}
+            max={to}
+            onChange={(e) => {
+              if (e.target.value && e.target.validity.valid) set({ ...filters, from: e.target.value })
+            }}
+          />
+        </label>
+        <label className="grid min-w-0 gap-1.5 text-xs font-medium">
+          Đến ngày
+          <Input
+            type="date"
+            className="h-10 min-w-0 bg-background"
+            value={to}
+            min={from}
+            onChange={(e) => {
+              if (e.target.value && e.target.validity.valid) set({ ...filters, to: e.target.value })
+            }}
+          />
+        </label>
+        {children}
+        <div className="grid min-w-0 gap-1.5 text-xs font-medium">
+          Kênh tiếp cận
+          <DashboardSelect
+            label="Kênh tiếp cận"
+            value={channel}
+            options={options}
+            onSelect={(channel) => set({ ...filters, channel })}
+          />
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-10 gap-1.5"
+          onClick={() => set(initialFilters())}
+        >
+          <RotateCcwIcon className="size-3.5" />
+          Xóa lọc
+        </Button>
       </div>
-      <Button
-        size="sm"
-        variant="outline"
-        className="h-10 gap-1.5"
-        onClick={() => set(initialFilters())}
-      >
-        <RotateCcwIcon className="size-3.5" />
-        Xóa lọc
-      </Button>
+      {extraRow}
     </div>
   )
 }

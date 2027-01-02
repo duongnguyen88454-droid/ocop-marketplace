@@ -2,19 +2,17 @@ import { ShieldCheckIcon } from 'lucide-react'
 
 interface ReviewAuthorColumnProps {
   author: string
-  location: string
-  verified: boolean
+  verified?: boolean
 }
 
 function getAuthorInitial(author: string): string {
   return author.trim()[0]?.toUpperCase() ?? 'K'
 }
 
-// Cột thông tin người đánh giá (avatar chữ cái đầu, tên đối tác, khu vực, huy hiệu đã mua)
+// Cột thông tin người đánh giá (avatar chữ cái đầu, tên đối tác, huy hiệu đã mua)
 export function ReviewAuthorColumn({
   author,
-  location,
-  verified,
+  verified = true,
 }: ReviewAuthorColumnProps) {
   return (
     <div className="flex min-w-0 items-start gap-3">
@@ -32,9 +30,6 @@ export function ReviewAuthorColumn({
         >
           {author}
         </p>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {location}
-        </p>
         {verified && (
           <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-primary">
             <ShieldCheckIcon className="size-3.5 shrink-0" />
@@ -45,4 +40,3 @@ export function ReviewAuthorColumn({
     </div>
   )
 }
-

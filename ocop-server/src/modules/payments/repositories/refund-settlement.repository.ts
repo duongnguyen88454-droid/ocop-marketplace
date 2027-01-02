@@ -6,6 +6,7 @@ import {
   PaymentAttemptStatus,
   RefundReasonType,
   RefundStatus,
+  SubOrderStatus,
 } from '../../../common/enums/index.js';
 import { SubOrder } from '../../orders/entities/sub-order.entity.js';
 import { Order } from '../../orders/entities/order.entity.js';
@@ -157,10 +158,14 @@ export async function settleRefund(
         code: 'REFUND_LEDGER_MISMATCH',
         message: 'Sổ ký quỹ không khớp với phiếu chờ hoàn.',
       });
-    // Bước 3: Chỉ ghi nhận tiền đã hoàn tại đây, không trừ ví lần thứ hai.
+    // Bước 3: Ghi nhận tiền đã hoàn, đồng thời chuyển trạng thái đơn con đã giao sang RETURNED (Đã hoàn tiền)
     ledger.escrowStatus = EscrowStatus.REFUNDED;
     ledger.refundedAmount = refund.amount;
     await manager.save(SplitLedger, ledger);
+    if (subOrder.orderStatus === SubOrderStatus.DELIVERED) {
+      subOrder.orderStatus = SubOrderStatus.RETURNED;
+      await manager.save(SubOrder, subOrder);
+    }
     order.paymentStatus =
       completed + refund.amount === payment.amount
         ? OrderPaymentStatus.REFUNDED

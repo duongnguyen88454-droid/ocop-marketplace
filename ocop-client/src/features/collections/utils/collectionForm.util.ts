@@ -1,3 +1,5 @@
+import { isValidSlug } from '@/utils/validation'
+
 import type {
   AdminCollectionFormErrors,
   AdminCollectionFormValues,
@@ -85,9 +87,17 @@ export function validateCollectionFormValues(
 
   if (values.title.trim().length < 3) {
     errors.title = 'Tối thiểu 3 ký tự'
+  } else if (values.title.trim().length > 160) {
+    errors.title = 'Tối đa 160 ký tự'
   }
   if (!values.seasonTag.trim()) {
     errors.seasonTag = 'Vui lòng nhập nhãn dịp lễ'
+  }
+  if (values.slug.trim() && !isValidSlug(values.slug)) {
+    errors.slug = 'Chỉ gồm chữ thường không dấu, số và dấu gạch ngang'
+  }
+  if (values.description.trim().length > 2000) {
+    errors.description = 'Mô tả tối đa 2.000 ký tự'
   }
 
   const regStart = new Date(values.registrationStart)

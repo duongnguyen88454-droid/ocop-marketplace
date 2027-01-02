@@ -2,9 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { type EntityManager, Repository } from 'typeorm';
 import {
+  type DisputeStatus,
   OrderPaymentStatus,
   SubOrderStatus,
 } from '../../../common/enums/index.js';
+import { Dispute } from '../../disputes/entities/dispute.entity.js';
+import { Review } from '../../reviews/entities/review.entity.js';
 import { Order } from '../entities/order.entity.js';
 import { SubOrder } from '../entities/sub-order.entity.js';
 
@@ -45,6 +48,10 @@ export class OrdersQueryRepository {
     private readonly orderRepo: Repository<Order>,
     @InjectRepository(SubOrder)
     private readonly subOrderRepo: Repository<SubOrder>,
+    @InjectRepository(Review)
+    private readonly reviewRepo: Repository<Review>,
+    @InjectRepository(Dispute)
+    private readonly disputeRepo: Repository<Dispute>,
   ) {}
 
   /**
@@ -251,5 +258,59 @@ export class OrdersQueryRepository {
       .where('subOrder.id = :subOrderId', { subOrderId })
       .orderBy('item.createdAt', 'ASC')
       .getOne();
+  }
+
+  /**
+   * Tra cứu danh sách `productId` đã được Buyer đánh giá cho từng `subOrderId`
+   * để FE hiển thị chính xác nút "Đánh giá sản phẩm" hay "Đã đánh giá" (mỗi đơn con chỉ đánh giá 1 lần/SP).
+   */
+  async findReviewedProductIdsBySubOrderIds(
+    subOrderIds: string[],
+  ): Promise<Map<string, string[]>> {
+    const result = new Map<string, string[]>();
+    if (subOrderIds.length === 0) {
+      return result;
+    }
+
+    const rows = await this.reviewRepo
+      .createQueryBuilder('rev')
+      .select('rev.subOrderId', 'subOrderId')
+      .addSelect('rev.productId', 'productId')
+      .where('rev.subOrderId IN (:...subOrderIds)', { subOrderIds })
+      .getRawMany<{ subOrderId: string; productId: string }>();
+
+    for (const row of rows) {
+      const existing = result.get(row.subOrderId) ?? [];
+      existing.push(row.productId);
+      result.set(row.subOrderId, existing);
+    }
+
+    return result;
+  }
+
+  /**
+   * Tra cứu trạng thái khiếu nại ODR mới nhất (nếu có) theo từng `subOrderId`
+   * để FE ẩn các nút xác nhận nhận hàng / đánh giá khi đơn con đã gửi khiếu nại.
+   */
+  async findDisputeStatusBySubOrderIds(
+    subOrderIds: string[],
+  ): Promise<Map<string, DisputeStatus>> {
+    const result = new Map<string, DisputeStatus>();
+    if (subOrderIds.length === 0) {
+      return result;
+    }
+
+    const rows = await this.disputeRepo
+      .createQueryBuilder('disp')
+      .select('disp.subOrderId', 'subOrderId')
+      .addSelect('disp.status', 'status')
+      .where('disp.subOrderId IN (:...subOrderIds)', { subOrderIds })
+      .getRawMany<{ subOrderId: string; status: DisputeStatus }>();
+
+    for (const row of rows) {
+      result.set(row.subOrderId, row.status);
+    }
+
+    return result;
   }
 }

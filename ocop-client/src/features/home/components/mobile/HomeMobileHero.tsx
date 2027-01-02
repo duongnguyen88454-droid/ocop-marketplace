@@ -15,7 +15,7 @@ export function HomeMobileHero({ liveCollections }: HomeMobileHeroProps) {
     <section aria-label="Banner nổi bật OCOP">
       <HeroSliderCarousel
         items={sliderItems}
-        className="!h-[195px] rounded-2xl border-0 shadow-xs [&>button]:hidden"
+        className="!h-[195px] rounded-lg border border-border [&>button]:hidden"
       />
     </section>
   )

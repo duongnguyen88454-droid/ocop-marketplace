@@ -11,6 +11,8 @@ import {
   SubOrderStatus,
 } from '../../../common/enums/index.js';
 import { CooperativesQueryRepository } from '../../cooperatives/repositories/cooperatives-query.repository.js';
+import { Dispute } from '../../disputes/entities/dispute.entity.js';
+import { Review } from '../../reviews/entities/review.entity.js';
 import type { User } from '../../users/entities/user.entity.js';
 import { Order } from '../entities/order.entity.js';
 import { SubOrder } from '../entities/sub-order.entity.js';
@@ -128,6 +130,12 @@ describe('Orders Read Module (Cụm 4 Đọc: #16–#18)', () => {
       findBuyerOrders: vi.fn(),
       findOrderDetailById: vi.fn(),
       findHtxSubOrders: vi.fn(),
+      findReviewedProductIdsBySubOrderIds: vi
+        .fn()
+        .mockResolvedValue(new Map<string, string[]>()),
+      findDisputeStatusBySubOrderIds: vi
+        .fn()
+        .mockResolvedValue(new Map()),
     };
     const mockCoopsQueryRepo = {
       findByUserId: vi.fn(),
@@ -273,6 +281,8 @@ describe('Orders Read Module (Cụm 4 Đọc: #16–#18)', () => {
             },
           },
           { provide: getRepositoryToken(SubOrder), useValue: {} },
+          { provide: getRepositoryToken(Review), useValue: {} },
+          { provide: getRepositoryToken(Dispute), useValue: {} },
         ],
       }).compile();
 
@@ -314,6 +324,8 @@ describe('Orders Read Module (Cụm 4 Đọc: #16–#18)', () => {
                 .mockReturnValueOnce(detailQb),
             },
           },
+          { provide: getRepositoryToken(Review), useValue: {} },
+          { provide: getRepositoryToken(Dispute), useValue: {} },
         ],
       }).compile();
 

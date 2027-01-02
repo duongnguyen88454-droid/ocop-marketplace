@@ -5,6 +5,7 @@ import type {
   UpdateHtxProductPayload,
   WholesaleTierItem,
 } from '../../../types/product.types'
+import { validateProductBaseFields } from '../../../utils/validateProductForm'
 
 // Quản lý state và validate cho form sửa sản phẩm OCOP
 export function useEditProductForm(
@@ -28,22 +29,19 @@ export function useEditProductForm(
   )
   const [formError, setFormError] = useState('')
 
-  // Kiểm tra dữ liệu tối thiểu và gửi PATCH /htx/products/:productId
+  // Kiểm tra dữ liệu sản phẩm và bậc giá sỉ trước khi gửi PATCH /htx/products/:productId
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const parsedWeight = Number(weightKg)
-    if (
-      !name.trim() ||
-      !description.trim() ||
-      Number.isNaN(parsedWeight) ||
-      parsedWeight <= 0 ||
-      images.length === 0 ||
-      tiers.length === 0
-    ) {
-      setFormError(
-        'Vui lòng điền đầy đủ tên, mô tả, khối lượng hợp lệ, ít nhất 1 ảnh và 1 bậc giá sỉ.',
-      )
+    const validationError = validateProductBaseFields({
+      name,
+      description,
+      weightKg,
+      images,
+      tiers,
+    })
+    if (validationError) {
+      setFormError(validationError)
       return
     }
 
@@ -53,8 +51,8 @@ export function useEditProductForm(
       description: description.trim(),
       images,
       isPerishable,
-      weightKg: parsedWeight,
-      tiers,
+      weightKg: Number(weightKg),
+      tiers: [...tiers].sort((a, b) => a.minQuantity - b.minQuantity),
     })
   }
 

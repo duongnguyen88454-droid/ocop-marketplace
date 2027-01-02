@@ -23,6 +23,7 @@ import {
   createInitialCampaignValues,
   DEFAULT_CAMPAIGN_CTA_LABEL,
   validateEmailCampaignForm,
+  validateScheduledAtLocal,
 } from '../utils/emailCampaignForm.util'
 import {
   fromDatetimeLocalToIso,
@@ -195,13 +196,14 @@ export function useAdminEmailCampaignForm(
 
   const handleLaunch = useCallback(
     async (mode: 'NOW' | 'SCHEDULE') => {
-      const scheduledIso =
-        mode === 'SCHEDULE'
-          ? fromDatetimeLocalToIso(values.scheduledAtLocal)
-          : undefined
-      if (mode === 'SCHEDULE' && !scheduledIso) {
-        toast.error('Vui lòng chọn ngày giờ hẹn gửi hợp lệ.')
-        return
+      let scheduledIso: string | undefined
+      if (mode === 'SCHEDULE') {
+        const check = validateScheduledAtLocal(values.scheduledAtLocal)
+        if (check.error || !check.iso) {
+          toast.error(check.error ?? 'Vui lòng chọn ngày giờ hẹn gửi hợp lệ.')
+          return
+        }
+        scheduledIso = check.iso
       }
 
       setIsSaving(true)

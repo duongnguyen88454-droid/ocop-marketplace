@@ -1,7 +1,8 @@
 import type { AdminCollectionItem } from '@/features/collections/types/collection.types'
+import { isValidEmail } from '@/utils/validation'
 
 import type { EmailCampaignFormValues } from '../types/emailCampaign.types'
-import { toDatetimeLocalValue } from './emailCampaignMeta'
+import { fromDatetimeLocalToIso, toDatetimeLocalValue } from './emailCampaignMeta'
 
 export const DEFAULT_CAMPAIGN_CTA_LABEL = 'Khám phá Bộ sưu tập ngay'
 
@@ -52,18 +53,62 @@ export function applyCollectionToFormValues(
   }
 }
 
-// Kiểm tra các trường bắt buộc trước khi gửi API tạo/cập nhật chiến dịch
+// Kiểm tra các trường bắt buộc và giới hạn độ dài trước khi tạo/cập nhật chiến dịch email
 export function validateEmailCampaignForm(
   values: EmailCampaignFormValues,
 ): string | null {
+  const subject = values.subject.trim()
+  const headline = values.headline.trim()
+  const bodyText = values.bodyText.trim()
+  const ctaLabel = values.ctaLabel.trim()
+
   if (!values.collectionId) {
     return 'Vui lòng chọn Bộ sưu tập dịp lễ & mùa vụ.'
   }
-  if (!values.subject.trim()) return 'Vui lòng nhập tiêu đề email.'
-  if (!values.headline.trim()) return 'Vui lòng nhập tiêu đề lớn trong email.'
-  if (!values.bodyText.trim()) return 'Vui lòng nhập nội dung lời nhắn.'
+  if (!subject) return 'Vui lòng nhập tiêu đề email.'
+  if (subject.length < 3 || subject.length > 200) {
+    return 'Tiêu đề email cần từ 3 đến 200 ký tự.'
+  }
+  if (!headline) return 'Vui lòng nhập tiêu đề lớn trong email.'
+  if (headline.length < 3 || headline.length > 200) {
+    return 'Tiêu đề lớn trong email cần từ 3 đến 200 ký tự.'
+  }
+  if (!bodyText) return 'Vui lòng nhập nội dung lời nhắn.'
+  if (bodyText.length < 10 || bodyText.length > 5000) {
+    return 'Nội dung lời nhắn cần từ 10 đến 5.000 ký tự.'
+  }
+  if (ctaLabel.length > 80) {
+    return 'Nhãn nút hành động tối đa 80 ký tự.'
+  }
   if (!values.ctaUrl.trim()) {
     return 'Không xác định được đường dẫn của Bộ sưu tập đã chọn.'
+  }
+  return null
+}
+
+// Kiểm tra thời điểm hẹn gửi phải hợp lệ và lớn hơn thời điểm hiện tại
+export function validateScheduledAtLocal(
+  scheduledAtLocal: string,
+): { iso: string | null; error: string | null } {
+  const iso = fromDatetimeLocalToIso(scheduledAtLocal)
+  if (!iso) {
+    return { iso: null, error: 'Vui lòng chọn ngày giờ hẹn gửi hợp lệ.' }
+  }
+  if (new Date(iso).getTime() <= Date.now()) {
+    return {
+      iso: null,
+      error: 'Thời điểm hẹn gửi phải lớn hơn thời điểm hiện tại.',
+    }
+  }
+  return { iso, error: null }
+}
+
+// Kiểm tra địa chỉ email người nhận khi gửi thử nghiệm
+export function validateTestRecipientEmail(email: string): string | null {
+  const trimmed = email.trim()
+  if (!trimmed) return 'Vui lòng nhập địa chỉ email người nhận.'
+  if (!isValidEmail(trimmed)) {
+    return 'Địa chỉ email không đúng định dạng (VD: ten@gmail.com).'
   }
   return null
 }

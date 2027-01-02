@@ -30,6 +30,7 @@ export function ConfirmReceiptDialog({
     setBusy(true)
     try {
       const updated = await confirmSubOrderReceipt(order.id)
+      setOpen(false)
       onConfirmed(updated)
       toast.success('Đã xác nhận nhận hàng')
     } catch (err) {

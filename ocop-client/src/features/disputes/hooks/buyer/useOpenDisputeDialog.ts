@@ -152,7 +152,7 @@ export function useOpenDisputeDialog(
       setBatchCode('')
       setEvidenceFiles([])
       setChatFiles([])
-      toast.success('Đã gửi khiếu nại — hệ thống đã tạm khóa giải ngân.')
+      toast.success('Đã gửi khiếu nại lên admin thằnh công.')
       onSubmitted?.(payload)
     } catch (err) {
       setError(

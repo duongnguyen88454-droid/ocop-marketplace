@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import toast from 'react-hot-toast'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -14,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 import type { ProductBatch } from '../../../types/batch.types'
+import { validateUpdateBatchQtyForm } from '../../../utils/validateBatchForm'
 
 interface UpdateBatchQtyDialogProps {
   batch: ProductBatch | null
@@ -22,7 +22,7 @@ interface UpdateBatchQtyDialogProps {
   onSubmit: (batchId: string, remainingQty: number) => Promise<void>
 }
 
-// Dialog điều chỉnh tồn kho còn lại của 1 lô hàng (PATCH /htx/batches/:batchId)
+// Dialog điều chỉnh tồn kho còn lại của 1 lô hàng (PATCH /htx/batches/:batchId) kèm validate inline
 export function UpdateBatchQtyDialog({
   batch,
   isSubmitting,
@@ -30,10 +30,12 @@ export function UpdateBatchQtyDialog({
   onSubmit,
 }: UpdateBatchQtyDialogProps) {
   const [draftQty, setDraftQty] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const remainingQty = draftQty ?? (batch ? String(batch.remainingQty) : '')
 
   const handleClose = () => {
     setDraftQty(null)
+    setError(null)
     onClose()
   }
 
@@ -41,14 +43,18 @@ export function UpdateBatchQtyDialog({
     event.preventDefault()
     if (!batch) return
 
-    const parsed = Number(remainingQty)
-    if (!Number.isInteger(parsed) || parsed < 0 || parsed > batch.initialQty) {
-      toast.error(`Tồn kho mới phải là số nguyên từ 0 đến ${batch.initialQty}`)
+    const validationError = validateUpdateBatchQtyForm(
+      remainingQty,
+      batch.initialQty,
+    )
+    if (validationError) {
+      setError(validationError)
       return
     }
 
+    setError(null)
     try {
-      await onSubmit(batch.id, parsed)
+      await onSubmit(batch.id, Number(remainingQty.trim()))
       setDraftQty(null)
       onClose()
     } catch {
@@ -66,7 +72,7 @@ export function UpdateBatchQtyDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="batch-remaining-qty">
               Số lượng tồn kho còn lại (tối đa {batch?.initialQty ?? 0} SP)
@@ -77,10 +83,14 @@ export function UpdateBatchQtyDialog({
               min={0}
               max={batch?.initialQty}
               step={1}
+              aria-invalid={Boolean(error)}
               value={remainingQty}
-              onChange={(e) => setDraftQty(e.target.value)}
-              required
+              onChange={(e) => {
+                setDraftQty(e.target.value)
+                setError(null)
+              }}
             />
+            {error && <p className="text-xs text-destructive">{error}</p>}
           </div>
 
           <DialogFooter>
@@ -101,4 +111,3 @@ export function UpdateBatchQtyDialog({
     </Dialog>
   )
 }
-

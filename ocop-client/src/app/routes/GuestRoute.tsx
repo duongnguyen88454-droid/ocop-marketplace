@@ -18,7 +18,11 @@ export function GuestRoute() {
       return <Navigate to={fromPath} replace />
     }
     const targetPath =
-      user.role === 'ADMIN' ? '/admin' : user.role === 'HTX' ? '/seller' : '/'
+      user.role === 'ADMIN'
+        ? '/admin/dashboard'
+        : user.role === 'HTX'
+          ? '/seller/dashboard'
+          : '/'
     return <Navigate to={targetPath} replace />
   }
 

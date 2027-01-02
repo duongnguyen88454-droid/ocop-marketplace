@@ -11,7 +11,8 @@ import {
   getManageStoryById,
   updateStory,
 } from '../../api/storiesApi'
-import { MAX_STORY_IMAGES, type StoryStatus } from '../../types/story.types'
+import type { StoryStatus } from '../../types/story.types'
+import { validateSellerStoryForm } from '../../utils/validateStoryForm'
 import { useStorySelectableProducts } from './useStorySelectableProducts'
 
 export function countMarkdownImages(markdown: string): number {
@@ -95,17 +96,17 @@ export function useStoryEditor(storyId?: string) {
 
   const submitStory = useCallback(
     async (submitForReview: boolean) => {
+      const validationError = validateSellerStoryForm({
+        title,
+        content,
+        imageCount,
+        submitForReview,
+      })
+      if (validationError) {
+        toast.error(validationError)
+        return
+      }
       const trimmedTitle = title.trim()
-      if (trimmedTitle.length < 5) {
-        toast.error('Vui lòng nhập tiêu đề câu chuyện tối thiểu 5 ký tự')
-        return
-      }
-      if (imageCount > MAX_STORY_IMAGES) {
-        toast.error(
-          `Mỗi bài viết chỉ được chèn tối đa ${MAX_STORY_IMAGES} ảnh`,
-        )
-        return
-      }
 
       setIsSaving(true)
       try {

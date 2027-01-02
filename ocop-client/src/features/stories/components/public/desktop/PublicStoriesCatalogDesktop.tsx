@@ -48,10 +48,10 @@ export function PublicStoriesCatalogDesktop() {
         type="button"
         onClick={() => setRegion(tab.value)}
         className={cn(
-          'shrink-0 cursor-pointer rounded-xl px-4 py-2 text-sm font-semibold transition-colors',
+          'shrink-0 cursor-pointer rounded-md border px-4 py-2 text-sm font-semibold transition-colors',
           active
-            ? 'bg-primary text-primary-foreground shadow-xs'
-            : 'bg-card text-muted-foreground shadow-xs hover:text-foreground',
+            ? 'border-primary bg-primary text-primary-foreground'
+            : 'border-border bg-card text-muted-foreground hover:text-foreground',
         )}
       >
         {tab.label}
@@ -73,10 +73,10 @@ export function PublicStoriesCatalogDesktop() {
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-6 px-5 py-6">
-      <header className="space-y-2">
-        <span className="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+      <header className="space-y-1.5 border-b border-border pb-4">
+        <p className="text-xs font-semibold tracking-wider text-primary uppercase">
           Tạp chí đặc sản OCOP
-        </span>
+        </p>
         <h1 className="text-3xl font-bold tracking-tight text-foreground">
           Câu chuyện Đặc sản 3 Miền
         </h1>
@@ -104,7 +104,7 @@ export function PublicStoriesCatalogDesktop() {
       {isLoading ? (
         <StoriesPageSkeleton />
       ) : stories.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl bg-card px-6 py-16 text-center shadow-xs">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-card px-6 py-16 text-center">
           <span className="mb-3 flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
             <BookOpenTextIcon className="size-7" />
           </span>

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { SubOrderResponse } from '../interfaces/order.interface.js';
 import { toSubOrderResponse } from '../mappers/order.mapper.js';
 import { OrdersCommandRepository } from '../repositories/orders-command.repository.js';
+import { OrdersQueryRepository } from '../repositories/orders-query.repository.js';
 
 /**
  * Use Case: Buyer xác nhận đã nhận hàng sớm (`POST /api/v1/sub-orders/:subOrderId/confirm-receipt`).
@@ -11,6 +12,7 @@ import { OrdersCommandRepository } from '../repositories/orders-command.reposito
 export class ConfirmSubOrderReceiptUseCase {
   constructor(
     private readonly ordersCommandRepository: OrdersCommandRepository,
+    private readonly ordersQueryRepository: OrdersQueryRepository,
   ) {}
 
   async execute(
@@ -23,6 +25,11 @@ export class ConfirmSubOrderReceiptUseCase {
         subOrderId,
       );
 
-    return toSubOrderResponse(updated);
+    const reviewedMap =
+      await this.ordersQueryRepository.findReviewedProductIdsBySubOrderIds([
+        updated.id,
+      ]);
+
+    return toSubOrderResponse(updated, '', undefined, reviewedMap);
   }
 }

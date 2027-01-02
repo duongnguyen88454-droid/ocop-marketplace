@@ -29,6 +29,7 @@ import toast from 'react-hot-toast'
 
 import { uploadImageToCloud } from '@/lib/uploadApi'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { validateImageFile } from '@/utils/validation'
 
 import { countMarkdownImages } from '../../../hooks/seller/useStoryEditor'
 import { MAX_STORY_IMAGES } from '../../../types/story.types'
@@ -51,6 +52,11 @@ function createEditorPlugins(getImageCount: () => number, onUploaded: () => void
     diffSourcePlugin({ viewMode: 'rich-text' }),
     imagePlugin({
       imageUploadHandler: async (file: File) => {
+        const fileError = validateImageFile(file, 5)
+        if (fileError) {
+          toast.error(fileError)
+          throw new Error(fileError)
+        }
         if (getImageCount() >= MAX_STORY_IMAGES) {
           const message = `Mỗi bài viết chỉ được chèn tối đa ${MAX_STORY_IMAGES} ảnh`
           toast.error(message)

@@ -12,7 +12,7 @@ interface SellerOrderFilterBarProps {
   filter: SellerOrdersFilter
   isLoading: boolean
   onKeywordChange: (keyword: string) => void
-  onStatusChange: (status: Exclude<SubOrderStatus, 'RETURNED'> | 'ALL') => void
+  onStatusChange: (status: SubOrderStatus | 'ALL') => void
   onSearch: () => void
   onReset: () => void
 }
@@ -23,6 +23,7 @@ const ORDER_STATUS_OPTIONS = [
   { value: 'CONFIRMED', label: 'Đã xác nhận' },
   { value: 'SHIPPING', label: 'Đang vận chuyển' },
   { value: 'DELIVERED', label: 'Đã giao hàng' },
+  { value: 'RETURNED', label: 'Đã hoàn tiền' },
   { value: 'CANCELLED', label: 'Đã hủy' },
 ]
 
@@ -43,7 +44,7 @@ export function SellerOrderFilterBar({
       value: filter.status,
       options: ORDER_STATUS_OPTIONS,
       onChange: (value) =>
-        onStatusChange(value as Exclude<SubOrderStatus, 'RETURNED'> | 'ALL'),
+        onStatusChange(value as SubOrderStatus | 'ALL'),
       triggerClassName: 'sm:min-w-44',
     },
   ]

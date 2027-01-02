@@ -7181,6 +7181,20 @@ components:
           type: string
           format: date-time
           nullable: true
+        reviewedProductIds:
+          type: array
+          description: Danh sách productId trong đơn con đã được Buyer đánh giá (mỗi SP chỉ đánh giá 1 lần).
+          items:
+            type: string
+            format: uuid
+        disputeStatus:
+          type: string
+          enum:
+          - OPEN
+          - UNDER_REVIEW
+          - RESOLVED
+          nullable: true
+          description: Trạng thái hồ sơ khiếu nại ODR gắn với đơn con (null nếu chưa khiếu nại).
         items:
           type: array
           items:

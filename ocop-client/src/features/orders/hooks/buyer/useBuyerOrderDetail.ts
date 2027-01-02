@@ -64,6 +64,17 @@ export function useBuyerOrderDetail(orderId: string | undefined) {
     updateSubOrder(updated.id, () => updated)
   }
 
+  const markProductReviewed = (subOrderId: string, productId: string) => {
+    updateSubOrder(subOrderId, (sub) => {
+      const current = sub.reviewedProductIds ?? []
+      if (current.includes(productId)) return sub
+      return {
+        ...sub,
+        reviewedProductIds: [...current, productId],
+      }
+    })
+  }
+
   const cancelSubOrder = (
     _orderId: string,
     subOrderId: string,
@@ -81,6 +92,7 @@ export function useBuyerOrderDetail(orderId: string | undefined) {
     order,
     isLoading,
     confirmReceived,
+    markProductReviewed,
     cancelSubOrder,
   }
 }

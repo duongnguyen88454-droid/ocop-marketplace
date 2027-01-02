@@ -1,4 +1,3 @@
-import { ArrowRightIcon, CalendarIcon, SparklesIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,7 +18,7 @@ function formatDateShort(iso: string): string {
   }).format(date)
 }
 
-// Dải Bộ sưu tập dịp lễ & Mùa vụ đang mở bán trên sàn (phá nhịp lưới sản phẩm)
+// Dải Bộ sưu tập dịp lễ & Mùa vụ (góc bo gọn, bỏ pill & icon trang trí)
 export function HomeSeasonalCollections({
   collections,
   isLoading,
@@ -29,10 +28,10 @@ export function HomeSeasonalCollections({
   if (isLoading) {
     return (
       <section aria-label="Bộ sưu tập mùa vụ" className="space-y-4">
-        <Skeleton className="h-7 w-64 rounded-lg" />
+        <Skeleton className="h-7 w-64 rounded-md" />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Skeleton className="h-56 w-full rounded-2xl" />
-          <Skeleton className="h-56 w-full rounded-2xl" />
+          <Skeleton className="h-56 w-full rounded-lg" />
+          <Skeleton className="h-56 w-full rounded-lg" />
         </div>
       </section>
     )
@@ -46,7 +45,7 @@ export function HomeSeasonalCollections({
       key={col.id}
       to={`/collections/${col.slug}`}
       className={cn(
-        'group grid overflow-hidden rounded-2xl bg-card shadow-xs transition-all duration-300 hover:shadow-md',
+        'group grid overflow-hidden rounded-lg border border-border bg-card transition-shadow duration-300 hover:shadow-md',
         isSingle
           ? 'grid-cols-1 md:grid-cols-12'
           : 'grid-cols-1 sm:grid-cols-12',
@@ -69,11 +68,11 @@ export function HomeSeasonalCollections({
             className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         ) : (
-          <div className="flex size-full items-center justify-center bg-primary/10 text-primary">
-            <SparklesIcon className="size-8" />
+          <div className="flex size-full items-center justify-center bg-primary-light text-sm font-semibold text-primary">
+            {col.seasonTag}
           </div>
         )}
-        <span className="absolute top-3 left-3 rounded-full bg-card/95 px-2.5 py-0.5 text-[11px] font-semibold text-primary shadow-xs">
+        <span className="absolute top-3 left-3 rounded-md bg-card/95 px-2.5 py-1 text-[11px] font-semibold text-primary">
           {col.seasonTag}
         </span>
       </div>
@@ -85,20 +84,19 @@ export function HomeSeasonalCollections({
         )}
       >
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <CalendarIcon className="size-3.5 text-primary" />
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
+            <span>
               {formatDateShort(col.startDate)} – {formatDateShort(col.endDate)}
             </span>
             <span>·</span>
-            <span className="font-semibold text-[#A6822A]">
+            <span className="font-semibold text-cta">
               {col.productCount} đặc sản OCOP
             </span>
           </div>
 
           <h3
             className={cn(
-              'font-bold leading-snug text-foreground transition-colors group-hover:text-primary',
+              'leading-snug font-bold text-foreground transition-colors group-hover:text-primary',
               isSingle ? 'text-xl sm:text-2xl' : 'line-clamp-2 text-lg',
             )}
           >
@@ -113,9 +111,8 @@ export function HomeSeasonalCollections({
         </div>
 
         <div className="pt-1">
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90">
-            <span>Khám phá bộ sưu tập</span>
-            <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+          <span className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors group-hover:bg-primary-hover">
+            Khám phá bộ sưu tập
           </span>
         </div>
       </div>
@@ -124,15 +121,13 @@ export function HomeSeasonalCollections({
 
   return (
     <section aria-label="Bộ sưu tập dịp lễ & Mùa vụ" className="space-y-4">
-      <div className="flex items-end justify-between gap-2">
-        <div>
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
-            Sự kiện theo mùa
-          </span>
-          <h2 className="mt-0.5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Bộ sưu tập dịp lễ &amp; Mùa vụ đang mở bán
-          </h2>
-        </div>
+      <div className="border-b border-border pb-3">
+        <p className="text-xs font-semibold tracking-wider text-cta uppercase">
+          Sự kiện theo mùa
+        </p>
+        <h2 className="mt-0.5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          Bộ sưu tập dịp lễ &amp; Mùa vụ đang mở bán
+        </h2>
       </div>
 
       <div
@@ -146,4 +141,3 @@ export function HomeSeasonalCollections({
     </section>
   )
 }
-

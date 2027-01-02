@@ -1,5 +1,7 @@
-type AnalyticsProvinceMetric = 'supply' | 'demand' | 'traffic'
-type VietnamRegion = 'NORTH' | 'CENTRAL' | 'SOUTH'
+export type AnalyticsProvinceMetric = 'supply' | 'demand' | 'traffic'
+export type ChoroplethPalette = 'green' | 'amber' | 'sky'
+export type VietnamRegion = 'NORTH' | 'CENTRAL' | 'SOUTH'
+export type OcopStarFilter = '3' | '4' | '5'
 type AnalyticsDrillDownType = 'orders' | 'products' | 'security'
 export type AnalyticsSecurityCategory =
   'payment_failed' | 'order_cancelled' | 'bot_traffic' | 'login_anomaly'
@@ -7,9 +9,29 @@ export type AdminGranularity = 'day' | 'week' | 'month'
 export type Filters = {
   from: string
   to: string
+  region?: VietnamRegion
   channel?: string
   provinceCode?: string
   coopId?: string
+  isPerishable?: boolean
+  ocopStar?: OcopStarFilter
+}
+export interface VietnamMapProvincePath {
+  code: string
+  d: string
+  cx: number
+  cy: number
+}
+export interface ChoroplethProvinceDatum {
+  provinceCode: string
+  provinceName: string
+  value: number
+  subtitle: string
+}
+export interface ActiveFilterBadge {
+  key: string
+  label: string
+  onRemove: () => void
 }
 export type Detail = {
   title: string

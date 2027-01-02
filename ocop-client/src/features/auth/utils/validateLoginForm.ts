@@ -1,3 +1,5 @@
+import { isValidEmail } from '@/utils/validation'
+
 import type { LoginFormErrors, LoginFormValues } from '../types/auth.types'
 
 export const LOGIN_FIELD_CLASS =
@@ -9,16 +11,15 @@ export const validateLoginForm = (values: LoginFormValues): LoginFormErrors => {
 
   if (!values.email.trim()) {
     errors.email = 'Vui lòng nhập email đăng nhập.'
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+  } else if (!isValidEmail(values.email)) {
     errors.email = 'Email không đúng định dạng.'
   }
 
-  if (!values.password) {
+  if (!values.password.trim()) {
     errors.password = 'Vui lòng nhập mật khẩu.'
-  } else if (values.password.length < 8) {
-    errors.password = 'Mật khẩu phải có ít nhất 8 ký tự.'
+  } else if (values.password.length < 8 || values.password.length > 128) {
+    errors.password = 'Mật khẩu phải từ 8 đến 128 ký tự.'
   }
 
   return errors
 }
-

@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 
+import { validateTestRecipientEmail } from '../../../utils/emailCampaignForm.util'
+
 interface EmailCampaignQuickTestCardProps {
   isSending: boolean
   onSendTest: (toEmail: string) => Promise<boolean>
@@ -16,16 +18,23 @@ export function EmailCampaignQuickTestCard({
   onSendTest,
 }: EmailCampaignQuickTestCardProps) {
   const [toEmail, setToEmail] = useState('')
+  const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!toEmail.trim()) return
+    const validationError = validateTestRecipientEmail(toEmail)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+    setError(null)
     const ok = await onSendTest(toEmail.trim())
     if (ok) setToEmail('')
   }
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit}
       className="space-y-3 rounded-xl bg-card p-4 shadow-xs ring-1 ring-border/50"
     >
@@ -48,8 +57,12 @@ export function EmailCampaignQuickTestCard({
           type="email"
           required
           disabled={isSending}
+          aria-invalid={Boolean(error)}
           value={toEmail}
-          onChange={(e) => setToEmail(e.target.value)}
+          onChange={(e) => {
+            setToEmail(e.target.value)
+            setError(null)
+          }}
           placeholder="nhap-email-nhan@gmail.com"
           className="h-9 flex-1 rounded-xl text-sm"
         />
@@ -67,6 +80,7 @@ export function EmailCampaignQuickTestCard({
           <span>{isSending ? 'Đang gửi...' : 'Gửi email'}</span>
         </Button>
       </div>
+      {error && <p className="text-xs text-destructive">{error}</p>}
     </form>
   )
 }

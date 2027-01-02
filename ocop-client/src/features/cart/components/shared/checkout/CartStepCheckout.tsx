@@ -3,6 +3,10 @@ import { ArrowLeftIcon } from 'lucide-react'
 import type { CheckoutQuote } from '@/features/orders/types/order.types'
 
 import type { CheckoutReceiverForm } from '../../../types/cart.types'
+import {
+  hasCheckoutReceiverErrors,
+  validateCheckoutReceiverForm,
+} from '../../../utils/validateCheckoutForm'
 import { CheckoutQuoteSummaryCard } from './CheckoutQuoteSummaryCard'
 import { CheckoutReceiverFormCard } from './CheckoutReceiverFormCard'
 
@@ -22,10 +26,9 @@ export function CartStepCheckout({
   onBackToCart,
   onSubmitOrder,
 }: CartStepCheckoutProps) {
-  const canSubmit =
-    form.receiverName.trim().length > 0 &&
-    form.receiverPhone.trim().length > 0 &&
-    quote.shippingAddress.trim().length > 0
+  const canSubmit = !hasCheckoutReceiverErrors(
+    validateCheckoutReceiverForm(form, quote.shippingAddress),
+  )
 
   return (
     <div className="space-y-5">

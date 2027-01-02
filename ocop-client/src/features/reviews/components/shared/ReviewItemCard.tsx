@@ -1,27 +1,39 @@
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 
-import type { ProductReviewItem } from '../../types/review.types'
+import type { ProductReview } from '../../types/review.types'
 import { ReviewAuthorColumn } from './ReviewAuthorColumn'
 import { ReviewStars } from './ReviewStars'
 
 interface ReviewItemCardProps {
-  review: ProductReviewItem
+  review: ProductReview
   index: number
 }
 
-const MAX_PREVIEW_CHARS = 170
+const MAX_PREVIEW_CHARS = 180
 
-// Thẻ hiển thị 1 đánh giá từ đối tác mua hàng B2B
+function formatReviewDate(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date)
+}
+
+// Thẻ hiển thị 1 đánh giá thực tế từ đối tác đã mua hàng
 export function ReviewItemCard({ review, index }: ReviewItemCardProps) {
   const reduce = !!useReducedMotion()
   const [expanded, setExpanded] = useState(false)
 
-  const isLong = review.body.length > MAX_PREVIEW_CHARS
-  const displayBody =
+  const authorName = review.buyerName?.trim() || 'Đối tác OCOP'
+  const commentText = review.comment?.trim() ?? ''
+  const isLong = commentText.length > MAX_PREVIEW_CHARS
+  const displayComment =
     isLong && !expanded
-      ? `${review.body.slice(0, MAX_PREVIEW_CHARS).trimEnd()}…`
-      : review.body
+      ? `${commentText.slice(0, MAX_PREVIEW_CHARS).trimEnd()}…`
+      : commentText
 
   return (
     <motion.li
@@ -35,47 +47,33 @@ export function ReviewItemCard({ review, index }: ReviewItemCardProps) {
       className="border-t border-border/60 py-5"
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
-        <ReviewAuthorColumn
-          author={review.author}
-          location={review.location}
-          verified={review.verified}
-        />
+        <ReviewAuthorColumn author={authorName} verified />
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <ReviewStars value={review.rating} />
             <span className="text-xs text-muted-foreground tabular-nums">
-              {review.date} · {review.variant}
+              {formatReviewDate(review.createdAt)}
             </span>
           </div>
 
-          <h4 className="mt-2 text-sm font-bold text-foreground">
-            {review.title}
-          </h4>
-
-          <p className="mt-1.5 text-sm leading-relaxed text-foreground/80">
-            {displayBody}
-            {isLong && (
-              <button
-                type="button"
-                onClick={() => setExpanded((prev) => !prev)}
-                className="ml-1.5 cursor-pointer text-xs font-semibold text-primary hover:underline"
-              >
-                {expanded ? 'Thu gọn' : 'Xem thêm'}
-              </button>
-            )}
-          </p>
-
-          {review.photo && (
-            <div className="mt-3 size-20 overflow-hidden rounded-xl bg-muted">
-              <img
-                src={review.photo}
-                alt={`Ảnh thực tế từ ${review.author}`}
-                loading="lazy"
-                decoding="async"
-                className="size-full object-cover"
-              />
-            </div>
+          {displayComment ? (
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground/85">
+              {displayComment}
+              {isLong && (
+                <button
+                  type="button"
+                  onClick={() => setExpanded((prev) => !prev)}
+                  className="ml-1.5 cursor-pointer text-xs font-semibold text-primary hover:underline"
+                >
+                  {expanded ? 'Thu gọn' : 'Xem thêm'}
+                </button>
+              )}
+            </p>
+          ) : (
+            <p className="mt-2 text-xs italic text-muted-foreground">
+              Người mua chỉ chấm điểm sao và không để lại nhận xét chi tiết.
+            </p>
           )}
         </div>
       </div>

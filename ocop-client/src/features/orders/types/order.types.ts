@@ -3,6 +3,8 @@
 export type SubOrderStatus =
   'PENDING' | 'CONFIRMED' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED' | 'RETURNED'
 
+export type SubOrderDisputeStatus = 'OPEN' | 'UNDER_REVIEW' | 'RESOLVED'
+
 export type ShippingMethod =
   'STANDARD_3PL' | 'LOCAL_EXPRESS' | 'CONSOLIDATED_ROUTE'
 
@@ -88,6 +90,8 @@ export interface SubOrder {
   deliveredAt: string | null
   simulatedDeliveryAt: string | null
   buyerConfirmedAt: string | null
+  reviewedProductIds: string[]
+  disputeStatus?: SubOrderDisputeStatus | null
   createdAt: string
   items: SubOrderItem[]
 }
@@ -117,7 +121,7 @@ export interface ListBuyerOrdersParams {
 // Query params cho GET /api/v1/htx/sub-orders
 export interface ListHtxSubOrdersParams {
   keyword?: string
-  status?: Exclude<SubOrderStatus, 'RETURNED'>
+  status?: SubOrderStatus
   page?: number
   limit?: number
 }
@@ -137,5 +141,5 @@ export interface RejectSubOrderPayload {
 // Bộ lọc UI cho trang quản lý đơn hàng của HTX
 export interface SellerOrdersFilter {
   keyword: string
-  status: Exclude<SubOrderStatus, 'RETURNED'> | 'ALL'
+  status: SubOrderStatus | 'ALL'
 }

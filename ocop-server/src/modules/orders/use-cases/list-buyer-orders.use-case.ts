@@ -30,9 +30,24 @@ export class ListBuyerOrdersUseCase {
       limit,
     });
 
+    const subOrderIds = items.flatMap((order) =>
+      (order.subOrders ?? []).map((sub) => sub.id),
+    );
+    const [reviewedMap, disputeMap] = await Promise.all([
+      this.ordersQueryRepository.findReviewedProductIdsBySubOrderIds(
+        subOrderIds,
+      ),
+      this.ordersQueryRepository.findDisputeStatusBySubOrderIds(subOrderIds),
+    ]);
+
     return {
       items: items.map((order) =>
-        toMasterOrderResponse(order, this.simulation.deliveryTimes),
+        toMasterOrderResponse(
+          order,
+          this.simulation.deliveryTimes,
+          reviewedMap,
+          disputeMap,
+        ),
       ),
       page,
       total,

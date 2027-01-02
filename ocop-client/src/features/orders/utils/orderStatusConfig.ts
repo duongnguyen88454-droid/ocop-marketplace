@@ -15,6 +15,7 @@ export const ORDER_STATUS_TABS: Array<{
   { value: 'CONFIRMED', label: 'Đã xác nhận' },
   { value: 'SHIPPING', label: 'Đang giao' },
   { value: 'DELIVERED', label: 'Đã giao' },
+  { value: 'RETURNED', label: 'Đã hoàn tiền' },
   { value: 'CANCELLED', label: 'Đã hủy' },
 ]
 
@@ -48,9 +49,9 @@ export const SUB_ORDER_STATUS_META: Record<
     textClassName: 'text-destructive',
   },
   RETURNED: {
-    label: 'Đã hoàn hàng',
-    dotClassName: 'bg-muted-foreground',
-    textClassName: 'text-muted-foreground',
+    label: 'Đã hoàn tiền',
+    dotClassName: 'bg-amber-600',
+    textClassName: 'text-amber-700',
   },
 }
 

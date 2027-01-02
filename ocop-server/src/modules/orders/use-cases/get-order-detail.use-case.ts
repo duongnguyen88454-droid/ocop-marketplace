@@ -38,6 +38,19 @@ export class GetOrderDetailUseCase {
       });
     }
 
-    return toMasterOrderResponse(order, this.simulation.deliveryTimes);
+    const subOrderIds = (order.subOrders ?? []).map((sub) => sub.id);
+    const [reviewedMap, disputeMap] = await Promise.all([
+      this.ordersQueryRepository.findReviewedProductIdsBySubOrderIds(
+        subOrderIds,
+      ),
+      this.ordersQueryRepository.findDisputeStatusBySubOrderIds(subOrderIds),
+    ]);
+
+    return toMasterOrderResponse(
+      order,
+      this.simulation.deliveryTimes,
+      reviewedMap,
+      disputeMap,
+    );
   }
 }

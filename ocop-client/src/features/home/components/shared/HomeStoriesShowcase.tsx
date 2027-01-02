@@ -1,4 +1,3 @@
-import { ArrowRightIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { Skeleton } from '@/components/ui/skeleton'
@@ -12,7 +11,7 @@ interface HomeStoriesShowcaseProps {
   isLoading: boolean
 }
 
-// Khối Tạp chí Câu chuyện Đặc sản 3 Miền kiểu Editorial (nhận dữ liệu từ cha để tránh gọi trùng API)
+// Khối Tạp chí Câu chuyện Đặc sản 3 Miền kiểu Editorial (góc bo gọn, không dùng pill & icon thừa)
 export function HomeStoriesShowcase({
   stories,
   isLoading,
@@ -26,11 +25,11 @@ export function HomeStoriesShowcase({
 
   return (
     <section aria-label="Câu chuyện Đặc sản 3 Miền" className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
         <div>
-          <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+          <p className="text-xs font-semibold tracking-wider text-primary uppercase">
             Tạp chí OCOP
-          </span>
+          </p>
           <h2 className="mt-0.5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             Câu chuyện Đặc sản 3 Miền
           </h2>
@@ -38,19 +37,18 @@ export function HomeStoriesShowcase({
 
         <Link
           to="/stories"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-primary transition-colors hover:text-primary-hover"
+          className="text-sm font-medium text-primary transition-colors hover:text-primary-hover hover:underline"
         >
-          <span>Xem tất cả</span>
-          <ArrowRightIcon className="size-4" />
+          Xem tất cả
         </Link>
       </div>
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <Skeleton className="h-[420px] rounded-2xl lg:col-span-7" />
+          <Skeleton className="h-[420px] rounded-lg lg:col-span-7" />
           <div className="flex flex-col gap-4 lg:col-span-5">
-            <Skeleton className="h-[202px] rounded-2xl" />
-            <Skeleton className="h-[202px] rounded-2xl" />
+            <Skeleton className="h-[202px] rounded-lg" />
+            <Skeleton className="h-[202px] rounded-lg" />
           </div>
         </div>
       ) : (

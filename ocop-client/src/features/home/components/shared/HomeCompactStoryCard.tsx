@@ -1,4 +1,3 @@
-import { ArrowRightIcon, MapPinIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import {
@@ -11,12 +10,18 @@ interface HomeCompactStoryCardProps {
   story: PublicStorySummary
 }
 
-// Thẻ bài viết ngang nhỏ gọn (cột phải 5 cột) cho bố cục Editorial Stories
+// Thẻ bài viết ngang nhỏ gọn (cột phải 5 cột) — góc bo gọn, bỏ pill & icon thừa
 export function HomeCompactStoryCard({ story }: HomeCompactStoryCardProps) {
+  const metaParts: string[] = []
+  if (story.region) metaParts.push(getRegionLabel(story.region))
+  if (story.provinceCode) {
+    metaParts.push(getProvinceDisplayName(story.provinceCode))
+  }
+
   return (
     <Link
       to={`/stories/${story.slug}`}
-      className="group grid flex-1 grid-cols-1 overflow-hidden rounded-2xl bg-card shadow-xs transition-shadow duration-300 hover:shadow-md sm:grid-cols-12"
+      className="group grid flex-1 grid-cols-1 overflow-hidden rounded-lg border border-border bg-card transition-shadow duration-300 hover:shadow-md sm:grid-cols-12"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted sm:col-span-5 sm:aspect-auto">
         {story.coverImage ? (
@@ -36,21 +41,13 @@ export function HomeCompactStoryCard({ story }: HomeCompactStoryCardProps) {
 
       <div className="flex flex-col justify-between gap-2 p-4 sm:col-span-7">
         <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-            {story.region && (
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary">
-                {getRegionLabel(story.region)}
-              </span>
-            )}
-            {story.provinceCode && (
-              <span className="inline-flex items-center gap-1">
-                <MapPinIcon className="size-3 text-primary" />
-                {getProvinceDisplayName(story.provinceCode)}
-              </span>
-            )}
-          </div>
+          {metaParts.length > 0 && (
+            <p className="text-[11px] font-medium text-muted-foreground">
+              {metaParts.join(' · ')}
+            </p>
+          )}
 
-          <h4 className="line-clamp-2 text-base font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
+          <h4 className="line-clamp-2 text-base leading-snug font-bold text-foreground transition-colors group-hover:text-primary">
             {story.title}
           </h4>
 
@@ -65,13 +62,11 @@ export function HomeCompactStoryCard({ story }: HomeCompactStoryCardProps) {
           <span className="truncate text-muted-foreground">
             {story.cooperativeName ?? 'OCOP 3 Miền'}
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary">
-            <span>Đọc tiếp</span>
-            <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+          <span className="shrink-0 font-semibold text-primary group-hover:underline">
+            Đọc tiếp
           </span>
         </div>
       </div>
     </Link>
   )
 }
-

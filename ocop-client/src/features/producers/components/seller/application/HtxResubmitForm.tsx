@@ -1,20 +1,23 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 
+import { CloudImageUpload, ProvinceSelect } from '@/components/common'
 import { AddressLocationPicker } from '@/components/map/AddressLocationPicker'
-import type { Coordinates } from '@/types/geo.types'
-import { CloudImageUpload } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ProvinceSelect } from '@/components/common'
 import { Spinner } from '@/components/ui/spinner'
 import { useLogout } from '@/features/auth'
+import type { Coordinates } from '@/types/geo.types'
 
 import type {
   CoopApplicationDetail,
   ResubmitCooperativePayload,
 } from '../../../types/producer.types'
+import {
+  type HtxResubmitFormErrors,
+  validateHtxResubmitForm,
+} from '../../../utils/validateHtxResubmitForm'
 
 interface HtxResubmitFormProps {
   application: CoopApplicationDetail
@@ -24,7 +27,7 @@ interface HtxResubmitFormProps {
 
 const DEFAULT_COORDS: Coordinates = { destLat: 21.0285, destLng: 105.8542 }
 
-// Form đơn giản cho phép HTX bị từ chối chỉnh sửa thông tin và nộp lại hồ sơ
+// Form cho phép HTX bị từ chối chỉnh sửa thông tin và nộp lại hồ sơ (có validate từng trường)
 export function HtxResubmitForm({
   application,
   isSubmitting,
@@ -43,25 +46,30 @@ export function HtxResubmitForm({
   const [businessLicenseUrl, setBusinessLicenseUrl] = useState(
     application.businessLicenseUrl ?? '',
   )
-  const [formError, setFormError] = useState('')
+  const [errors, setErrors] = useState<HtxResubmitFormErrors>({})
 
-  // Kiểm tra dữ liệu tối thiểu và gửi yêu cầu nộp lại hồ sơ
+  const clearFieldError = (field: keyof HtxResubmitFormErrors) => {
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev))
+  }
+
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (
-      !fullName.trim() ||
-      !phone.trim() ||
-      !cooperativeName.trim() ||
-      !provinceCode.trim() ||
-      !address.trim() ||
-      !businessLicenseUrl
-    ) {
-      setFormError('Vui lòng điền đầy đủ thông tin và tải ảnh giấy phép kinh doanh.')
+    const nextErrors = validateHtxResubmitForm({
+      fullName,
+      phone,
+      cooperativeName,
+      provinceCode,
+      address,
+      businessLicenseUrl,
+    })
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors)
       return
     }
 
-    setFormError('')
+    setErrors({})
     void onSubmit({
       fullName: fullName.trim(),
       phone: phone.trim(),
@@ -70,47 +78,75 @@ export function HtxResubmitForm({
       address: address.trim(),
       destLat: coords.destLat,
       destLng: coords.destLng,
-      businessLicenseUrl,
+      businessLicenseUrl: businessLicenseUrl.trim(),
     })
   }
 
-  // Điều hướng về trang chủ trước để unmount RoleRoute, sau đó xóa toàn bộ phiên đăng nhập
   const handleBackHome = () => {
     logout()
     navigate('/', { replace: true })
   }
 
   return (
-    <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
+    <form
+      noValidate
+      onSubmit={handleFormSubmit}
+      className="flex flex-col gap-4"
+    >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="resubmit-fullName">Họ tên người đại diện</Label>
           <Input
             id="resubmit-fullName"
+            maxLength={120}
+            aria-invalid={Boolean(errors.fullName)}
             value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
+            onChange={(event) => {
+              setFullName(event.target.value)
+              clearFieldError('fullName')
+            }}
             disabled={isSubmitting}
           />
+          {errors.fullName && (
+            <p className="text-xs text-destructive">{errors.fullName}</p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="resubmit-phone">Số điện thoại</Label>
           <Input
             id="resubmit-phone"
+            type="tel"
+            maxLength={16}
+            aria-invalid={Boolean(errors.phone)}
             value={phone}
-            onChange={(event) => setPhone(event.target.value)}
+            onChange={(event) => {
+              setPhone(event.target.value)
+              clearFieldError('phone')
+            }}
             disabled={isSubmitting}
           />
+          {errors.phone && (
+            <p className="text-xs text-destructive">{errors.phone}</p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="resubmit-coopName">Tên hợp tác xã</Label>
           <Input
             id="resubmit-coopName"
+            maxLength={200}
+            aria-invalid={Boolean(errors.cooperativeName)}
             value={cooperativeName}
-            onChange={(event) => setCooperativeName(event.target.value)}
+            onChange={(event) => {
+              setCooperativeName(event.target.value)
+              clearFieldError('cooperativeName')
+            }}
             disabled={isSubmitting}
           />
+          {errors.cooperativeName && (
+            <p className="text-xs text-destructive">{errors.cooperativeName}</p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -118,19 +154,33 @@ export function HtxResubmitForm({
           <ProvinceSelect
             id="resubmit-province"
             value={provinceCode}
-            onChange={setProvinceCode}
+            onChange={(next) => {
+              setProvinceCode(next)
+              clearFieldError('provinceCode')
+            }}
             disabled={isSubmitting}
           />
+          {errors.provinceCode && (
+            <p className="text-xs text-destructive">{errors.provinceCode}</p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <Label htmlFor="resubmit-address">Địa chỉ</Label>
           <Input
             id="resubmit-address"
+            maxLength={300}
+            aria-invalid={Boolean(errors.address)}
             value={address}
-            onChange={(event) => setAddress(event.target.value)}
+            onChange={(event) => {
+              setAddress(event.target.value)
+              clearFieldError('address')
+            }}
             disabled={isSubmitting}
           />
+          {errors.address && (
+            <p className="text-xs text-destructive">{errors.address}</p>
+          )}
         </div>
       </div>
 
@@ -145,13 +195,17 @@ export function HtxResubmitForm({
           id="resubmit-license"
           folder="licenses"
           value={businessLicenseUrl}
-          onChange={setBusinessLicenseUrl}
+          onChange={(next) => {
+            setBusinessLicenseUrl(next)
+            clearFieldError('businessLicenseUrl')
+          }}
           disabled={isSubmitting}
           previewAlt="Ảnh giấy phép kinh doanh"
         />
+        {errors.businessLicenseUrl && (
+          <p className="text-xs text-destructive">{errors.businessLicenseUrl}</p>
+        )}
       </div>
-
-      {formError && <p className="text-sm text-destructive">{formError}</p>}
 
       <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
         <Button

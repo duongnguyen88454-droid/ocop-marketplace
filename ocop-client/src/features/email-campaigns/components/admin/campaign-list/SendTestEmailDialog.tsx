@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
 
 import type { AdminEmailCampaignItem } from '../../../types/emailCampaign.types'
+import { validateTestRecipientEmail } from '../../../utils/emailCampaignForm.util'
 
 interface SendTestEmailDialogProps {
   campaign: AdminEmailCampaignItem | null
@@ -31,10 +32,17 @@ export function SendTestEmailDialog({
   onSubmit,
 }: SendTestEmailDialogProps) {
   const [toEmail, setToEmail] = useState('')
+  const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!campaign || !toEmail.trim()) return
+    if (!campaign) return
+    const validationError = validateTestRecipientEmail(toEmail)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+    setError(null)
     const ok = await onSubmit(campaign.id, toEmail.trim())
     if (ok) {
       setToEmail('')
@@ -56,7 +64,7 @@ export function SendTestEmailDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="send-test-email-input">Địa chỉ email nhận</Label>
             <Input
@@ -65,11 +73,16 @@ export function SendTestEmailDialog({
               required
               autoFocus
               disabled={isSubmitting}
+              aria-invalid={Boolean(error)}
               value={toEmail}
-              onChange={(e) => setToEmail(e.target.value)}
+              onChange={(e) => {
+                setToEmail(e.target.value)
+                setError(null)
+              }}
               placeholder="vi-du@gmail.com"
               className="rounded-xl"
             />
+            {error && <p className="text-xs text-destructive">{error}</p>}
           </div>
 
           <DialogFooter>

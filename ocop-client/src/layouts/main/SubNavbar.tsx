@@ -1,50 +1,21 @@
-import { useEffect } from 'react'
 import { PackageIcon, ShoppingCartIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
-import { selectAuthInitialized, selectCurrentUser } from '@/features/auth'
-import { getCart } from '@/features/cart/api/cartApi'
-import {
-  clearCartItemCount,
-  selectCartItemCount,
-  setCartItemCount,
-} from '@/features/cart/cartSlice'
 import { GlobalSearchBar } from '@/features/search'
 import { useIsMobileDevice } from '@/hooks'
+import { cn } from '@/lib/utils'
 
 import { MainNavDesktop } from './desktop'
+import { useBuyerNavCounts } from './useBuyerNavCounts'
+
+function formatBadgeCount(count: number): string {
+  return count > 99 ? '99+' : String(count)
+}
 
 // Thanh điều hướng phụ (chỉ hiển thị trên Desktop; Mobile ẩn hoàn toàn để mỗi trang tự đặt thanh tìm kiếm phù hợp)
 export function SubNavbar() {
-  const dispatch = useAppDispatch()
   const isMobile = useIsMobileDevice()
-  const user = useAppSelector(selectCurrentUser)
-  const isInitialized = useAppSelector(selectAuthInitialized)
-  const cartItemCount = useAppSelector(selectCartItemCount)
-  const buyerId = user?.role === 'BUYER' ? user.id : null
-
-  useEffect(() => {
-    if (!buyerId) {
-      dispatch(clearCartItemCount())
-      return
-    }
-    if (!isInitialized || isMobile) return
-
-    let active = true
-    const loadCartCount = async () => {
-      try {
-        const cart = await getCart()
-        if (active) dispatch(setCartItemCount(cart.totalItems))
-      } catch {
-        // Bỏ qua lỗi im lặng trên thanh điều hướng
-      }
-    }
-    void loadCartCount()
-    return () => {
-      active = false
-    }
-  }, [buyerId, dispatch, isInitialized, isMobile])
+  const { cartItemCount, orderCount } = useBuyerNavCounts(!isMobile)
 
   if (isMobile) return null
 
@@ -64,6 +35,16 @@ export function SubNavbar() {
           >
             <PackageIcon className="size-4 text-primary" />
             <span>Đơn hàng</span>
+            <span
+              className={cn(
+                'inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1.5 text-[11px] font-semibold tabular-nums',
+                orderCount > 0
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted text-muted-foreground',
+              )}
+            >
+              {formatBadgeCount(orderCount)}
+            </span>
           </Link>
 
           <Link
@@ -72,11 +53,16 @@ export function SubNavbar() {
           >
             <ShoppingCartIcon className="size-4 text-primary" />
             <span>Giỏ hàng</span>
-            {cartItemCount > 0 && (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
-                {cartItemCount > 99 ? '99+' : cartItemCount}
-              </span>
-            )}
+            <span
+              className={cn(
+                'inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1.5 text-[11px] font-semibold tabular-nums',
+                cartItemCount > 0
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted text-muted-foreground',
+              )}
+            >
+              {formatBadgeCount(cartItemCount)}
+            </span>
           </Link>
         </div>
       </div>

@@ -5,11 +5,11 @@ import { useNavigate } from 'react-router'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 import { reviewStory, updateStory } from '../../api/storiesApi'
-import {
-  MAX_STORY_IMAGES,
-  type ManageStoryItem,
-  type StoryReviewAction,
+import type {
+  ManageStoryItem,
+  StoryReviewAction,
 } from '../../types/story.types'
+import { validateAdminStoryReview } from '../../utils/validateStoryForm'
 
 interface UseAdminStoryReviewActionsParams {
   story: ManageStoryItem | null
@@ -44,21 +44,22 @@ export function useAdminStoryReviewActions({
     async (action: StoryReviewAction) => {
       if (!story) return
 
+      const validationError = validateAdminStoryReview({
+        action,
+        title,
+        content,
+        imageCount,
+        canEditSlug,
+        slug,
+        seoTitle,
+        seoDescription,
+        rejectReason,
+      })
+      if (validationError) {
+        toast.error(validationError)
+        return
+      }
       const trimmedTitle = title.trim()
-      if (action === 'APPROVE' && trimmedTitle.length < 5) {
-        toast.error('Tiêu đề câu chuyện cần tối thiểu 5 ký tự')
-        return
-      }
-      if (action === 'APPROVE' && imageCount > MAX_STORY_IMAGES) {
-        toast.error(
-          `Mỗi bài viết chỉ được chèn tối đa ${MAX_STORY_IMAGES} ảnh`,
-        )
-        return
-      }
-      if (action === 'REJECT' && !rejectReason.trim()) {
-        toast.error('Vui lòng nhập lý do yêu cầu chỉnh sửa trước khi từ chối')
-        return
-      }
 
       setIsSubmitting(true)
       try {

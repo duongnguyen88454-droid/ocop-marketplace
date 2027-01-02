@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
 import { PageLoader } from '@/components/common'
 import { usePageTracking } from '@/features/analytics'
@@ -20,15 +20,12 @@ import {
   AdminEmailCampaignsPage,
   AdminLayout,
   AdminMarketingPage,
-  AdminPage,
   AdminPayoutBatchDetailPage,
   AdminPayoutBatchesPage,
   AdminRefundsPage,
-  AdminShippingRoutesPage,
   AdminStoriesPage,
   AdminStoryReviewPage,
   AdminUsersPage,
-  ArticlesPage,
   AuthLayout,
   BatchTracePage,
   BuyerDisputesPage,
@@ -55,7 +52,6 @@ import {
   SellerLayout,
   SellerMarketingPage,
   SellerOrdersPage,
-  SellerPage,
   SellerProductBatchesPage,
   SellerProductsPage,
   SellerStoriesPage,
@@ -98,7 +94,6 @@ export function AppRouter() {
               path="/collections/:slug"
               element={<PublicCollectionPage />}
             />
-            <Route path="/articles" element={<ArticlesPage />} />
             <Route path="/trace/:batchCode" element={<BatchTracePage />} />
 
             <Route element={<RoleRoute allowedRoles={['BUYER']} />}>
@@ -121,7 +116,7 @@ export function AppRouter() {
               element={<SellerApplicationPage />}
             />
             <Route path="/seller" element={<SellerLayout />}>
-              <Route index element={<SellerPage />} />
+              <Route index element={<Navigate to="dashboard" replace />} />
               <Route path="dashboard" element={<SellerDashboardPage />} />
               <Route path="products" element={<SellerProductsPage />} />
               <Route path="batches" element={<SellerBatchesPage />} />
@@ -149,7 +144,7 @@ export function AppRouter() {
 
           <Route element={<RoleRoute allowedRoles={['ADMIN']} />}>
             <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<AdminPage />} />
+              <Route index element={<Navigate to="dashboard" replace />} />
               <Route path="dashboard" element={<AdminDashboardPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="cooperatives" element={<AdminCooperativesPage />} />
@@ -163,10 +158,6 @@ export function AppRouter() {
               <Route
                 path="payout-batches/:batchId"
                 element={<AdminPayoutBatchDetailPage />}
-              />
-              <Route
-                path="shipping-routes"
-                element={<AdminShippingRoutesPage />}
               />
               <Route path="stories" element={<AdminStoriesPage />} />
               <Route

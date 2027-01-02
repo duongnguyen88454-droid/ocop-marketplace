@@ -112,6 +112,8 @@ function ProductDetailMobileContent({
 
       <section className="rounded-xl bg-card p-4 shadow-xs">
         <ProductDetailTabs
+          productId={product.id}
+          productName={product.name}
           description={product.description}
           specs={specs}
           certificate={product.certificate}

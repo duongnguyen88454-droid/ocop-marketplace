@@ -1,66 +1,122 @@
-import { ShieldAlert, ChevronRight } from 'lucide-react'
+import { ChevronRight, ShieldAlert } from 'lucide-react'
+
 import { useAdminReport } from '../../hooks/admin/useAdminReport'
-import type { Filters, Detail, AnalyticsSecurityCategory } from '../../types/adminDashboard.types'
+import type {
+  AnalyticsSecurityCategory,
+  Detail,
+  Filters,
+} from '../../types/adminDashboard.types'
 import { number } from '../../utils/adminDashboard'
-import { ReportPanel, ReportBody } from '../shared/ReportPanel'
-export function SecurityPanel({ filters, open }: { filters: Filters; open: (d: Detail) => void }) {
+import { ReportBody, ReportPanel } from '../shared/ReportPanel'
+import { PaymentHealthChart } from './PaymentHealthChart'
+import { SecurityAlertsList } from './SecurityAlertsList'
+
+// Khu vực Giám sát An toàn Vận hành: 4 thẻ tổng quan + Stacked Bar thanh toán + 3 bảng cảnh báo trực tiếp
+export function SecurityPanel({
+  filters,
+  open,
+}: {
+  filters: Filters
+  open: (d: Detail) => void
+}) {
   const report = useAdminReport('security-alerts', filters)
+
   return (
     <ReportPanel
-      title="An toàn vận hành"
-      hint="Thanh toán và đăng nhập tính trên toàn sàn theo khoảng ngày. Chọn nhóm để xem chi tiết."
+      title="An toàn vận hành & thanh toán"
+      hint="Theo dõi sức khỏe thanh toán theo ngày, hủy đơn bất thường, bot burst và đăng nhập lạ."
     >
-      <ReportBody report={report} height="h-28">
-        {({ paymentSummary: p, botTrafficAlerts, highCancelCooperatives, loginAnomalyAlerts }) => {
-          const card = (
-            label: string,
-            value: string,
-            title: string,
-            alertCategory: AnalyticsSecurityCategory,
-            warning: boolean,
-          ) => (
+      <ReportBody report={report} height="h-56">
+        {({
+          paymentSummary: p,
+          botTrafficAlerts,
+          highCancelCooperatives,
+          loginAnomalyAlerts,
+        }) => {
+          const cards: {
+            label: string
+            value: string
+            title: string
+            alertCategory: AnalyticsSecurityCategory
+            warning: boolean
+          }[] = [
+            {
+              label: 'Tỷ lệ lỗi thanh toán',
+              value: p.totalAttempts
+                ? `${number(p.errorRate)}%`
+                : 'Chưa phát sinh',
+              title: 'Giao dịch thanh toán lỗi',
+              alertCategory: 'payment_failed',
+              warning: p.errorRate > 0,
+            },
+            {
+              label: 'HTX cảnh báo hủy đơn',
+              value: number(highCancelCooperatives.length),
+              title: 'Đơn con đã hủy',
+              alertCategory: 'order_cancelled',
+              warning: highCancelCooperatives.length > 0,
+            },
+            {
+              label: 'Cảnh báo truy cập ảo',
+              value: number(botTrafficAlerts.length),
+              title: 'Lưu lượng bất thường',
+              alertCategory: 'bot_traffic',
+              warning: botTrafficAlerts.length > 0,
+            },
+            {
+              label: 'Cảnh báo đăng nhập',
+              value: number(loginAnomalyAlerts.length),
+              title: 'Nhật ký đăng nhập bất thường',
+              alertCategory: 'login_anomaly',
+              warning: loginAnomalyAlerts.length > 0,
+            },
+          ]
+
+          const cardButtons = cards.map((item) => (
             <button
-              onClick={() => open({ title, type: 'security', alertCategory })}
-              className="flex items-center gap-3 rounded-xl bg-muted/50 p-4 text-left hover:bg-muted"
+              key={item.alertCategory}
+              type="button"
+              onClick={() =>
+                open({
+                  title: item.title,
+                  type: 'security',
+                  alertCategory: item.alertCategory,
+                })
+              }
+              className="flex cursor-pointer items-center gap-3 rounded-xl bg-muted/50 p-4 text-left transition-colors hover:bg-muted"
             >
-              <ShieldAlert className={warning ? 'text-amber-700' : 'text-primary'} />
+              <ShieldAlert
+                className={item.warning ? 'text-cta' : 'text-primary'}
+              />
               <span className="flex-1 text-xs text-muted-foreground">
-                {label}
-                <b className="mt-1 block text-xl text-foreground">{value}</b>
+                {item.label}
+                <b className="mt-1 block text-xl text-foreground tabular-nums">
+                  {item.value}
+                </b>
               </span>
-              <ChevronRight className="size-4" />
+              <ChevronRight className="size-4 text-muted-foreground" />
             </button>
-          )
+          ))
+
           return (
-            <div className="grid gap-3 @min-[28rem]:grid-cols-2 @min-[56rem]:grid-cols-4">
-              {card(
-                'Tỷ lệ lỗi thanh toán',
-                p.totalAttempts ? number(p.errorRate) + '%' : 'Chưa phát sinh',
-                'Giao dịch lỗi',
-                'payment_failed',
-                p.errorRate > 0,
-              )}
-              {card(
-                'HTX cảnh báo hủy đơn',
-                number(highCancelCooperatives.length),
-                'Đơn con đã hủy',
-                'order_cancelled',
-                !!highCancelCooperatives.length,
-              )}
-              {card(
-                'Cảnh báo truy cập ảo',
-                number(botTrafficAlerts.length),
-                'Lưu lượng bất thường',
-                'bot_traffic',
-                !!botTrafficAlerts.length,
-              )}
-              {card(
-                'Cảnh báo đăng nhập',
-                number(loginAnomalyAlerts.length),
-                'Nhật ký đăng nhập thất bại',
-                'login_anomaly',
-                !!loginAnomalyAlerts.length,
-              )}
+            <div className="space-y-4">
+              <div className="grid gap-3 @min-[28rem]:grid-cols-2 @min-[56rem]:grid-cols-4">
+                {cardButtons}
+              </div>
+
+              <div className="grid gap-4 @min-[56rem]:grid-cols-2">
+                <PaymentHealthChart
+                  daily={p.daily}
+                  totalAttempts={p.totalAttempts}
+                  errorRate={p.errorRate}
+                />
+                <SecurityAlertsList
+                  highCancelCooperatives={highCancelCooperatives}
+                  botTrafficAlerts={botTrafficAlerts}
+                  loginAnomalyAlerts={loginAnomalyAlerts}
+                  open={open}
+                />
+              </div>
             </div>
           )
         }}

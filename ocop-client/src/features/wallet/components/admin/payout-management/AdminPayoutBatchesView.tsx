@@ -25,17 +25,7 @@ export function AdminPayoutBatchesView() {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <Card className="flex flex-1 flex-col overflow-hidden rounded-none border-0 py-0 shadow-none">
-        <CardContent className="flex flex-1 flex-col gap-2.5 px-4 pt-4 pb-4">
-          <header>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              Quyết toán tuần HTX
-            </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Chốt kỳ đối soát SOA, xác nhận ủy nhiệm chi hoặc hủy lệnh chưa
-              chuyển khoản.
-            </p>
-          </header>
-
+        <CardContent className="flex flex-1 flex-col gap-2.5 px-4 pt-2.5 pb-4">
           <PayoutBatchFilterBar
             filter={filter}
             isLoading={isLoading}

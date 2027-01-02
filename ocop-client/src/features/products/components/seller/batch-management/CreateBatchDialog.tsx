@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import toast from 'react-hot-toast'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -12,8 +11,10 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getTodayDateStringVn } from '@/utils/validation'
 
 import type { CreateBatchPayload } from '../../../types/batch.types'
+import { validateCreateBatchForm } from '../../../utils/validateBatchForm'
 
 interface CreateBatchDialogProps {
   open: boolean
@@ -23,11 +24,7 @@ interface CreateBatchDialogProps {
   onSubmit: (payload: CreateBatchPayload) => Promise<void>
 }
 
-function getTodayIso(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
-// Dialog nhập lô hàng mới (POST /htx/products/:productId/batches)
+// Dialog nhập lô hàng mới (POST /htx/products/:productId/batches) kèm validate inline
 export function CreateBatchDialog({
   open,
   productName,
@@ -35,30 +32,37 @@ export function CreateBatchDialog({
   onClose,
   onSubmit,
 }: CreateBatchDialogProps) {
-  const [originDate, setOriginDate] = useState(getTodayIso)
+  const today = getTodayDateStringVn()
+  const [originDate, setOriginDate] = useState(today)
   const [expiryDate, setExpiryDate] = useState('')
   const [quantity, setQuantity] = useState('100')
+  const [error, setError] = useState<string | null>(null)
+
+  const handleClose = () => {
+    setError(null)
+    onClose()
+  }
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
-    const parsedQty = Number(quantity)
-
-    if (!originDate || !expiryDate) {
-      toast.error('Vui lòng chọn đầy đủ ngày sản xuất và hạn sử dụng')
-      return
-    }
-    if (expiryDate < originDate) {
-      toast.error('Hạn sử dụng phải lớn hơn hoặc bằng ngày sản xuất')
-      return
-    }
-    if (!Number.isInteger(parsedQty) || parsedQty < 1) {
-      toast.error('Số lượng nhập phải là số nguyên lớn hơn 0')
+    const validationError = validateCreateBatchForm({
+      originDate,
+      expiryDate,
+      quantity,
+    })
+    if (validationError) {
+      setError(validationError)
       return
     }
 
+    setError(null)
     try {
-      await onSubmit({ originDate, expiryDate, quantity: parsedQty })
-      setOriginDate(getTodayIso())
+      await onSubmit({
+        originDate,
+        expiryDate,
+        quantity: Number(quantity.trim()),
+      })
+      setOriginDate(getTodayDateStringVn())
       setExpiryDate('')
       setQuantity('100')
       onClose()
@@ -68,7 +72,7 @@ export function CreateBatchDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
+    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && handleClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Nhập lô hàng mới</DialogTitle>
@@ -77,15 +81,18 @@ export function CreateBatchDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="batch-origin-date">Ngày sản xuất / thu hoạch</Label>
             <Input
               id="batch-origin-date"
               type="date"
+              max={today}
               value={originDate}
-              onChange={(e) => setOriginDate(e.target.value)}
-              required
+              onChange={(e) => {
+                setOriginDate(e.target.value)
+                setError(null)
+              }}
             />
           </div>
 
@@ -94,10 +101,12 @@ export function CreateBatchDialog({
             <Input
               id="batch-expiry-date"
               type="date"
-              min={originDate || undefined}
+              min={originDate > today ? originDate : today}
               value={expiryDate}
-              onChange={(e) => setExpiryDate(e.target.value)}
-              required
+              onChange={(e) => {
+                setExpiryDate(e.target.value)
+                setError(null)
+              }}
             />
           </div>
 
@@ -109,17 +118,21 @@ export function CreateBatchDialog({
               min={1}
               step={1}
               value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              required
+              onChange={(e) => {
+                setQuantity(e.target.value)
+                setError(null)
+              }}
             />
           </div>
+
+          {error && <p className="text-xs text-destructive">{error}</p>}
 
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
               disabled={isSubmitting}
-              onClick={onClose}
+              onClick={handleClose}
             >
               Hủy
             </Button>
@@ -132,4 +145,3 @@ export function CreateBatchDialog({
     </Dialog>
   )
 }
-

@@ -1,4 +1,7 @@
-import type { ReviewSortOption } from '../../types/review.types'
+import type {
+  ProductReviewSummary,
+  ReviewSortOption,
+} from '../../types/review.types'
 import { ReviewStars } from './ReviewStars'
 
 const REVIEW_SORT_LABELS: Record<ReviewSortOption, string> = {
@@ -14,18 +17,16 @@ const SORT_ENTRIES = Object.entries(REVIEW_SORT_LABELS) as [
 
 interface ReviewSummaryHeaderProps {
   headingId: string
-  averageRating: number
-  totalCount: number
+  summary: ProductReviewSummary
   productName?: string
   sort: ReviewSortOption
   onSortChange: (next: ReviewSortOption) => void
 }
 
-// Tiêu đề khối đánh giá: điểm trung bình, số lượt đánh giá và bộ chọn sắp xếp
+// Tiêu đề khối đánh giá: điểm trung bình, số lượt đánh giá, tỷ lệ 5 sao và bộ chọn sắp xếp
 export function ReviewSummaryHeader({
   headingId,
-  averageRating,
-  totalCount,
+  summary,
   productName,
   sort,
   onSortChange,
@@ -44,12 +45,18 @@ export function ReviewSummaryHeader({
         </h3>
         <div className="mt-1.5 flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
           <span className="text-xl font-bold text-foreground tabular-nums">
-            {averageRating.toFixed(1)}
+            {summary.averageRating.toFixed(1)}
           </span>
-          <ReviewStars value={Math.round(averageRating)} sizeClass="size-4" />
+          <ReviewStars
+            value={Math.round(summary.averageRating)}
+            sizeClass="size-4"
+          />
           <span>
-            {totalCount} đánh giá
+            {summary.totalReviews} đánh giá
             {productName ? ` cho ${productName}` : ''}
+            {summary.totalReviews > 0
+              ? ` · ${Math.round(summary.fiveStarRate)}% đánh giá 5 sao`
+              : ''}
           </span>
         </div>
       </div>
@@ -58,7 +65,7 @@ export function ReviewSummaryHeader({
         aria-label="Sắp xếp đánh giá"
         value={sort}
         onChange={(e) => onSortChange(e.target.value as ReviewSortOption)}
-        className="h-9 cursor-pointer rounded-full border border-border/70 bg-card px-3.5 text-xs font-medium text-foreground"
+        className="h-9 cursor-pointer rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground"
       >
         {sortOptions}
       </select>

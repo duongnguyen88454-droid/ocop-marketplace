@@ -1,5 +1,8 @@
 import type { Order } from '../entities/order.entity.js';
-import { SubOrderStatus } from '../../../common/enums/index.js';
+import {
+  type DisputeStatus,
+  SubOrderStatus,
+} from '../../../common/enums/index.js';
 import type { SubOrderItem } from '../entities/sub-order-item.entity.js';
 import type { SubOrder } from '../entities/sub-order.entity.js';
 import type {
@@ -30,6 +33,8 @@ export function toSubOrderResponse(
   subOrder: SubOrder,
   orderCodeFallback = '',
   deliveryTimes?: ReadonlyMap<string, Date>,
+  reviewedMap?: ReadonlyMap<string, string[]>,
+  disputeMap?: ReadonlyMap<string, DisputeStatus>,
 ): SubOrderResponse {
   const items = (subOrder.items ?? []).map(toSubOrderItemResponse);
 
@@ -53,6 +58,8 @@ export function toSubOrderResponse(
     confirmDeadlineAt: subOrder.confirmDeadlineAt ?? null,
     shipDeadlineAt: subOrder.shipDeadlineAt ?? null,
     buyerConfirmedAt: subOrder.buyerConfirmedAt ?? null,
+    reviewedProductIds: reviewedMap?.get(subOrder.id) ?? [],
+    disputeStatus: disputeMap?.get(subOrder.id) ?? null,
     createdAt: subOrder.createdAt,
     items,
   };
@@ -61,9 +68,17 @@ export function toSubOrderResponse(
 export function toMasterOrderResponse(
   order: Order,
   deliveryTimes?: ReadonlyMap<string, Date>,
+  reviewedMap?: ReadonlyMap<string, string[]>,
+  disputeMap?: ReadonlyMap<string, DisputeStatus>,
 ): MasterOrderResponse {
   const subOrders = (order.subOrders ?? []).map((subOrder) =>
-    toSubOrderResponse(subOrder, order.orderCode, deliveryTimes),
+    toSubOrderResponse(
+      subOrder,
+      order.orderCode,
+      deliveryTimes,
+      reviewedMap,
+      disputeMap,
+    ),
   );
 
   return {

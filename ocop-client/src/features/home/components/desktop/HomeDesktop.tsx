@@ -6,13 +6,14 @@ import { HomeRelatedProducts } from '../shared/HomeRelatedProducts'
 import { HomeSeasonalCollections } from '../shared/HomeSeasonalCollections'
 import { HomeStoriesShowcase } from '../shared/HomeStoriesShowcase'
 import { HomeHeroBento } from './HomeHeroBento'
+import { HomeHotShowcase } from './HomeHotShowcase'
+import { HomeRecommendedGrid } from './HomeRecommendedGrid'
 
-// Giao diện Trang chủ dành riêng cho thiết bị Laptop / Desktop
-// Gọi mỗi API công khai đúng 1 lần rồi truyền xuống các khối (không gọi trùng)
+// Giao diện Trang chủ Desktop: xen kẽ bố cục rõ nhịp (Hero Bento -> 3 Miền -> Hot Shelf -> Gợi ý Grid -> Bộ sưu tập -> Carousel 3 Miền -> Đánh giá cao -> Tạp chí)
 export function HomeDesktop() {
   const {
-    tabs,
-    recommendedTabs,
+    hotProducts,
+    recommendedProducts,
     isPersonalized,
     recommendationSubtitle,
     regionTabs,
@@ -33,24 +34,14 @@ export function HomeDesktop() {
 
       <HomeRegionShowcase />
 
-      <HomeRelatedProducts
-        title="Sản phẩm đang hot"
-        tabs={tabs}
-        isLoading={isLoading}
-        viewMoreTo="/products?sortBy=best_selling"
-      />
+      <HomeHotShowcase products={hotProducts} isLoading={isLoading} />
 
-      <div className="space-y-1.5">
-        <HomeRelatedProducts
-          title={isPersonalized ? 'Gợi ý dành riêng cho bạn' : 'Gợi ý cho bạn'}
-          tabs={recommendedTabs}
-          isLoading={isLoading}
-          viewMoreTo="/products"
-        />
-        <p className="text-xs text-muted-foreground">
-          {recommendationSubtitle}
-        </p>
-      </div>
+      <HomeRecommendedGrid
+        title={isPersonalized ? 'Gợi ý dành riêng cho bạn' : 'Gợi ý cho bạn'}
+        subtitle={recommendationSubtitle}
+        products={recommendedProducts}
+        isLoading={isLoading}
+      />
 
       <HomeSeasonalCollections
         collections={liveCollections}

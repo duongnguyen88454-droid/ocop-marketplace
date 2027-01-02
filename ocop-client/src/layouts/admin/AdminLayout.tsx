@@ -6,7 +6,6 @@ import {
   MegaphoneIcon,
   RotateCcwIcon,
   ScaleIcon,
-  TruckIcon,
   UsersIcon,
 } from 'lucide-react'
 
@@ -30,7 +29,6 @@ const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
     label: 'Quyết toán tuần',
     icon: LandmarkIcon,
   },
-  { to: '/admin/shipping-routes', label: 'Tuyến xe lạnh', icon: TruckIcon },
   {
     to: '/admin/marketing',
     label: 'Quảng bá sản phẩm',
